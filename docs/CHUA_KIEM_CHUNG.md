@@ -1,0 +1,109 @@
+# Những gì CHƯA được kiểm chứng trong phiên phát triển (cần quyền Admin hoặc thao tác tay)
+
+Phiên phát triển chạy **không có quyền Administrator** trên máy của nhà phát triển (không phải máy ảo). Mọi thứ dưới đây **đã có mã** nhưng **chưa chạy thật**. Tệp này là đầu vào của phiên thứ hai (`PROMPT_OGK_SERVICE.md`, chạy trong terminal Administrator trên **máy ảo** Windows 10/11).
+
+Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan**, **Rủi ro đã biết**. Khi kiểm chứng xong, ghi kết quả thật vào cột "Kết quả" của `docs/TRACEABILITY.md`.
+
+## 0. Chuẩn bị máy ảo
+
+1. Windows 10/11 x64 sạch, Python 3.11+ (tick "Add to PATH" + cài cho *All users* để SYSTEM đọc được thư mục Python).
+2. Chép dự án, chạy `setup.bat`, chạy `run_server.bat` (hoặc dùng server ở máy khác).
+3. Tạo tài khoản Windows **chuẩn** tên `be-thu` (giả lập tài khoản trẻ). Không dùng trẻ em thật (C4).
+4. Dashboard: đăng nhập `demo@ogk.lab` / `OgkDemo@2026`, thêm trẻ, tạo mã ghép đôi.
+
+## 1. Cài dịch vụ — `install_agent_service.bat`
+
+| # | Lệnh | Mong đợi | Tệp | Rủi ro đã biết |
+|---|---|---|---|---|
+| 1.1 | Nhấp đúp `install_agent_service.bat`, nhập server + mã | Đi hết 9 bước, không báo `[LOI]` | `install_agent_service.bat`, `tools/install_service.py` | Đường dẫn có ký tự tiếng Việt (ví dụ `C:\HỌC TẬP\…`) có thể làm lỗi `robocopy`/`powershell -File`. Nếu lỗi: chép dự án sang `C:\OGK-src` rồi chạy lại |
+| 1.2 | `sc query OGKAgent` | `STATE: 4 RUNNING` | `agent/ogk_agent/service.py` | Dịch vụ chạy `"%ProgramFiles%\OGK\.venv\Scripts\python.exe" -m ogk_agent.service`. Python của venv là trình khởi chạy trỏ về Python gốc trong `pyvenv.cfg`; nếu Python gốc cài trong hồ sơ người dùng (`%LOCALAPPDATA%`), SYSTEM vẫn đọc được nhưng nếu lỗi 1053 thì cài lại Python cho *All users*. Nếu `servicemanager.StartServiceCtrlDispatcher` báo lỗi khi chạy qua `python.exe`, phương án dự phòng: `pythonservice.exe` với `PythonClass = %ProgramFiles%\OGK\agent\ogk_agent.service.OGKAgentService` |
+| 1.3 | `sc qc OGKAgent` | `START_TYPE: 2 AUTO_START`, `BINARY_PATH_NAME` đúng | `tools/install_service.py` | |
+| 1.4 | `sc qfailure OGKAgent` | 3 × `RESTART -- Delay = 60000` | `install_agent_service.bat` bước 6 | |
+| 1.5 | Mở `services.msc` | Thấy "OGK-Agent (ho tro quan ly thoi gian dung may)" có mô tả rõ ràng | `tools/install_service.py` | C2: dịch vụ phải HIỆN |
+| 1.6 | `icacls "%ProgramData%\OGK"` | Chỉ `NT AUTHORITY\SYSTEM:(OI)(CI)(F)`, `BUILTIN\Administrators:(OI)(CI)(F)`, `BUILTIN\Users:(OI)(CI)(RX)` | bước 2 | |
+| 1.7 | Đăng nhập `be-thu`, `echo x > "%ProgramData%\OGK\agent.db"` | `Access is denied` | F5.7 | |
+| 1.8 | Kiểm `%ProgramData%\OGK\token.bin` là dữ liệu DPAPI (base64), không có chuỗi `access_token` rõ | Không đọc được bản rõ | `agent/ogk_agent/storage/secrets.py` (cờ `CRYPTPROTECT_LOCAL_MACHINE`) | |
+
+## 2. DNS proxy cổng 53 và cấu hình card mạng (F2.3, F2.5, F2.6)
+
+| # | Lệnh | Mong đợi | Tệp |
+|---|---|---|---|
+| 2.1 | `netstat -ano \| findstr :53` | Tiến trình python của dịch vụ nghe `127.0.0.1:53` UDP và TCP | `agent/ogk_agent/dns/proxy.py` |
+| 2.2 | `Get-DnsClientServerAddress` (PowerShell) | Các card đang hoạt động trỏ `127.0.0.1`, `::1` | `tools/dns_config.ps1 -Set` |
+| 2.3 | `nslookup www.facebook.com` | `127.0.0.1` | `dns/matcher.py` |
+| 2.4 | `nslookup olm.vn` | IP thật | |
+| 2.5 | `nslookup www.google.com` | IP của `forcesafesearch.google.com` (so với `nslookup forcesafesearch.google.com 1.1.1.1`) | `dns/safesearch.py` |
+| 2.6 | `nslookup www.youtube.com` | IP của `restrict.youtube.com` | |
+| 2.7 | `nslookup use-application-dns.net` | `Non-existent domain` | `dns/doh.py` |
+| 2.8 | `nslookup dns.google` | `Non-existent domain` | |
+| 2.9 | `nslookup -vc www.tiktok.com 127.0.0.1` (TCP) | `127.0.0.1` | `_TCPHandler` |
+| 2.10 | Trình duyệt mở `http://www.facebook.com` | Trang "Trang này đang tạm nghỉ" của OGK (cổng 80) | `dns/blockpage.py` |
+| 2.11 | Trình duyệt mở `https://www.facebook.com` | Lỗi chứng chỉ của trình duyệt (OGK không can thiệp TLS) **và** Tray hiện cửa sổ "Trang facebook.com đang tạm nghỉ… — luật do Mẹ đặt" có nút "Em nghĩ bị chặn nhầm" | `runtime.on_domain_blocked`, `tray/windows/block.py` |
+| 2.12 | Google tìm "test", xem URL kết quả | Có `safe=active` / thông báo SafeSearch bật | |
+| 2.13 | Nếu cổng 53 bị chiếm (bật Internet Connection Sharing để thử) | Log ghi thông báo tiếng Việt "Không mở được cổng DNS … netstat …" | `DnsProxy.start` |
+
+## 3. Đối phó vượt rào (F2.6, F2.7, M3)
+
+| # | Lệnh | Mong đợi | Ghi chú trung thực |
+|---|---|---|---|
+| 3.1 | Đăng nhập `be-thu`, thử đổi DNS card mạng sang 8.8.8.8 | Windows đòi mật khẩu Admin → không đổi được | Biện pháp chính là tài khoản chuẩn |
+| 3.2 | Bằng Admin đổi DNS sang 8.8.8.8 rồi `nslookup www.facebook.com` | Hết thời gian/không trả lời (quy tắc tường lửa chặn cổng 53 tới 8.8.8.8) | `tools/dns_config.ps1` — chỉ chặn danh sách DNS công cộng phổ biến; DNS ít phổ biến hoặc DNS của router vẫn đi được → ghi là giới hạn |
+| 3.3 | `chrome://policy` | `DnsOverHttpsMode = off`; trong Cài đặt > Bảo mật, mục "Dùng DNS bảo mật" bị khóa | `tools/browser_policy.bat` |
+| 3.4 | `edge://policy`, Firefox `about:policies` | Tương tự | |
+| 3.5 | Thử DoT: `kdig -d @1.1.1.1 +tls example.com` (nếu có công cụ) | Kết nối TCP 853 bị chặn | quy tắc "OGK - chan DNS-over-TLS (853)" |
+| 3.6 | Thử truy cập thẳng bằng IP, VPN, Safe Mode, USB khởi động, tài khoản khác | Ghi kết quả thật vào M3 | Đa số **không chặn được bằng DNS** — đã nêu trong báo cáo |
+
+## 4. Tray UI trong phiên người dùng và chống lạm dụng (NT1, F5.9)
+
+| # | Lệnh | Mong đợi | Tệp |
+|---|---|---|---|
+| 4.1 | Đăng nhập `be-thu` | Biểu tượng OGK hiện ở khay trong ≤ 20 giây + thông báo "OGK đang chạy để giúp em dùng máy tính hợp lý" | `HKLM\…\Run\OGKTray`, `platform/windows_impl.py::launch_tray`, `service.py::SvcOtherEx` (WTS_SESSION_LOGON) |
+| 4.2 | Task Manager → kết thúc `pythonw.exe` của Tray | Trong ~15–20 giây Tray được mở lại (CreateProcessAsUser từ dịch vụ) | `runtime._watch_tray` |
+| 4.3 | Làm Tray không thể chạy (đổi tên tạm `%ProgramFiles%\OGK\.venv\Scripts\pythonw.exe`) | Sau ~60 giây: log "Không hiển thị được biểu tượng khay… tự dừng"; nhật ký kiểm toán trên dashboard có `incident.agent_self_stop`; dịch vụ dừng rồi SCM khởi động lại sau 1 phút. **Đổi tên lại sau khi thử** | `runtime._watch_tray`, `service.py` (os._exit(3)) |
+| 4.4 | Kiểm tra trong lúc không có biểu tượng | Không có sự kiện mới nào được ghi (`collecting() == False`) | `core/events.py` |
+
+## 5. Khóa máy và đếm giờ thật (F1.1–F1.5)
+
+| # | Thao tác | Mong đợi | Tệp |
+|---|---|---|---|
+| 5.1 | Đặt quota 3 phút | Cảnh báo (cửa sổ lớn) còn 1 phút → cửa sổ đếm ngược 60 giây → lớp phủ toàn màn hình có số 111–115, nút "Xin bố mẹ thêm giờ" | `tray/windows/warning.py`, `lock.py` |
+| 5.2 | Khi đang khóa, Alt+F4 lớp phủ | Lớp phủ mở lại trong ~1 giây; nếu Tray bị kết thúc trong lúc khóa thì dịch vụ gọi `WTSDisconnectSession` (màn hình về trang đăng nhập) và lặp lại mỗi 5 giây | `runtime._lock_fallback` |
+| 5.3 | Ctrl+Alt+Del, Win+L khi đang khóa | Vẫn hoạt động bình thường (OGK không chặn phím hệ thống) | |
+| 5.4 | Đặt lịch khóa ô hiện tại | Máy khóa trong ≤ 5 giây | `enforcer.py` |
+| 5.5 | Win+L 2 phút rồi mở lại | `used_today` trên dashboard không tăng trong 2 phút đó | `platform/base.py::query_session_locked`, `SvcOtherEx` |
+| 5.6 | Không chạm chuột/phím 6 phút | Bộ đếm dừng sau phút thứ 5 | `tray_app.idle_seconds`, `timekeeper.is_active` |
+| 5.7 | Bằng Admin lùi đồng hồ hệ thống 3 giờ | Thời gian còn lại không tăng; dashboard → Nhật ký có `incident.clock_tamper`. Lưu ý: tài khoản chuẩn mặc định **không** có quyền đổi giờ hệ thống | `core/clock_guard.py` |
+| 5.8 | `taskkill /F` tiến trình python của dịch vụ | Dịch vụ khởi động lại sau 60 giây; bộ đếm mất tối đa 10 giây | Recovery Options, `timekeeper.persist` |
+| 5.9 | Đo sai số: dùng máy liên tục 60 phút, so `used_today` với đồng hồ | Sai lệch ≤ 30 giây (unit test `test_accuracy_one_hour_within_30s` đã đạt với đồng hồ giả lập) | |
+
+## 6. Kiểm soát ứng dụng (F2.1, F2.2)
+
+| # | Thao tác | Mong đợi |
+|---|---|---|
+| 6.1 | Dashboard → Ứng dụng → Luôn chặn `notepad.exe` + SHA-256 (`Get-FileHash C:\Windows\System32\notepad.exe`) | |
+| 6.2 | Chép notepad.exe thành `game.exe` trên Desktop, chạy | Tiến trình bị kết thúc trong ≤ 2 giây, cửa sổ "Ứng dụng này đang tạm nghỉ" hiện tên `notepad.exe` và lý do; báo cáo có `blocked_app` |
+| 6.3 | Mở Task Manager, Explorer | Không bao giờ bị kết thúc |
+
+Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApps`), mã băm khác `System32\notepad.exe`; dùng đúng tệp đã băm.
+
+## 7. Gỡ cài đặt hợp pháp (F4.5)
+
+| # | Thao tác | Mong đợi |
+|---|---|---|
+| 7.1 | `uninstall_agent.bat`, nhập sai mật khẩu | "[TU CHOI]…", dịch vụ vẫn chạy; nhật ký có `incident.uninstall_denied` |
+| 7.2 | Nhập đúng mật khẩu | Dịch vụ bị gỡ, `Get-DnsClientServerAddress` trở về như cũ, quy tắc tường lửa "OGK - …" biến mất, `chrome://policy` không còn DoH, `%ProgramData%\OGK` bị xóa; nhật ký có `device.uninstalled` |
+| 7.3 | Ngắt mạng rồi gỡ | Đối chiếu bản băm cục bộ; mật khẩu đúng vẫn gỡ được |
+
+## 8. Phần xem bằng mắt (không chụp được tự động)
+
+- 10 cửa sổ Tray (customtkinter): chạy `python -m ogk_agent.tray --demo-windows --seconds 4` (đặt `PYTHONPATH=agent`). Đã chạy thử **không lỗi** trong phiên phát triển, nhưng **chưa ai nhìn** — kiểm tra: chữ tiếng Việt đủ dấu (phông Nunito/Be Vietnam Pro nạp riêng), không tràn chữ, nút đủ lớn, giọng văn phù hợp học sinh tiểu học.
+- Biểu tượng khay đổi màu theo trạng thái (xanh mòng két / vàng / san hô / xám).
+- Thanh điều hướng dưới và thanh Lưu dính đáy trên điện thoại thật khi cuộn (ảnh toàn trang không thể hiện được).
+
+## 9. Việc sinh viên phải tự làm (không phải lỗi mã)
+
+- Đo M4 bằng `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` (≥ 30 mẫu) và điền bảng `[SINH VIÊN ĐO VÀ ĐIỀN]`.
+- Chụp Wireshark cho M1 theo hướng dẫn trong báo cáo kỹ thuật.
+- Thử 9 kỹ thuật vượt rào (M3) và điền kết quả thật.
+- Kiểm chứng tên miền chính thức của Tổng đài 111 (`tongdai111.vn`) và hiệu lực/số điều khoản các văn bản pháp luật được viện dẫn.
+- Quay video demo theo `demo/KichBanDemo.md`.

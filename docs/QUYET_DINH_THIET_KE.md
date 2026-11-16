@@ -1,0 +1,103 @@
+# Quyết định thiết kế
+
+Mỗi quyết định: bối cảnh → lựa chọn → lý do → hệ quả. Mục đánh dấu **[NHÓM XÁC NHẬN]** là lựa chọn nhóm phải tự bảo vệ khi vấn đáp.
+
+## QĐ0. Đối chiếu đề bài
+
+Thư mục làm việc **không có** tệp đề `23022061-DoAn_UD_QL_SD_PC_TreEm.docx`, nên toàn bộ hiện thực bám theo `PROMPT_OGK.md`. Nếu đề gốc khác prompt, **đề thắng** — nhóm cần rà lại và ghi chỗ khác biệt vào mục này. [NHÓM XÁC NHẬN]
+
+## QĐ1. Môi trường và thư viện
+
+| Quyết định | Lý do |
+|---|---|
+| Python 3.14 (máy phát triển), hỗ trợ ≥ 3.11 | Đề yêu cầu 3.11+; `setup.bat` kiểm tra phiên bản |
+| Node.js 26 LTS dạng **portable** ở `.tools\node` (không commit) | Máy phát triển không có Node và không có quyền cài hệ thống; người dùng đã đồng ý tải bản zip chính thức (đã kiểm SHA-256). `dashboard/dist` được commit nên máy chấm không cần Node |
+| Không thêm `python-dotenv`, tự viết hàm đọc `.env` 10 dòng | Giữ danh sách phụ thuộc trong phạm vi đề cho phép |
+| Agent gọi API bằng `http.client` (thư viện chuẩn) thay vì `httpx` | Ghim chứng chỉ phải kiểm **trước khi** gửi request; với `http.client` chỉ cần ghi đè `connect()` — dễ giải thích từng dòng |
+| `argon2-cffi` trong `agent/requirements.txt` | Là phụ thuộc của `passlib[argon2]` (đề cho phép); agent cần để đối chiếu bản băm gỡ cài đặt khi ngoại tuyến (F4.5) |
+| Phông chữ web qua gói npm `@fontsource/*` (đóng gói vào bản build) | Phông nằm trong repo/bản build, không tải từ mạng (C3). Bản TTF cho PDF và Tray lưu ở `assets/fonts` (giấy phép OFL kèm theo) |
+| Recharts cho biểu đồ | Đề gợi ý; có nhãn số + bảng dữ liệu thay thế |
+| Playwright chỉ trong `requirements-dev.txt`, dùng Edge có sẵn | Không nằm trong sản phẩm (mục 8.4) |
+
+## QĐ2. Lọc web bằng DNS proxy cục bộ (thay vì WFP/proxy HTTPS)
+
+Xem bảng so sánh M2 trong báo cáo kỹ thuật. Tóm tắt: DNS proxy đủ chính xác ở mức tên miền, không cần giải mã TLS (tôn trọng NT2), hiện thực được bằng Python thuần trong thời gian đồ án, ảnh hưởng hiệu năng nhỏ. Giới hạn đã chấp nhận: không lọc theo đường dẫn, bị vượt bởi DoH/VPN/IP thẳng (có đối phó một phần — M3).
+
+## QĐ3. Nhóm "chưa phân loại" mặc định CHO PHÉP
+
+Bảng phân loại chỉ có ~220 mục; Internet có hàng trăm triệu tên miền, kể cả CDN mà trang giáo dục phụ thuộc (ví dụ `kastatic.org`, `gstatic.com`). Chặn mặc định sẽ gây dương tính giả lớn trên trang học tập (vi phạm chỉ tiêu 0 dương tính giả), làm trẻ và phụ huynh mất niềm tin. Bù lại: nhóm "không phù hợp" luôn chặn, SafeSearch bắt buộc, phụ huynh tự đổi sang "Chặn" nếu muốn chế độ danh sách trắng. **[NHÓM XÁC NHẬN]**
+
+## QĐ4. Chính sách mặc định cho trẻ 6–11 tuổi
+
+Giáo dục: cho phép · Giải trí phù hợp: cho phép (trong quota chung) · Mạng xã hội: chặn (đa số mạng xã hội yêu cầu ≥ 13 tuổi) · Trò chơi: theo ngân sách nhóm 45 phút/ngày · Không phù hợp: chặn (cố định) · Chưa phân loại: cho phép (QĐ3). Quota mặc định 90 phút ngày thường / 150 phút cuối tuần.
+
+**Lịch tuần mặc định không giới hạn khung giờ** — chỉ giới hạn tổng thời lượng. Lý do: tránh máy bị khóa ngay khi vừa ghép đôi (đặc biệt khi demo buổi tối); phụ huynh chọn mẫu "Ngày đi học + Cuối tuần" bằng một nút. **[NHÓM XÁC NHẬN]**
+
+## QĐ5. Chính sách hết hạn khi mất kết nối (P5) **[NHÓM XÁC NHẬN]**
+
+Mặc định **N = 7 ngày, fail-closed có giới hạn**: vẫn áp quota, lịch, bộ lọc của chính sách cache; danh sách NT6 và nhóm giáo dục luôn mở; trẻ và phụ huynh được báo. Cấu hình được (`offline.expiry_days`, `offline.mode` trên trang Thời gian).
+
+| | Fail-closed có giới hạn (chọn) | Fail-open |
+|---|---|---|
+| Ưu | Trẻ không thể "vượt rào" chỉ bằng cách rút dây mạng 7 ngày; an toàn nội dung giữ nguyên | Không bao giờ chặn nhầm khi phụ huynh quên gia hạn; không làm gián đoạn học tập |
+| Nhược | Nếu server hỏng lâu, luật cũ có thể không còn phù hợp | Rút mạng là vượt rào được — biến OGK thành vô dụng với trẻ hiểu biết |
+| Giảm thiểu | Giáo dục + NT6 luôn mở; phụ huynh gỡ hợp pháp được bằng mật khẩu ngoại tuyến (F4.5) | — |
+
+## QĐ6. Chữ ký số Ed25519 thay cho HMAC (F4.3)
+
+HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm trên máy trẻ → trẻ rành máy tính có thể lấy khóa và tự tạo chính sách. Ed25519: agent chỉ giữ **khóa công khai**. Chống phát lại: agent từ chối `version` nhỏ hơn phiên bản đang dùng.
+
+## QĐ7. Thời gian và khóa
+
+| Quyết định | Lý do |
+|---|---|
+| Giờ tin cậy = mốc + `time.monotonic()`, mốc chỉ cập nhật theo giờ máy chủ; ngưỡng 120 giây | Xem M6. 120 giây ≫ sai lệch đồng hồ/độ trễ mạng bình thường, ≪ lợi ích gian lận |
+| Ngoại tuyến + đồng hồ nhảy **tới** quá ngưỡng → chấp nhận (vẫn ghi sự cố) | Đồng hồ đơn điệu có thể không đếm lúc máy ngủ; nếu không chấp nhận, sáng hôm sau máy ngoại tuyến không sang ngày mới → khóa nhầm. Nhảy **lùi** không bao giờ được chấp nhận. Rủi ro: trẻ ngoại tuyến đặt giờ tới ngày mai để có quota mới — chỉ khả thi khi tài khoản trẻ có quyền đổi giờ (tài khoản chuẩn mặc định không có) **[NHÓM XÁC NHẬN]** |
+| Hết quota → cảnh báo 10/5/1 phút → ân hạn 60 giây → khóa. Hết khung giờ (lịch) → khóa ngay tại ranh giới (có cảnh báo trước) | Đề yêu cầu "ngoài khung giờ khóa trong 5 giây"; ân hạn dành cho hết quota |
+| "Mở khóa" trên dashboard = mở đến **hết hôm nay**; "+15 phút" = cộng 15 phút (cũng mở được khi đang ngoài khung giờ) | Nút Mở khóa phải có tác dụng kể cả khi khóa do quota/lịch; phụ huynh có lựa chọn nhỏ hơn là +15 |
+| Nhóm ngân sách đếm khi có ứng dụng của nhóm đang **chạy** (không theo dõi cửa sổ đang được chọn) | Không cần đọc thông tin cửa sổ (tối thiểu dữ liệu). Hệ quả: game chạy nền vẫn bị trừ ngân sách |
+
+## QĐ8. Kết nối agent ↔ server
+
+| Quyết định | Lý do |
+|---|---|
+| Token thiết bị dạng chuỗi ngẫu nhiên, server chỉ lưu SHA-256 (không dùng JWT) | Thu hồi tức thì bằng cách xóa bản ghi; đơn giản để giải thích |
+| WebSocket gửi token ở **thông điệp đầu tiên**, sau khi đã kiểm pin | Không lộ token cho server giả |
+| Agent kết nối IPv4 trước | Trên Windows, `localhost` phân giải `::1` trước; server nghe IPv4 → mỗi lần thử ::1 tốn ~2 giây, làm lệnh khẩn trễ |
+| Mã đăng nhập trang của trẻ đặt sau dấu `#` trong URL | Phần sau `#` không gửi lên server/không vào log |
+
+## QĐ9. Dữ liệu và quyền riêng tư
+
+| Quyết định | Lý do |
+|---|---|
+| Thêm bảng `daily_usage` (tổng giây/ngày/thiết bị từ heartbeat) ngoài bảng `events` 7 cột | Tổng thời gian dùng máy không suy ra đúng được từ các `app_stop` chồng nhau; bảng này không chứa tên ứng dụng/miền. Đã giải trình trong PRIVACY.md |
+| `domain_query` gộp: ≤ 1 sự kiện / tên miền cấp hai / 5 phút, `duration_sec = 300` | Không ghi từng truy vấn (NT2); "phút ước lượng" = số khoảng 5 phút |
+| Nhật ký kiểm toán cũng giữ 90 ngày | Thống nhất thời hạn lưu; tác vụ dọn của hệ thống không phải "API sửa/xóa" |
+| Xóa toàn bộ dữ liệu của trẻ **giữ lại** thiết bị và chính sách | Để máy vẫn được bảo vệ sau khi xóa lịch sử |
+| Mã ghép đôi yêu cầu nhập lại mật khẩu; server lưu Argon2id của mật khẩu làm "bản băm gỡ cài đặt" gửi xuống agent | F4.5 cần xác minh ngoại tuyến; dùng Argon2id (64 MiB) để dò ngược rất tốn kém |
+
+## QĐ10. Trang chặn HTTPS
+
+DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do và nút "Em nghĩ trang này bị chặn nhầm" ngay khi DNS chặn.
+
+## QĐ11. Bộ dữ liệu kiểm thử
+
+50 tên miền (20 giáo dục, 10 giải trí, 8 mạng xã hội, 7 trò chơi, 5 DoH) + tệp riêng 10 tên miền mô phỏng trung tính (`*.example`, `*.test`, `*.invalid`). Tỉ lệ chặn tính trên tập "cần chặn" (30 miền trong kịch bản hết ngân sách trò chơi). Chi tiết `tests/data/README.md`. **[NHÓM XÁC NHẬN cách đếm nếu đề quy định khác]**
+
+## QĐ12. Phân loại một số tên miền gây tranh luận
+
+- Báo điện tử (VnExpress, Tuổi Trẻ…) → "giải trí phù hợp lứa tuổi".
+- Zalo → "mạng xã hội" (bị chặn mặc định) dù nhiều lớp học dùng Zalo: phụ huynh thêm vào "Luôn cho phép" nếu cần.
+- YouTube → "giải trí" kèm Restricted Mode qua DNS.
+
+## QĐ13. Dịch vụ Windows chạy bằng `python.exe -m ogk_agent.service`
+
+Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trường ảo dưới LocalSystem). Mã được chép vào `%ProgramFiles%\OGK` để tài khoản trẻ không sửa được. Chưa kiểm chứng (cần Admin) — `docs/CHUA_KIEM_CHUNG.md` mục 1.
+
+## QĐ14. Cổng DNS ở chế độ dev: 5353, dự phòng 15353
+
+Đề quy định DNS proxy chế độ dev ở `127.0.0.1:5353`. Thực tế trên máy phát triển (Windows 11), UDP 5353 đã bị **dịch vụ mDNS của Windows** giữ (`WinError 10013`), cổng 5354 cũng bị Bonjour dùng. Agent thử 5353 trước, nếu bận thì dùng **15353** và ghi cảnh báo; Tray/trạng thái hiện cổng đang dùng (`dns_port`). Kiểm tra: `nslookup -port=15353 olm.vn 127.0.0.1`. Chế độ service vẫn dùng cổng 53.
+
+## QĐ15. Phát hiện khóa phiên ở chế độ dev
+
+Ở chế độ dev, Tray chạy cùng phiên người dùng và báo "phiên có đang khóa không" mỗi 5 giây; agent tin báo cáo của Tray khi Tray còn sống. Ở chế độ service, agent kết hợp báo cáo của Tray, thông báo `SERVICE_CONTROL_SESSIONCHANGE` và truy vấn `WTSQuerySessionInformation`. Ghi chú kiểm chứng: lần chạy `tools/e2e_demo_check.py` đầu tiên diễn ra lúc phiên Windows thật **đang khóa** (người dùng rời máy) — agent đã KHÔNG đếm giờ nên quota 3 phút không hết sau 5,5 phút (`tests/results/e2e_demo_lan1_phien_khoa.txt`), đúng yêu cầu F1.3.

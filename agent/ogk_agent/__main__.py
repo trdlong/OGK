@@ -93,8 +93,7 @@ def _console_pair(runtime, code: str | None, device_name: str) -> None:
     time.sleep(1.5)
     while not runtime.paired:
         if not code:
-            print("
-Máy chưa ghép đôi. Bố/mẹ tạo mã trên dashboard (Trẻ và thiết bị → Tạo mã ghép đôi).")
+            print("\nMáy chưa ghép đôi. Bố/mẹ tạo mã trên dashboard (Trẻ và thiết bị → Tạo mã ghép đôi).")
             try:
                 code = input("Nhập mã ghép đôi 8 ký tự (hoặc nhập trên cửa sổ OGK của Tray): ").strip()
             except EOFError:

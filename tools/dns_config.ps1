@@ -1,0 +1,72 @@
+# OGK - dat/khoi phuc DNS card mang va quy tac tuong lua (F2.3, F2.7). CAN QUYEN ADMINISTRATOR.
+# Chi dung ky tu ASCII de tranh loi bang ma.
+#   -Backup  : luu DNS hien tai cua cac card dang hoat dong vao ProgramData\OGK\dns_backup.json
+#   -Set     : dat DNS cua cac card ve 127.0.0.1 (DNS proxy cua OGK) + them quy tac tuong lua
+#   -Restore : khoi phuc DNS tu ban luu + xoa quy tac tuong lua
+#   -Upstream: in ra danh sach DNS goc (khong phai 127.0.0.1) de agent dung lam thuong nguon
+param([switch]$Backup, [switch]$Set, [switch]$Restore, [switch]$Upstream)
+
+$ErrorActionPreference = "Stop"
+$dataDir = Join-Path $env:ProgramData "OGK"
+$backupFile = Join-Path $dataDir "dns_backup.json"
+$rulePrefix = "OGK - "
+# Cac DNS cong cong pho bien: chan cong 53/853 di ra cac dia chi nay de tre khong doi DNS sang day (F2.7)
+$publicResolvers = @("8.8.8.8","8.8.4.4","1.1.1.1","1.0.0.1","9.9.9.9","149.112.112.112","208.67.222.222","208.67.220.220","94.140.14.14","94.140.15.15","2001:4860:4860::8888","2001:4860:4860::8844","2606:4700:4700::1111","2606:4700:4700::1001")
+
+function Get-ActiveAdapters { Get-NetAdapter | Where-Object { $_.Status -eq "Up" } }
+
+if ($Backup) {
+  New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+  if (Test-Path $backupFile) { Write-Output "Da co ban luu DNS, giu nguyen: $backupFile"; exit 0 }
+  $items = @()
+  foreach ($a in Get-ActiveAdapters) {
+    $v4 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses
+    $v6 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv6).ServerAddresses
+    $items += [pscustomobject]@{ ifIndex = $a.ifIndex; name = $a.Name; v4 = @($v4); v6 = @($v6) }
+  }
+  $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $backupFile
+  Write-Output "Da luu DNS goc vao $backupFile"
+}
+
+if ($Upstream) {
+  $servers = @()
+  if (Test-Path $backupFile) {
+    foreach ($i in (Get-Content $backupFile -Raw | ConvertFrom-Json)) { $servers += $i.v4 }
+  }
+  $servers = $servers | Where-Object { $_ -and $_ -ne "127.0.0.1" } | Select-Object -Unique
+  if (-not $servers) { $servers = @("1.1.1.1") }
+  Write-Output ($servers -join ",")
+}
+
+if ($Set) {
+  foreach ($a in Get-ActiveAdapters) {
+    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses ("127.0.0.1","::1")
+    Write-Output "Da dat DNS cua '$($a.Name)' ve 127.0.0.1"
+  }
+  Clear-DnsClientCache
+  Get-NetFirewallRule -DisplayName "$rulePrefix*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  New-NetFirewallRule -DisplayName "${rulePrefix}chan DNS-over-TLS (853)" -Direction Outbound -Protocol TCP -RemotePort 853 -Action Block | Out-Null
+  New-NetFirewallRule -DisplayName "${rulePrefix}chan DNS cong cong UDP 53" -Direction Outbound -Protocol UDP -RemotePort 53 -RemoteAddress $publicResolvers -Action Block | Out-Null
+  New-NetFirewallRule -DisplayName "${rulePrefix}chan DNS cong cong TCP 53" -Direction Outbound -Protocol TCP -RemotePort 53 -RemoteAddress $publicResolvers -Action Block | Out-Null
+  Write-Output "Da them quy tac tuong lua chan DoT va DNS cong cong pho bien"
+}
+
+if ($Restore) {
+  if (Test-Path $backupFile) {
+    foreach ($i in (Get-Content $backupFile -Raw | ConvertFrom-Json)) {
+      $addrs = @($i.v4) + @($i.v6) | Where-Object { $_ }
+      try {
+        if ($addrs.Count -gt 0) { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ServerAddresses $addrs }
+        else { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ResetServerAddresses }
+        Write-Output "Da khoi phuc DNS cua '$($i.name)'"
+      } catch { Write-Output "Khong khoi phuc duoc '$($i.name)': $_" }
+    }
+    Remove-Item $backupFile -Force
+  } else {
+    foreach ($a in Get-ActiveAdapters) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses }
+    Write-Output "Khong co ban luu: dat DNS cac card ve tu dong (DHCP)"
+  }
+  Get-NetFirewallRule -DisplayName "$rulePrefix*" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  Clear-DnsClientCache
+  Write-Output "Da xoa quy tac tuong lua cua OGK"
+}

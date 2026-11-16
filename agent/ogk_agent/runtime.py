@@ -111,6 +111,7 @@ class AgentRuntime:
         self.blockpage: BlockPageServer | None = None
         self.local_api: LocalApiServer | None = None
         self.dns_error: str | None = None
+        self.dns_port_active: int | None = None
 
     # ================= trạng thái ghép đôi / chính sách =================
     @property
@@ -431,7 +432,12 @@ class AgentRuntime:
         paused = self.is_paused()
         fail_open = self.expired() and self.policy.offline_mode() == "fail_open"
         idle = self.tray["idle_sec"] + (now_mono - self.tray["last_beat"] if self.tray["last_beat"] else 0)
-        session_locked = self.tray["session_locked"] or self._platform_session_locked()
+        # Chế độ dev: Tray chạy cùng phiên người dùng và tự báo phiên có khóa không → tin Tray khi Tray còn sống.
+        # Chế độ service: kết hợp báo cáo của Tray, thông báo WTS (SvcOtherEx) và truy vấn trực tiếp.
+        if self.platform.name == "dev" and self.tray_alive():
+            session_locked = self.tray["session_locked"]
+        else:
+            session_locked = self.tray["session_locked"] or self._platform_session_locked()
         active = Timekeeper.is_active(session_locked, idle, self.cfg.idle_limit_seconds,
                                       self.status.state == "locked", paused)
         self.timekeeper.tick(now_mono, active, self._running_groups)
@@ -502,6 +508,7 @@ class AgentRuntime:
             "rule_owner": self.policy.rule_owner, "policy_version": self.policy.version,
             "pause_until": pause_ts if pause_ts and pause_ts > self.clock.trusted_now() else None,
             "online": self.sync.online, "expired": self.expired(), "dns_error": self.dns_error,
+            "dns_port": self.dns_port_active,
             "emergency_numbers": [list(x) for x in EMERGENCY_NUMBERS],
             "notifications": notes, "last_notification_id": self._notif_id,
             "requests": self.store.get("requests_cache", [])[:5],
@@ -512,14 +519,27 @@ class AgentRuntime:
     def start_services(self, network: bool = True) -> None:
         """Mở các luồng nền. network=False dùng trong test chỉ cần lõi."""
         if self.cfg.enable_dns:
+            # Chế độ dev: cổng 5353 thường đã bị dịch vụ mDNS của Windows chiếm → thử cổng dự phòng 15353.
+            ports = [self.cfg.dns_port] + ([15353] if self.platform.name == "dev" and self.cfg.dns_port != 15353 else [])
+            for port in ports:
+                try:
+                    self.dns_proxy = DnsProxy(self.resolver, self.cfg.dns_listen, port)
+                    self.dns_proxy.start()
+                    self.dns_port_active = port
+                    self.dns_error = None
+                    if port != self.cfg.dns_port:
+                        log.warning("Cổng DNS %s bận, dùng cổng dự phòng %s (kiểm tra: nslookup -port=%s olm.vn 127.0.0.1)",
+                                    self.cfg.dns_port, port, port)
+                    break
+                except (RuntimeError, OSError) as exc:
+                    self.dns_proxy = None
+                    self.dns_error = str(exc)
+                    log.error("%s", exc)
             try:
-                self.dns_proxy = DnsProxy(self.resolver, self.cfg.dns_listen, self.cfg.dns_port)
-                self.dns_proxy.start()
                 self.blockpage = BlockPageServer(self.cfg.block_port, self.block_reason)
                 self.blockpage.start()
-            except (RuntimeError, OSError) as exc:
-                self.dns_error = str(exc)
-                log.error("%s", exc)
+            except OSError as exc:
+                log.error("Không mở được trang giải thích ở cổng %s: %s", self.cfg.block_port, exc)
         self.local_api = LocalApiServer(self, self.cfg.local_api_port, Path(self.cfg.data_dir))
         self.local_api.start()
         if self.cfg.enable_apps:
