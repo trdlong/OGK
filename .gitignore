@@ -21,3 +21,4 @@ docs/screenshots/_tmp/
 *.log
 certs/*.crt
 certs/server_pin.txt
+docs/src/_edge_profile/

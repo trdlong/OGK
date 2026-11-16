@@ -92,7 +92,7 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | `setup.bat` báo không tìm thấy Python | Cài Python 3.11+ từ python.org, tick "Add to PATH", mở lại cửa sổ |
 | Lỗi khi `pip install` | Kiểm tra mạng/proxy rồi chạy lại `setup.bat` |
 | Cổng 8443 đang bị chiếm | `netstat -ano | findstr :8443` → dừng tiến trình đó, hoặc đổi `OGK_PORT` trong `.env` |
-| Agent báo "Không mở được cổng DNS 5353" | Bình thường trên Windows 10/11: cổng 5353 thuộc dịch vụ mDNS. Agent tự chuyển sang cổng **15353**; kiểm tra bằng `nslookup -port=15353 www.facebook.com 127.0.0.1` (mong đợi `127.0.0.1`) |
+| Agent báo "Không mở được cổng DNS 5353" | Bình thường trên Windows 10/11: cổng 5353 thuộc dịch vụ mDNS. Agent tự chuyển sang cổng **15353**; kiểm tra bằng `.venv\Scripts\python tools\dns_dev_check.py` (mong đợi `www.facebook.com -> 127.0.0.1`) |
 | Trình duyệt báo chứng chỉ không tin cậy | Xem mục 4 |
 | Agent báo "Pin không khớp" | Chứng chỉ máy chủ đã được sinh lại. Chạy lại `run_agent_dev.bat` (đọc `certs\server_pin.txt` mới); với bản service phải chép `certs\server_pin.txt` mới và ghép đôi lại |
 | Biểu tượng khay không hiện | Chạy `run_tray.bat`. Agent tự thử mở lại Tray sau 15 giây; nếu 60 giây vẫn không có biểu tượng, agent **tự dừng** (thiết kế chống lạm dụng F5.9) |

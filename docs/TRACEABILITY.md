@@ -112,6 +112,18 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | `docs/GIAO_THUC.md`, `PRIVACY.md`, `PRIVACY_CHO_EM.md`, `THREATMODEL.md`, `BaoCaoKyThuatMang.pdf` | ⏳ Chặng B |
 | `docs/BaoCao.docx`, `GiaiThichCode.pdf`, `AI_USAGE.md`, `demo/KichBanDemo.md` | ⏳ Chặng D |
 
-## 10. Kết quả rà danh mục cấm (mục 14 bước 4)
+## 10. Kết quả rà danh mục cấm (mục 14 bước 4) — 2026-11-17
 
-Xem mục "Rà danh mục cấm" — cập nhật ở Cổng A.
+Tự động hóa thành U:`test_forbidden.py` (chạy mỗi lần `run_tests.bat`) + rà tay bằng `grep`:
+
+| Dấu hiệu tìm | Kết quả |
+|---|---|
+| `GetWindowText`, `GetForegroundWindow` (tiêu đề cửa sổ) | Không có |
+| `SetWindowsHookEx`, `WH_KEYBOARD`, `pynput`, keylogger | Không có. Chỉ có trình xử lý phím của React cho thao tác bàn phím trên giao diện (`ScheduleGrid.tsx`, `ui.tsx::Modal`) — đây là trợ năng, không phải hook hệ điều hành |
+| `ImageGrab`, `BitBlt`, `PrintWindow` (chụp màn hình) | Không có trong `agent/` và `server/`. Playwright chỉ có trong `tools/screenshot_ui.py` (công cụ phát triển, chụp dashboard của chính OGK) |
+| Clipboard | Không có |
+| Vô hiệu Task Manager / Ctrl+Alt+Del, ẩn tiến trình/dịch vụ | Không có; `taskmgr.exe` nằm trong danh sách không bao giờ kết thúc |
+| URL đầy đủ trong CSDL | Không có cột URL; server từ chối `subject` có `/ ? :// # @` |
+| Tài nguyên ngoài trong dashboard (CDN, Google Fonts) | Không có; 106 ảnh chụp ghi nhận 0 yêu cầu ra ngoài máy chủ OGK |
+| Bí mật hardcode / `.env`, `*.key`, `*.db`, `server_pin.txt` bị commit | Không có (`git ls-files`) |
+| Tên miền người lớn trong dữ liệu | Không có; nhóm "không phù hợp" chỉ gồm `*.example`, `*.test`, `*.invalid` |

@@ -96,7 +96,7 @@ Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trườ
 
 ## QĐ14. Cổng DNS ở chế độ dev: 5353, dự phòng 15353
 
-Đề quy định DNS proxy chế độ dev ở `127.0.0.1:5353`. Thực tế trên máy phát triển (Windows 11), UDP 5353 đã bị **dịch vụ mDNS của Windows** giữ (`WinError 10013`), cổng 5354 cũng bị Bonjour dùng. Agent thử 5353 trước, nếu bận thì dùng **15353** và ghi cảnh báo; Tray/trạng thái hiện cổng đang dùng (`dns_port`). Kiểm tra: `nslookup -port=15353 olm.vn 127.0.0.1`. Chế độ service vẫn dùng cổng 53.
+Đề quy định DNS proxy chế độ dev ở `127.0.0.1:5353`. Thực tế trên máy phát triển (Windows 11), UDP 5353 đã bị **dịch vụ mDNS của Windows** giữ (`WinError 10013`), cổng 5354 cũng bị Bonjour dùng. Agent thử 5353 trước, nếu bận thì dùng **15353** và ghi cảnh báo; Tray/trạng thái hiện cổng đang dùng (`dns_port`). Kiểm tra: `.venv\Scripts\python tools\dns_dev_check.py` (dùng `dnslib.client`). **Phát hiện khi kiểm thử:** trên máy phát triển, `nslookup -port=15353 … 127.0.0.1` của Windows không gửi gói nào tới cổng đó (đã nghe thử bằng socket UDP/TCP, 0 gói) nên không dùng được để kiểm tra chế độ dev; kết quả thật với DNS thượng nguồn Internet ở `tests/results/dns_dev_check.txt`. Chế độ service dùng cổng 53 nên `nslookup` dùng bình thường (CHUA_KIEM_CHUNG mục 2).
 
 ## QĐ15. Phát hiện khóa phiên ở chế độ dev
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import collections
 import datetime as dt
+import math
 import logging
 import threading
 import time
@@ -449,9 +450,11 @@ class AgentRuntime:
                                       paused=paused, expired_fail_open=fail_open)
         for kind, subject in decision.signals:
             if kind == "quota_warning":
-                self.recorder.record("quota_warning", subject)
-                self.notify("warning", f"Còn {subject} phút", f"Còn {subject} phút nữa thôi. Em lưu bài lại nhé!",
-                            minutes=int(subject))
+                self.recorder.record("quota_warning", subject)  # chủ đề = mốc 10/5/1
+                # Lời nhắc dùng số phút THẬT còn lại (ví dụ quota chỉ còn 3 phút thì không nói "còn 5 phút")
+                left = max(1, math.ceil(decision.remaining_sec / 60))
+                self.notify("warning", f"Còn {left} phút", f"Còn {left} phút nữa thôi. Em lưu bài lại nhé!",
+                            minutes=left)
             elif kind == "locked":
                 self.recorder.record("locked", subject)
                 self.notify("lock", "Máy tạm nghỉ", LOCK_REASON_TEXT.get(subject, ""), reason=subject)
