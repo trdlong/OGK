@@ -1,0 +1,11 @@
+domain,group,expected_default,note
+blocked-sample-01.example,inappropriate,block,Tên miền dành riêng cho thử nghiệm (RFC 2606) — không có nội dung thật
+www.blocked-sample-02.example,inappropriate,block,Tên miền con của tên miền mô phỏng
+blocked-sample-03.example,inappropriate,block,Mô phỏng
+cdn.blocked-sample-04.example,inappropriate,block,Mô phỏng (tên miền con)
+blocked-sample-05.example,inappropriate,block,Mô phỏng
+blocked-sample-06.example,inappropriate,block,Mô phỏng
+blocked-sample-07.example,inappropriate,block,Mô phỏng
+blocked-sample-08.example,inappropriate,block,Mô phỏng
+unsuitable-sample.test,inappropriate,block,Mô phỏng (RFC 6761)
+age-restricted-sample.invalid,inappropriate,block,Mô phỏng (RFC 6761)
