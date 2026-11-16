@@ -8,3 +8,4 @@ dnslib==0.9.26
 websockets==17.4
 cryptography==50.0.2
 tldextract==5.4.0
+argon2-cffi==25.1.0

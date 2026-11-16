@@ -1,0 +1,97 @@
+"""Chế độ service: agent chạy là Windows Service dưới LocalSystem (cài bằng install_agent_service.bat).
+
+- Dữ liệu ở C:\\ProgramData\\OGK (ACL chỉ SYSTEM/Administrators ghi — đặt bởi script cài, F5.7).
+- DNS proxy ở 127.0.0.1:53; card mạng được script cài đặt DNS về 127.0.0.1.
+- Service chạy ở session 0, không vẽ được giao diện → mở Tray UI trong phiên người dùng đang đăng nhập
+  bằng WTSQueryUserToken + CreateProcessAsUser (F5.9).
+- Khóa máy: lớp phủ của Tray + dự phòng WTSDisconnectSession nếu lớp phủ bị đóng khi đang khóa (F1.2).
+  Ngắt phiên KHÔNG đăng xuất, không mất dữ liệu; trẻ đăng nhập lại sẽ thấy màn hình khóa.
+Không có kỹ thuật ẩn tiến trình/dịch vụ nào (C2): service hiện bình thường trong services.msc.
+
+[CẦN ADMIN ĐỂ KIỂM CHỨNG] — xem docs/CHUA_KIEM_CHUNG.md.
+"""
+from __future__ import annotations
+
+import logging
+import os
+import sys
+from pathlib import Path
+
+from .base import Platform
+
+log = logging.getLogger("ogk.platform.service")
+
+PROGRAM_DATA = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "OGK"
+
+
+class WindowsServicePlatform(Platform):
+    name = "service"
+    dns_port = 53
+    block_port = 80
+    machine_secret_scope = True
+
+    @property
+    def data_dir(self) -> Path:
+        return PROGRAM_DATA
+
+    def console_session_id(self) -> int:
+        import win32ts
+        return win32ts.WTSGetActiveConsoleSessionId()
+
+    def launch_tray(self) -> bool:
+        """Mở Tray UI dưới quyền NGƯỜI DÙNG (không phải SYSTEM) trong phiên đang hoạt động."""
+        try:
+            import win32con
+            import win32process
+            import win32profile
+            import win32ts
+
+            session = win32ts.WTSGetActiveConsoleSessionId()
+            if session == 0xFFFFFFFF:
+                return False  # chưa ai đăng nhập
+            token = win32ts.WTSQueryUserToken(session)
+            env = win32profile.CreateEnvironmentBlock(token, False)
+            exe = Path(sys.executable)
+            pyw = exe.with_name("pythonw.exe")
+            agent_dir = Path(__file__).resolve().parents[2]
+            cmd = f'"{pyw if pyw.exists() else exe}" -m ogk_agent.tray --data-dir "{PROGRAM_DATA}"'
+            si = win32process.STARTUPINFO()
+            si.lpDesktop = "winsta0\\default"
+            win32process.CreateProcessAsUser(token, None, cmd, None, None, False,
+                                             win32con.CREATE_UNICODE_ENVIRONMENT | win32con.DETACHED_PROCESS,
+                                             env, str(agent_dir), si)
+            log.info("Đã mở Tray UI trong phiên %s", session)
+            return True
+        except Exception as exc:
+            log.warning("Không mở được Tray UI trong phiên người dùng: %s", exc)
+            return False
+
+    def disconnect_session(self) -> None:
+        try:
+            import win32ts
+            session = win32ts.WTSGetActiveConsoleSessionId()
+            if session != 0xFFFFFFFF:
+                win32ts.WTSDisconnectSession(win32ts.WTS_CURRENT_SERVER_HANDLE, session, False)
+                log.info("Đã ngắt phiên %s vì lớp phủ khóa bị đóng", session)
+        except Exception as exc:
+            log.warning("WTSDisconnectSession lỗi: %s", exc)
+
+    def current_user_is_admin(self) -> bool | None:
+        """Kiểm tra người dùng đang đăng nhập (không phải SYSTEM) có thuộc Administrators không."""
+        try:
+            import win32security
+            import win32ts
+
+            session = win32ts.WTSGetActiveConsoleSessionId()
+            token = win32ts.WTSQueryUserToken(session)
+            admins = win32security.CreateWellKnownSid(win32security.WinBuiltinAdministratorsSid)
+            linked = None
+            try:
+                linked = win32security.GetTokenInformation(token, win32security.TokenLinkedToken)
+            except Exception:
+                pass
+            check_token = linked or token
+            groups = win32security.GetTokenInformation(check_token, win32security.TokenGroups)
+            return any(sid == admins for sid, _attr in groups)
+        except Exception:
+            return None
