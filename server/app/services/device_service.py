@@ -1,0 +1,150 @@
+"""Ghép đôi thiết bị, cấp/thu hồi token, lệnh xuống thiết bị (P1, P3, F5.4).
+
+Mã ghép đôi: 8 ký tự từ bảng chữ không gây nhầm lẫn (bỏ 0/O, 1/I/L), hạn 10 phút, dùng một lần,
+chỉ lưu SHA-256. Access token 15 phút, refresh token 90 ngày — đều chỉ lưu băm.
+"""
+from __future__ import annotations
+
+import datetime as dt
+import json
+import secrets
+
+from fastapi import HTTPException
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from ..config import Settings
+from ..models import AccessToken, Child, Command, Consent, Device, PairingCode, Parent
+from ..models.core import utcnow
+from ..security.crypto import new_token, sha256_hex
+from ..security.passwords import hash_password
+from . import audit
+from .ws_hub import WebSocketHub
+
+PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+
+CONSENT_TEXT = (
+    "Tôi là cha/mẹ hoặc người giám hộ hợp pháp của trẻ. Tôi đồng ý cài OGK trên máy tính của trẻ "
+    "để hỗ trợ quản lý thời gian dùng máy và lọc nội dung theo độ tuổi. OGK chỉ ghi: tên ứng dụng, "
+    "tên miền cấp hai, thời lượng và thời điểm. OGK KHÔNG đọc tin nhắn, email, tài liệu, chữ gõ phím, "
+    "không chụp màn hình, không ghi địa chỉ trang cụ thể. Trẻ luôn thấy biểu tượng OGK và xem được "
+    "cùng báo cáo với tôi. Dữ liệu được lưu 90 ngày; tôi có thể xóa toàn bộ bất cứ lúc nào. "
+    "Tôi sẽ giải thích cho con biết về OGK trước khi cài."
+)
+
+
+def consent_text_sha256() -> str:
+    return sha256_hex(CONSENT_TEXT)
+
+
+def new_pairing_code() -> str:
+    return "".join(secrets.choice(PAIRING_ALPHABET) for _ in range(8))
+
+
+def normalize_code(code: str) -> str:
+    return code.strip().upper().replace("-", "").replace(" ", "")
+
+
+def create_pairing(db: Session, settings: Settings, parent: Parent, child: Child, password: str,
+                   consent_version: str, ip: str) -> tuple[str, PairingCode]:
+    """Ghi bản ghi đồng ý rồi phát mã ghép đôi. Trả về (mã rõ, bản ghi)."""
+    consent = Consent(parent_id=parent.id, child_id=child.id, consent_version=consent_version,
+                      text_sha256=consent_text_sha256(), ip=ip)
+    db.add(consent)
+    db.flush()
+    code = new_pairing_code()
+    pc = PairingCode(code_hash=sha256_hex(code), parent_id=parent.id, child_id=child.id,
+                     consent_id=consent.id, uninstall_verifier=hash_password(password),
+                     expires_at=utcnow() + dt.timedelta(minutes=settings.pairing_minutes))
+    db.add(pc)
+    audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=child.id,
+                 ip=ip, action="consent.given", target=f"consent:{consent.id}",
+                 new={"version": consent_version, "text_sha256": consent.text_sha256}, commit=False)
+    db.commit()
+    return code, pc
+
+
+def issue_tokens(db: Session, settings: Settings, device: Device) -> tuple[str, str, int]:
+    """Cấp access token mới + refresh token mới (xoay vòng). Trả (access, refresh, hạn giây)."""
+    access = new_token()
+    refresh = new_token(48)
+    db.add(AccessToken(token_hash=sha256_hex(access), device_id=device.id,
+                       expires_at=utcnow() + dt.timedelta(minutes=settings.access_token_minutes)))
+    device.refresh_token_hash = sha256_hex(refresh)
+    # dọn access token hết hạn của thiết bị
+    db.execute(delete(AccessToken).where(AccessToken.device_id == device.id,
+                                         AccessToken.expires_at < utcnow()))
+    db.commit()
+    return access, refresh, settings.access_token_minutes * 60
+
+
+def enroll(db: Session, settings: Settings, code: str, fingerprint: str, device_name: str,
+           agent_version: str, ip: str) -> tuple[Device, PairingCode]:
+    """Đổi mã ghép đôi lấy thiết bị mới. Mã sai/hết hạn/đã dùng → 400 với cùng thông báo."""
+    pc = db.scalar(select(PairingCode).where(PairingCode.code_hash == sha256_hex(normalize_code(code))))
+    if pc is None or pc.used_at is not None or pc.expires_at < utcnow():
+        raise HTTPException(400, "Mã ghép đôi không đúng, đã hết hạn hoặc đã được dùng.")
+    pc.used_at = utcnow()
+    dev = Device(child_id=pc.child_id, parent_id=pc.parent_id, name=device_name or "Máy tính",
+                 fingerprint=fingerprint, agent_version=agent_version, last_seen=utcnow())
+    db.add(dev)
+    db.flush()
+    audit.record(db, actor_type="device", actor_id=dev.id, parent_id=pc.parent_id,
+                 child_id=pc.child_id, ip=ip, action="device.paired", target=f"device:{dev.id}",
+                 new={"name": dev.name}, commit=False)
+    db.commit()
+    return dev, pc
+
+
+def refresh(db: Session, settings: Settings, device_id: str, refresh_token: str) -> tuple[Device, str, str, int]:
+    dev = db.get(Device, device_id)
+    if dev is None or dev.revoked or dev.refresh_token_hash != sha256_hex(refresh_token):
+        raise HTTPException(401, "Refresh token không hợp lệ hoặc thiết bị đã bị thu hồi.")
+    access, new_refresh, ttl = issue_tokens(db, settings, dev)
+    return dev, access, new_refresh, ttl
+
+
+def revoke_device(db: Session, device: Device) -> None:
+    """Thu hồi thiết bị: đánh dấu revoked, xóa mọi access token, vô hiệu refresh token."""
+    device.revoked = True
+    device.refresh_token_hash = None
+    db.execute(delete(AccessToken).where(AccessToken.device_id == device.id))
+    db.commit()
+
+
+def send_command(db: Session, hub: WebSocketHub | None, device: Device, ctype: str,
+                 payload: dict | None = None) -> Command:
+    """Lưu lệnh vào DB rồi đẩy qua WebSocket. Agent bỏ qua lệnh trùng id (idempotent)."""
+    cmd = Command(device_id=device.id, type=ctype, payload_json=json.dumps(payload or {}, ensure_ascii=False))
+    db.add(cmd)
+    db.commit()
+    if hub is not None:
+        hub.notify(device.id, {"type": "command", "command": command_dict(cmd)})
+    return cmd
+
+
+def command_dict(cmd: Command) -> dict:
+    return {"id": cmd.id, "type": cmd.type, "payload": json.loads(cmd.payload_json),
+            "created_at": cmd.created_at.isoformat(timespec="seconds") + "Z"}
+
+
+def pending_commands(db: Session, device: Device) -> list[dict]:
+    rows = db.scalars(select(Command).where(Command.device_id == device.id, Command.status == "pending")
+                      .order_by(Command.id).limit(50))
+    return [command_dict(c) for c in rows]
+
+
+def ack_commands(db: Session, device: Device, ids: list[int]) -> None:
+    if not ids:
+        return
+    for cmd in db.scalars(select(Command).where(Command.device_id == device.id, Command.id.in_(ids))):
+        if cmd.status != "acked":
+            cmd.status = "acked"
+            cmd.acked_at = utcnow()
+            if cmd.type == "wipe":
+                device.pending_wipe = False
+    db.commit()
+
+
+def child_devices(db: Session, child_id: int) -> list[Device]:
+    return list(db.scalars(select(Device).where(Device.child_id == child_id, Device.revoked.is_(False))))

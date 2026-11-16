@@ -1,0 +1,23 @@
+# Moi truong va bi mat - KHONG commit
+.venv/
+.env
+.tools/
+.devdata/
+server/instance/
+certs/*.key
+certs/*.pem
+certs/*.srl
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.pytest_cache/
+dashboard/node_modules/
+tests/results/*.xml
+tests/results/*.txt
+!tests/results/.gitkeep
+docs/screenshots/_tmp/
+*.log
+certs/*.crt
+certs/server_pin.txt

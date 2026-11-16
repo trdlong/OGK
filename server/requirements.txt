@@ -1,0 +1,17 @@
+# OGK-Server - phien ban duoc ghim (Python 3.11+)
+fastapi==0.163.1
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+websockets==17.4
+SQLAlchemy==2.1.8
+alembic==1.20.1
+passlib[argon2]==1.7.4
+argon2-cffi==25.1.0
+cryptography==50.0.2
+pyotp==2.12.0
+pydantic==2.14.3
+python-multipart==0.0.34
+reportlab==5.1.0
+python-docx==1.2.0
+tldextract==5.4.0
+httpx==0.28.1

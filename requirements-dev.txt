@@ -1,0 +1,5 @@
+# Chi dung khi phat trien/kiem thu - KHONG nam trong san pham
+-r server/requirements.txt
+-r agent/requirements.txt
+pytest==9.2.0
+playwright==1.65.2
