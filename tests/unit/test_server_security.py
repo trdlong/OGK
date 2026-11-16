@@ -135,7 +135,8 @@ def test_logout_revokes_server_session(client):
     # Kẻ tấn công giữ lại cookie cũ và gửi lại → vẫn bị từ chối vì phiên đã hủy phía máy chủ
     client.cookies.clear()
     client.cookies.set("ogk_session", cookie)
-    assert client.get("/api/v1/auth/me").status_code == 401
+    assert client.get("/api/v1/auth/me").json()["authenticated"] is False
+    assert client.get("/api/v1/children").status_code == 401
 
 
 def test_security_headers(client):

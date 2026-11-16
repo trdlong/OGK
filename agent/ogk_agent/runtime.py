@@ -141,6 +141,9 @@ class AgentRuntime:
         self.store.set("last_sync_ts", res["server_time"])
         self.clock.on_server_time(res["server_time"])
         self.apply_envelope(res["policy"])
+        self.status = Decision("active")
+        self.sync.kick()
+        self.ws.poke()
         self.notify("info", "Đã ghép đôi", "Máy tính của em đã được kết nối với bố mẹ qua OGK.")
         return res
 

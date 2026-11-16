@@ -1,0 +1,274 @@
+"""Tray UI — giao diện cho trẻ, chạy trong phiên người dùng với quyền của trẻ (mục 3, 8.3, NT1, NT3).
+
+- Biểu tượng khay LUÔN hiện khi agent chạy; màu theo trạng thái (xanh mòng két: bình thường, vàng:
+  sắp hết giờ, san hô: tạm nghỉ, xám: chưa ghép đôi/tạm tắt). Không có nút "Thoát" để tránh vô tình
+  tắt; nếu tiến trình Tray bị tắt, agent sẽ mở lại (F5.9).
+- Mỗi 5 giây gửi "nhịp tim" cho agent: biểu tượng đang hiện, thời gian không thao tác
+  (GetLastInputInfo — CHỈ là thời điểm thao tác cuối, không đọc phím), phiên có bị khóa không,
+  lớp phủ khóa có đang hiện không.
+- Mỗi giây hỏi trạng thái và thông báo mới để mở cửa sổ phù hợp (cảnh báo, ân hạn, khóa, chặn, phản hồi).
+Không có chức năng chụp màn hình, đọc tiêu đề cửa sổ hay bắt phím nào trong gói này.
+"""
+from __future__ import annotations
+
+import ctypes
+import json
+import logging
+import os
+import threading
+import time
+import urllib.error
+import urllib.request
+import webbrowser
+from ctypes import wintypes
+from pathlib import Path
+
+import customtkinter as ctk
+import pystray
+from PIL import Image, ImageDraw
+
+from ..platform.base import query_session_locked
+from . import theme
+from .windows.about import AboutWindow, PairWindow
+from .windows.block import BlockWindow
+from .windows.lock import LockOverlay
+from .windows.request import MoreTimeWindow, ResponseWindow, WrongBlockWindow
+from .windows.warning import GraceWindow, WarningWindow
+
+log = logging.getLogger("ogk.tray")
+
+STATE_COLORS = {"active": theme.TEAL, "grace": theme.SUN, "locked": theme.CORAL, "paused": "#8A9A9E",
+                "unpaired": "#8A9A9E", "offline": "#8A9A9E"}
+
+
+class LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+
+
+def idle_seconds() -> float:
+    """Số giây kể từ lần thao tác chuột/bàn phím cuối (GetLastInputInfo — không đọc nội dung phím)."""
+    lii = LASTINPUTINFO()
+    lii.cbSize = ctypes.sizeof(LASTINPUTINFO)
+    if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(lii)):
+        return 0.0
+    return max(0.0, (ctypes.windll.kernel32.GetTickCount() - lii.dwTime) / 1000.0)
+
+
+def current_session_id() -> int:
+    sid = ctypes.c_ulong()
+    ctypes.windll.kernel32.ProcessIdToSessionId(os.getpid(), ctypes.byref(sid))
+    return sid.value
+
+
+def make_icon(color: str, size: int = 64) -> Image.Image:
+    """Biểu tượng khay: mặt trời nhỏ, vẽ bằng Pillow (không dùng ảnh tải về)."""
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4, 4, size - 4, size - 4), fill=color)
+    d.ellipse((20, 22, 27, 29), fill="#FFFFFF")
+    d.ellipse((37, 22, 44, 29), fill="#FFFFFF")
+    d.arc((20, 28, 44, 48), start=20, end=160, fill="#FFFFFF", width=4)
+    return img
+
+
+class LocalClient:
+    """Gọi API cục bộ của agent tại 127.0.0.1 với token đọc từ tệp tray_token."""
+
+    def __init__(self, data_dir: Path):
+        self.data_dir = data_dir
+        self.port = None
+        self.token = None
+
+    def _load(self) -> bool:
+        try:
+            info = json.loads((self.data_dir / "tray_token").read_text(encoding="utf-8"))
+            self.port, self.token = info["port"], info["token"]
+            return True
+        except (OSError, ValueError, KeyError):
+            return False
+
+    def call(self, method: str, path: str, body: dict | None = None, timeout: float = 5):
+        if self.token is None and not self._load():
+            raise ConnectionError("Agent chưa chạy")
+        data = json.dumps(body or {}).encode() if method == "POST" else None
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=data, method=method,
+                                     headers={"X-OGK-Token": self.token, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code == 401:
+                self.token = None  # agent khởi động lại → token mới
+            try:
+                return json.loads(e.read().decode("utf-8")) | {"_status": e.code}
+            except ValueError:
+                return {"_status": e.code}
+        except (urllib.error.URLError, OSError) as e:
+            self.token = None
+            raise ConnectionError(str(e))
+
+
+class TrayApp:
+    def __init__(self, data_dir: Path):
+        theme.load_fonts()
+        ctk.set_appearance_mode("light")
+        self.client = LocalClient(data_dir)
+        self.root = ctk.CTk()
+        self.root.withdraw()
+        self.status: dict = {"state": "unpaired", "paired": False}
+        self.last_note = 0
+        self.lock_overlay: LockOverlay | None = None
+        self.grace_window: GraceWindow | None = None
+        self.pair_window: PairWindow | None = None
+        self.icon = pystray.Icon("OGK", make_icon(STATE_COLORS["unpaired"]), "OGK", menu=self._menu())
+        self._stop = threading.Event()
+
+    # ---------- menu khay ----------
+    def _menu(self):
+        item = pystray.MenuItem
+        return pystray.Menu(
+            item(lambda _i: self._remaining_text(), None, enabled=False),
+            item(lambda _i: self.status.get("state_text", "OGK"), None, enabled=False),
+            pystray.Menu.SEPARATOR,
+            item("Xin thêm giờ…", lambda: self.ui(self.open_more_time)),
+            item("Em nghĩ trang này bị chặn nhầm…", lambda: self.ui(lambda: self.open_wrong_block(""))),
+            pystray.Menu.SEPARATOR,
+            item("Hôm nay em đã dùng gì", lambda: self.open_child_web("today")),
+            item("Luật của em và ai đã đổi", lambda: self.open_child_web("rules")),
+            item("Ứng dụng này ghi nhận gì về em", lambda: self.open_child_web("privacy")),
+            item("Giới thiệu OGK", lambda: self.ui(self.open_about)),
+        )
+
+    def _remaining_text(self) -> str:
+        s = self.status
+        if not s.get("paired"):
+            return "Chưa ghép đôi với bố mẹ"
+        if s.get("pause_until"):
+            hhmm = time.strftime("%H:%M", time.localtime(s["pause_until"]))
+            return f"Bố/mẹ đang tạm tắt kiểm soát đến {hhmm}"
+        return f"Còn lại hôm nay: {theme.fmt_minutes(s.get('remaining_sec'))}"
+
+    def ui(self, fn):
+        """Chạy hàm giao diện trên luồng Tk (pystray gọi callback từ luồng khác)."""
+        self.root.after(0, fn)
+
+    # ---------- hành động ----------
+    def send_more_time(self, minutes: int, reason: str) -> dict:
+        try:
+            return self.client.call("POST", "/requests/more-time", {"minutes": minutes, "reason": reason})
+        except ConnectionError:
+            return {"queued": True}
+
+    def send_wrong_block(self, domain: str, reason: str) -> dict:
+        try:
+            return self.client.call("POST", "/requests/wrong-block", {"domain": domain, "reason": reason})
+        except ConnectionError:
+            return {"queued": True}
+
+    def open_more_time(self):
+        MoreTimeWindow(self.root, self.send_more_time, self.status.get("requests", []))
+
+    def open_wrong_block(self, domain: str):
+        WrongBlockWindow(self.root, self.send_wrong_block, domain)
+
+    def open_about(self):
+        AboutWindow(self.root, lambda: self.open_child_web("privacy"))
+
+    def open_child_web(self, page: str):
+        try:
+            res = self.client.call("POST", "/child-web", {})
+        except ConnectionError:
+            res = {}
+        url = res.get("url")
+        if url:
+            webbrowser.open(url.replace("child/login?", f"child/login?next={page}&"))
+        else:
+            self.icon.notify(res.get("detail", "Chưa mở được trang, em thử lại sau nhé."), "OGK")
+
+    def do_pair(self, code: str) -> tuple[bool, str]:
+        try:
+            res = self.client.call("POST", "/pair", {"code": code}, timeout=20)
+        except ConnectionError:
+            return False, "Agent chưa chạy."
+        if res.get("ok"):
+            return True, "Ghép đôi thành công!"
+        return False, str(res.get("detail", "Mã không đúng."))
+
+    # ---------- vòng lặp ----------
+    def beat_loop(self):
+        while not self._stop.is_set():
+            try:
+                self.client.call("POST", "/tray/beat", {
+                    "idle_sec": idle_seconds(),
+                    "session_locked": bool(query_session_locked(current_session_id())),
+                    "icon_visible": bool(self.icon.visible),
+                    "overlay_visible": bool(self.lock_overlay and self.lock_overlay.visible()),
+                    "pid": os.getpid()})
+            except ConnectionError:
+                pass
+            self._stop.wait(5)
+
+    def poll(self):
+        try:
+            s = self.client.call("GET", f"/status?after={self.last_note}")
+            if "_status" not in s:
+                self.status = s
+                self._apply_status(s)
+        except ConnectionError:
+            self.status = dict(self.status, state="offline", state_text="Đang chờ OGK-Agent khởi động…")
+        self.icon.icon = make_icon(STATE_COLORS.get(self.status.get("state"), theme.TEAL))
+        self.icon.title = f"OGK — {self._remaining_text()}"
+        self.root.after(1000, self.poll)
+
+    def _apply_status(self, s: dict):
+        if not s.get("paired"):
+            if self.pair_window is None or not self.pair_window.win.winfo_exists():
+                self.pair_window = PairWindow(self.root, self.do_pair)
+        for n in s.get("notifications", []):
+            self.last_note = max(self.last_note, n["id"])
+            self._handle_note(n)
+        # Lớp phủ khóa: hiện khi đang khóa, tự mở lại nếu bị đóng
+        if s.get("state") == "locked":
+            if self.lock_overlay is None or not self.lock_overlay.visible():
+                self.lock_overlay = LockOverlay(self.root, s.get("reason", ""), s.get("reason_text", ""),
+                                                s.get("rule_owner", "Bố mẹ"), s.get("emergency_numbers", []),
+                                                self.open_more_time)
+        elif self.lock_overlay is not None:
+            self.lock_overlay.close()
+            self.lock_overlay = None
+        if s.get("state") == "grace":
+            if self.grace_window is None or not self.grace_window.win.winfo_exists():
+                self.grace_window = GraceWindow(self.root, lambda: self.status.get("grace_left", 0),
+                                                self.open_more_time)
+        elif self.grace_window is not None:
+            self.grace_window.close()
+            self.grace_window = None
+
+    def _handle_note(self, n: dict):
+        kind = n.get("kind")
+        if kind == "warning":
+            WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time)
+        elif kind in ("blocked_app", "blocked_domain"):
+            subject = n.get("app") or n.get("domain") or ""
+            BlockWindow(self.root, kind, subject, n.get("message", ""), self.open_wrong_block)
+        elif kind == "response":
+            req = n.get("request", {})
+            ResponseWindow(self.root, req.get("status") == "approved", req.get("response_message", ""),
+                           req.get("kind", "more_time"))
+        elif kind in ("info", "eye_break", "lock"):
+            try:
+                self.icon.notify(n.get("message", ""), n.get("title", "OGK"))
+            except Exception:
+                pass
+
+    def run(self):
+        self.icon.run_detached()
+        threading.Thread(target=self.beat_loop, daemon=True, name="tray-beat").start()
+        # NT1: thông báo mỗi lần khởi động
+        self.root.after(1500, lambda: self.icon.notify("OGK đang chạy để giúp em dùng máy tính hợp lý.", "OGK"))
+        self.root.after(200, self.poll)
+        try:
+            self.root.mainloop()
+        finally:
+            self._stop.set()
+            self.icon.stop()

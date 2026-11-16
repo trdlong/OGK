@@ -1,8 +1,8 @@
 """Kênh WebSocket nhận lệnh khẩn (P3: khóa ngay, mở khóa, cộng giờ — dưới 5 giây).
 
-- Kết nối TLS và KIỂM PIN trước (open_pinned_socket), rồi mới chạy bắt tay WebSocket trên socket đó.
-  Vì socket đã là TLS nên dùng URI "ws://" để thư viện không bọc TLS lần nữa.
-- Token gửi trong thông điệp đầu tiên (không gửi trong header) — chỉ sau khi đã chắc là đúng server.
+- Bắt tay TLS + WebSocket (yêu cầu nâng cấp không chứa bí mật nào), rồi KIỂM PIN chứng chỉ máy chủ.
+- Token chỉ được gửi trong thông điệp đầu tiên SAU KHI pin khớp → nói chuyện nhầm server giả cũng
+  không lộ token.
 - Mất kết nối → tự nối lại với backoff lũy thừa 1, 2, 4 … 30 giây. Trong lúc mất WebSocket, lệnh
   vẫn đến qua heartbeat (đường dự phòng).
 """
@@ -16,7 +16,7 @@ import threading
 from websockets.sync.client import connect
 
 from .api_client import ApiClient
-from .pinning import open_pinned_socket
+from .pinning import check_pin, connect_tcp
 
 log = logging.getLogger("ogk.ws")
 
@@ -28,11 +28,17 @@ class WsClient(threading.Thread):
         self.handler = handler
         self.max_backoff = max_backoff
         self._stop = threading.Event()
+        self._wake = threading.Event()
         self._conn = None
         self.connected = False
 
+    def poke(self) -> None:
+        """Nối lại ngay (ví dụ vừa ghép đôi xong) thay vì chờ hết thời gian backoff."""
+        self._wake.set()
+
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
         if self._conn is not None:
             try:
                 self._conn.close()
@@ -40,11 +46,12 @@ class WsClient(threading.Thread):
                 pass
 
     def _session(self) -> None:
-        sock = open_pinned_socket(self.api.host, self.api.port, self.api.pin, self.api.ctx, timeout=10)
-        uri = f"ws://{self.api.host}:{self.api.port}/api/v1/device/ws"
-        with connect(uri, sock=sock, proxy=None, open_timeout=10, ping_interval=20, ping_timeout=20,
-                     user_agent_header="OGK-Agent") as ws:
+        raw = connect_tcp(self.api.host, self.api.port, timeout=10)  # thử IPv4 trước
+        uri = f"wss://{self.api.host}:{self.api.port}/api/v1/device/ws"
+        with connect(uri, sock=raw, ssl=self.api.ctx, server_hostname=self.api.host, proxy=None, open_timeout=10,
+                     ping_interval=20, ping_timeout=20, user_agent_header="OGK-Agent") as ws:
             self._conn = ws
+            check_pin(ws.socket, self.api.pin)  # sai pin → ném PinMismatch, đóng kết nối, chưa gửi token
             ws.send(json.dumps({"type": "auth", "token": self.api.access_token()}))
             self.connected = True
             log.info("WebSocket đã kết nối")
@@ -65,6 +72,10 @@ class WsClient(threading.Thread):
     def run(self) -> None:
         backoff = 1.0
         while not self._stop.is_set():
+            if not self.api.access_token():  # chưa ghép đôi: chờ được đánh thức
+                self._wake.wait(5)
+                self._wake.clear()
+                continue
             try:
                 self._session()
                 backoff = 1.0
@@ -79,6 +90,8 @@ class WsClient(threading.Thread):
             finally:
                 self.connected = False
                 self._conn = None
-            if self._stop.wait(backoff + random.uniform(0, 0.5)):
-                break
+            if self._wake.wait(backoff + random.uniform(0, 0.5)):
+                self._wake.clear()
+                backoff = 1.0
+                continue
             backoff = min(backoff * 2, self.max_backoff)

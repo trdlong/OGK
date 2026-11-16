@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -143,6 +144,8 @@ def run() -> None:
     if not settings.cert_file.exists():
         raise SystemExit("Chưa có chứng chỉ TLS. Hãy chạy setup.bat (tools/gen_certs.py).")
     app = create_app(settings)
+    settings.instance_dir.mkdir(parents=True, exist_ok=True)
+    (settings.instance_dir / "server.pid").write_text(str(os.getpid()))  # cho stop_demo.bat
     uvicorn.run(app, host=settings.host, port=settings.port, ssl_certfile=str(settings.cert_file),
                 ssl_keyfile=str(settings.key_file), log_level="info", proxy_headers=False)
 

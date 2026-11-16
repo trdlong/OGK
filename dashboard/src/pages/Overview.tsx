@@ -1,0 +1,157 @@
+// Tổng quan: thẻ từng trẻ (đã dùng/hạn mức hôm nay, trạng thái thiết bị, yêu cầu đang chờ) + nút nhanh
+// Khóa ngay / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
+import { useState } from "react";
+import { api, Child } from "../api";
+import { Avatar, Icon } from "../components/Illustrations";
+import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressRing, useToast } from "../components/ui";
+import { minutesText, relative, timeOnly } from "../format";
+import { navigate } from "../router";
+import { useApp } from "../state";
+
+const STATE_LABEL: Record<string, { text: string; tone: "ok" | "warn" | "danger" | "info" | "neutral" }> = {
+  active: { text: "Đang dùng được", tone: "ok" },
+  grace: { text: "Đang ân hạn", tone: "warn" },
+  locked: { text: "Đang tạm nghỉ", tone: "danger" },
+  paused: { text: "Tạm tắt kiểm soát", tone: "info" },
+  unpaired: { text: "Chưa ghép đôi", tone: "neutral" },
+  unknown: { text: "Chưa có dữ liệu", tone: "neutral" },
+};
+
+export async function sendCommand(childId: number, type: "lock" | "unlock" | "add_time", toast: (t: string, tone?: any) => void, minutes = 15) {
+  const labels = { lock: "Khóa ngay", unlock: "Mở khóa", add_time: `Cộng ${minutes} phút` };
+  try {
+    const r = await api<{ command_ids: number[]; delivered_live: string[] }>(`/children/${childId}/commands`, { method: "POST", body: { type, minutes } });
+    toast(
+      r.delivered_live.length
+        ? `${labels[type]}: đã gửi, máy của con nhận trong vài giây.`
+        : `${labels[type]}: đã lưu. Máy của con đang tắt hoặc mất mạng — sẽ nhận khi kết nối lại.`,
+      "ok",
+    );
+    setTimeout(async () => {
+      try {
+        const s = await api<{ status: string }>(`/commands/${r.command_ids[0]}`);
+        if (s.status === "acked") toast(`Máy của con đã xác nhận: ${labels[type]}.`, "ok");
+      } catch {
+        /* bỏ qua */
+      }
+    }, 3000);
+  } catch (e: any) {
+    toast(e.message, "error");
+  }
+}
+
+function ChildCard({ child }: { child: Child }) {
+  const toast = useToast();
+  const { refreshChildren } = useApp();
+  const [busy, setBusy] = useState<string | null>(null);
+  const dev = child.devices[0];
+  const state = STATE_LABEL[dev?.state ?? "unpaired"] ?? STATE_LABEL.unknown;
+  const run = async (t: "lock" | "unlock" | "add_time") => {
+    setBusy(t);
+    await sendCommand(child.id, t, toast);
+    setBusy(null);
+    setTimeout(refreshChildren, 2500);
+  };
+  const noDevice = child.devices.length === 0;
+  return (
+    <Card as="article" className="child-card">
+      <div className="top">
+        <div className="avatar">
+          <Avatar kind={child.avatar} />
+        </div>
+        <div style={{ minWidth: 0, flex: 1 }}>
+          <div className="name">{child.display_name}</div>
+          <Badge tone={state.tone}>
+            <span className="dot" aria-hidden /> {state.text}
+          </Badge>
+        </div>
+      </div>
+      <div className="ring-wrap">
+        <ProgressRing value={child.used_today_min} max={child.quota_today_min} label={`Đã dùng ${child.used_today_min} trên ${child.quota_today_min} phút hôm nay`} />
+        <div className="ring-label">
+          <span className="muted small">Hôm nay đã dùng</span>
+          <strong className="num">{minutesText(child.used_today_min)}</strong>
+          <span className="muted small">trên hạn mức {minutesText(child.quota_today_min)}</span>
+        </div>
+      </div>
+      <div className="stack" style={{ gap: "var(--space-2)" }}>
+        {noDevice ? (
+          <p className="small muted">Chưa có máy tính nào được ghép đôi.</p>
+        ) : (
+          child.devices.map((d) => (
+            <div key={d.id} className="device-line">
+              <Badge tone={d.online ? "ok" : "neutral"}>
+                <span className="dot" aria-hidden /> {d.online ? "Trực tuyến" : "Ngoại tuyến"}
+              </Badge>
+              <span style={{ wordBreak: "break-word" }}>{d.name}</span>
+              <span className="muted">· thấy lần cuối {relative(d.last_seen)}</span>
+            </div>
+          ))
+        )}
+        {child.pending_requests > 0 && (
+          <a href="#/requests" className="alert alert-warn" style={{ textDecoration: "none" }}>
+            <Icon name="inbox" size={18} /> {child.pending_requests} yêu cầu của con đang chờ bạn trả lời
+          </a>
+        )}
+      </div>
+      {noDevice ? (
+        <Button variant="secondary" onClick={() => navigate("/children")}>
+          <Icon name="plus" size={18} /> Ghép đôi máy tính
+        </Button>
+      ) : (
+        <div className="quick-actions">
+          <Button variant="danger" onClick={() => run("lock")} loading={busy === "lock"} aria-label={`Khóa ngay máy của ${child.display_name}`}>
+            <Icon name="lock" size={18} /> Khóa ngay
+          </Button>
+          <Button variant="secondary" onClick={() => run("unlock")} loading={busy === "unlock"} aria-label={`Mở khóa máy của ${child.display_name} đến hết hôm nay`}>
+            <Icon name="unlock" size={18} /> Mở khóa
+          </Button>
+          <Button variant="sun" onClick={() => run("add_time")} loading={busy === "add_time"} aria-label={`Cộng 15 phút cho ${child.display_name}`}>
+            +15 phút
+          </Button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+export default function Overview() {
+  const { children, childrenError, childrenLoaded, refreshChildren, me } = useApp();
+  const pause = me?.parent?.pause_until;
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <h1>Chào {me?.parent?.display_name}!</h1>
+          <p>Hôm nay của các con trên máy tính. Nút nhanh có hiệu lực trong vài giây.</p>
+        </div>
+      </div>
+      {pause && (
+        <div className="alert alert-info" style={{ marginBottom: "var(--space-4)" }}>
+          Bạn đang tạm tắt kiểm soát đến {timeOnly(pause)}. Các con thấy thông báo này trên máy.
+        </div>
+      )}
+      {childrenError ? (
+        <ErrorState text={childrenError} onRetry={refreshChildren} />
+      ) : !childrenLoaded ? (
+        <Card>
+          <LoadingState />
+        </Card>
+      ) : children.length === 0 ? (
+        <Card>
+          <EmptyState
+            title="Chưa có hồ sơ trẻ nào"
+            text="Thêm hồ sơ cho con, rồi ghép đôi máy tính của con bằng mã 8 ký tự."
+            action={<Button onClick={() => navigate("/children")}>Thêm trẻ</Button>}
+          />
+        </Card>
+      ) : (
+        <div className="grid grid-3">
+          {children.map((c) => (
+            <ChildCard key={c.id} child={c} />
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

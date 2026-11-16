@@ -1,0 +1,60 @@
+"""Màn hình khóa = lớp phủ toàn màn hình (F1.2, F1.4, NT6).
+
+Hiện: lý do, khi nào dùng lại được, ai đặt luật, nút "Xin thêm giờ", SỐ KHẨN CẤP 111/112/113/114/115.
+KHÔNG chặn phím hệ thống (Ctrl+Alt+Del, Win+L vẫn dùng được) và không che cuộc gọi khẩn cấp của
+hệ điều hành. Nếu lớp phủ bị đóng khi vẫn đang khóa: Tray mở lại ở lần kiểm tra kế tiếp; chế độ service
+còn có dự phòng ngắt phiên (WTSDisconnectSession).
+"""
+from __future__ import annotations
+
+import customtkinter as ctk
+
+from .. import theme
+from .common import big_button, body_label, mascot, title_label
+
+WHEN_TEXT = {
+    "quota": "Em dùng lại được vào ngày mai.",
+    "schedule": "Em dùng lại được khi tới giờ bố mẹ cho phép.",
+    "parent": "Em dùng lại được khi bố mẹ mở khóa.",
+}
+
+
+class LockOverlay:
+    def __init__(self, master, reason: str, reason_text: str, owner: str, emergency: list, on_more_time):
+        self.win = ctk.CTkToplevel(master)
+        self.win.title("OGK — Máy đang tạm nghỉ")
+        self.win.configure(fg_color=theme.CREAM)
+        self.win.attributes("-fullscreen", True)
+        self.win.attributes("-topmost", True)
+        self.win.protocol("WM_DELETE_WINDOW", lambda: None)  # nút X không đóng; Alt+F4/Task Manager vẫn được
+        wrap = ctk.CTkFrame(self.win, fg_color=theme.SURFACE, corner_radius=28)
+        wrap.place(relx=0.5, rely=0.5, anchor="center")
+        inner = ctk.CTkFrame(wrap, fg_color=theme.SURFACE)
+        inner.pack(padx=48, pady=36)
+        mascot(inner, "sleep", 120, bg=theme.SURFACE).pack()
+        title_label(inner, reason_text or "Máy đang tạm nghỉ.", size=30).pack(pady=(12, 4))
+        body_label(inner, WHEN_TEXT.get(reason, ""), size=18).pack()
+        body_label(inner, f"Luật do {owner} đặt.", size=15, color=theme.MUTED).pack(pady=(4, 16))
+        big_button(inner, "Xin bố mẹ thêm giờ", on_more_time, "sun").pack(fill="x", pady=(0, 18))
+        em = ctk.CTkFrame(inner, fg_color=theme.TEAL_SOFT, corner_radius=16)
+        em.pack(fill="x")
+        body_label(em, "Khi cần giúp đỡ khẩn cấp, em hãy gọi:", size=15).pack(anchor="w", padx=16, pady=(12, 6))
+        grid = ctk.CTkFrame(em, fg_color=theme.TEAL_SOFT)
+        grid.pack(fill="x", padx=12, pady=(0, 12))
+        for i, (num, label) in enumerate(emergency):
+            cell = ctk.CTkFrame(grid, fg_color=theme.SURFACE, corner_radius=12)
+            cell.grid(row=0, column=i, padx=4, sticky="nsew")
+            ctk.CTkLabel(cell, text=num, text_color=theme.TEAL, font=(theme.TITLE_FONT, 26, "bold")).pack(padx=10, pady=(6, 0))
+            ctk.CTkLabel(cell, text=label, text_color=theme.INK, font=(theme.BODY_FONT, 11), wraplength=90).pack(
+                padx=6, pady=(0, 6))
+            grid.grid_columnconfigure(i, weight=1)
+
+    def visible(self) -> bool:
+        try:
+            return bool(self.win.winfo_exists() and self.win.winfo_viewable())
+        except Exception:
+            return False
+
+    def close(self):
+        if self.win.winfo_exists():
+            self.win.destroy()

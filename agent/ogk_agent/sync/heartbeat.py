@@ -69,6 +69,10 @@ class SyncLoop(threading.Thread):
 
     def run(self) -> None:
         while not self._stop.is_set():
+            if not self.api.paired:  # chưa ghép đôi: không gọi server, chờ được kích
+                self._kick.wait(5)
+                self._kick.clear()
+                continue
             ok = self.sync_once()
             self._kick.wait(self.interval if ok else self.offline_retry)
             self._kick.clear()

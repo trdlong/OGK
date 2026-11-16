@@ -117,8 +117,13 @@ def logout(response: Response, p: Principal = Depends(current_principal), db: Se
 
 
 @router.get("/me")
-def me(p: Principal = Depends(current_principal)):
-    return _user_payload(p, p.parent, p.session.csrf_token)
+def me(request: Request, db: Session = Depends(get_db)):
+    """Trạng thái đăng nhập. Chưa đăng nhập trả 200 với authenticated=false (tránh lỗi 401 giả trên console)."""
+    try:
+        p = current_principal(request, db)
+    except HTTPException:
+        return {"authenticated": False, "role": None, "child_id": None, "parent": None, "csrf_token": ""}
+    return {"authenticated": True, **_user_payload(p, p.parent, p.session.csrf_token)}
 
 
 @router.post("/change-password")
