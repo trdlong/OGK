@@ -1,0 +1,153 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"></head><body>
+<h2 class="pb">3A. Máy chủ OGK-Server và công cụ</h2>
+
+<p>Phần này giải thích <b>từng tệp</b> trong <code>server/</code> và <code>tools/</code>: mỗi hàm/lớp công khai (và các hàm phụ quan trọng) được trình bày theo cùng một khuôn: <b>mục đích</b> → <b>tham số và giá trị trả về</b> → <b>thuật toán từng bước</b> → <b>vì sao làm vậy</b> → <b>mã yêu cầu</b> → <b>trích đoạn mã</b> → <b>bài test</b>.</p>
+
+<div class="note"><b>Cách đọc trích đoạn mã.</b> Mã trong khung xám được chép nguyên văn từ mã nguồn. Phần sau dấu <code># ▸</code> là chú giải của tài liệu này (không có trong mã nguồn). Dòng <code>…</code> đánh dấu chỗ lược bớt. Tên test viết tắt: <code>U:</code> = <code>tests/unit/</code>, <code>I:</code> = <code>tests/integration/</code>. Chạy toàn bộ: <code>run_tests.bat</code>; lần chạy gần nhất ghi trong <code>tests/results/summary.txt</code>: <b>61 unit test, 29 kịch bản tích hợp, 0 thất bại</b>.</div>
+
+<h3>3A.0. Bức tranh của máy chủ trong một trang</h3>
+<p>OGK-Server là một ứng dụng <b>FastAPI</b> chạy bằng Uvicorn có TLS ở <code>https://localhost:8443</code>. Nó vừa là API (<code>/api/v1/…</code>) cho dashboard phụ huynh, trang của trẻ và OGK-Agent, vừa phục vụ bản build React tĩnh (<code>dashboard/dist</code>). Một request đi qua các lớp sau:</p>
+<table>
+<tr><th>Lớp</th><th>Tệp</th><th>Việc làm</th></tr>
+<tr><td>1. Middleware bảo mật</td><td><code>app/main.py</code></td><td>Giới hạn kích thước thân request → rate limit theo IP → kiểm CSRF cho thao tác ghi dùng cookie → gắn header bảo mật (CSP…)</td></tr>
+<tr><td>2. Router (endpoint)</td><td><code>app/routers/*.py</code></td><td>Nhận dữ liệu đã được Pydantic kiểm (<code>app/schemas</code>), gọi dịch vụ, trả JSON</td></tr>
+<tr><td>3. Xác thực, phân quyền</td><td><code>app/security/deps.py</code></td><td>Cookie phiên (phụ huynh, trẻ) hoặc Bearer token (thiết bị); lọc quyền sở hữu chống IDOR</td></tr>
+<tr><td>4. Dịch vụ nghiệp vụ</td><td><code>app/services/*.py</code></td><td>Ghép đôi, chính sách có chữ ký, sự kiện, báo cáo, xóa dữ liệu, WebSocket hub, nhật ký kiểm toán</td></tr>
+<tr><td>5. Mô hình dữ liệu</td><td><code>app/models/core.py</code></td><td>15 bảng SQLAlchemy; cột nhạy cảm tự mã hóa AES-GCM</td></tr>
+<tr><td>6. CSDL</td><td><code>app/db.py</code>, <code>server/alembic</code></td><td>SQLite ở chế độ WAL, khóa ngoại bật; lược đồ do Alembic quản lý</td></tr>
+<tr><td>Nền</td><td><code>app/jobs/retention.py</code></td><td>Mỗi 6 giờ xóa dữ liệu quá 90 ngày, phiên/mã hết hạn</td></tr>
+</table>
+<p>Hai kênh tới thiết bị: <b>heartbeat</b> HTTP 60 giây (đường chính, luôn có) và <b>WebSocket</b> <code>/api/v1/device/ws</code> (đẩy lệnh khẩn và báo "có chính sách mới" gần như tức thì). Mọi lệnh đều được lưu trong bảng <code>commands</code> trước, nên mất WebSocket thì lệnh vẫn đến qua heartbeat.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/config.py — cấu hình</h3>
+<p><b>Vai trò.</b> Gom mọi tham số của server vào một đối tượng <code>Settings</code>, đọc từ biến môi trường và tệp <code>.env</code>. Mã yêu cầu: <b>F5.5</b> (khóa dữ liệu lấy từ môi trường, không hardcode), <b>F5.2</b> (phiên 12 giờ), <b>F3.4</b> (lưu 90 ngày), <b>P1</b> (mã ghép đôi 10 phút), <b>F5.4</b> (access token 15 phút, refresh 90 ngày), <b>F5.1</b> (5 lần sai → khóa 15 phút).</p>
+
+<h4><code>load_dotenv(path=ROOT_DIR / ".env") → None</code></h4>
+<p><b>Mục đích.</b> Đọc tệp <code>.env</code> dạng <code>KEY=VALUE</code> và đặt vào <code>os.environ</code>. <b>Thuật toán:</b> (1) không có tệp thì thôi; (2) duyệt từng dòng, bỏ dòng trống, dòng bắt đầu bằng <code>#</code>, dòng không có <code>=</code>; (3) tách ở dấu <code>=</code> đầu tiên; (4) <code>os.environ.setdefault</code> — biến đã đặt sẵn (ví dụ test đặt <code>OGK_DB_PATH</code>) <i>không</i> bị ghi đè. <b>Vì sao tự viết?</b> Tránh thêm thư viện <code>python-dotenv</code> ngoài danh sách phụ thuộc đề cho phép (QĐ1). <b>Test:</b> chưa có test riêng (chạy mỗi lần server khởi động thật, ví dụ trong <code>tools/e2e_demo_check.py</code>).</p>
+
+<h4><code>class Settings</code> (dataclass)</h4>
+<p><b>Mục đích.</b> Giữ toàn bộ tham số với giá trị mặc định an toàn cho phòng lab. Test tạo trực tiếp <code>Settings(...)</code> trỏ tới thư mục tạm (fixture <code>make_settings</code> trong <code>tests/conftest.py</code>) nên không đụng dữ liệu thật.</p>
+<table>
+<tr><th>Trường</th><th>Mặc định</th><th>Dùng ở đâu / mã yêu cầu</th></tr>
+<tr><td><code>data_key</code></td><td>(bắt buộc, 32 byte)</td><td>Khóa AES-256-GCM cho cột mã hóa — F5.5</td></tr>
+<tr><td><code>db_path</code>, <code>instance_dir</code></td><td><code>server/instance/ogk.db</code>, <code>server/instance</code></td><td>CSDL SQLite; thư mục chứa khóa ký chính sách, <code>server.pid</code></td></tr>
+<tr><td><code>cert_file</code>, <code>key_file</code></td><td><code>certs/server.crt</code>, <code>certs/server.key</code></td><td>TLS — F5.3</td></tr>
+<tr><td><code>host</code>, <code>port</code></td><td><code>0.0.0.0</code>, <code>8443</code></td><td>Nghe mọi card mạng để điện thoại trong LAN mở được dashboard</td></tr>
+<tr><td><code>session_hours</code></td><td>12</td><td>Hạn phiên — F5.2</td></tr>
+<tr><td><code>access_token_minutes</code> / <code>refresh_token_days</code></td><td>15 / 90</td><td>Token thiết bị — F5.4</td></tr>
+<tr><td><code>pairing_minutes</code></td><td>10</td><td>Hạn mã ghép đôi — P1</td></tr>
+<tr><td><code>retention_days</code></td><td>90</td><td>Tự xóa dữ liệu — F3.4</td></tr>
+<tr><td><code>login_max_failures</code> / <code>lockout_minutes</code></td><td>5 / 15</td><td>Khóa tạm tài khoản — F5.1</td></tr>
+<tr><td><code>rate_limit_auth_per_min</code> / <code>rate_limit_global_per_min</code></td><td>20 / 600</td><td>Rate limit theo IP — F5.1</td></tr>
+<tr><td><code>max_body_bytes</code></td><td>1 000 000</td><td>Chặn thân request khổng lồ (413)</td></tr>
+<tr><td><code>heartbeat_seconds</code></td><td>60</td><td>Chu kỳ heartbeat gửi cho agent — P2</td></tr>
+<tr><td><code>consent_version</code></td><td><code>"2026.1"</code></td><td>Phiên bản nội dung đồng ý — P1</td></tr>
+<tr><td><code>cookie_secure</code></td><td><code>True</code></td><td>Cờ Secure của cookie — F5.2</td></tr>
+</table>
+
+<h4><code>get_settings() → Settings</code></h4>
+<p><b>Mục đích.</b> Tạo <code>Settings</code> từ môi trường. <b>Trả về</b> đối tượng đã điền; <b>ném</b> <code>RuntimeError</code> với thông báo tiếng Việt nếu thiếu/sai khóa. <b>Thuật toán:</b> (1) <code>load_dotenv()</code>; (2) đọc <code>OGK_DATA_KEY</code>, giải base64, kiểm đủ 32 byte; (3) ghi đè đường dẫn/cổng/thời hạn nếu có biến <code>OGK_DB_PATH</code>, <code>OGK_INSTANCE_DIR</code>, <code>OGK_CERT_FILE</code>, <code>OGK_KEY_FILE</code>, <code>OGK_HOST</code>, <code>OGK_PORT</code>, <code>OGK_RETENTION_DAYS</code>. <b>Vì sao báo lỗi ngay khi thiếu khóa</b> thay vì tự sinh? Nếu tự sinh khóa mới mỗi lần, dữ liệu đã mã hóa bằng khóa cũ sẽ không đọc lại được nữa. Khóa chỉ được sinh một lần bởi <code>tools/gen_env.py</code>. <b>Mã yêu cầu:</b> F5.5.</p>
+<pre>def get_settings() -> Settings:
+    load_dotenv()                                   # ▸ nạp .env (không ghi đè biến đã có)
+    raw_key = os.environ.get("OGK_DATA_KEY", "")
+    if not raw_key:                                 # ▸ thiếu khóa → dừng, hướng dẫn chạy setup.bat
+        raise RuntimeError(
+            "Thiếu biến môi trường OGK_DATA_KEY. Hãy chạy setup.bat (hoặc python tools/gen_env.py)."
+        )
+    key = base64.b64decode(raw_key)                 # ▸ .env lưu khóa dạng base64
+    if len(key) != 32:                              # ▸ AES-256 cần đúng 32 byte
+        raise RuntimeError("OGK_DATA_KEY phải là 32 byte mã hóa base64 (AES-256-GCM).")
+    s = Settings(data_key=key)
+    if os.environ.get("OGK_DB_PATH"):               # ▸ e2e/đo đạc dùng DB tạm qua biến này
+        s.db_path = Path(os.environ["OGK_DB_PATH"])
+    …</pre>
+<p><b>Test:</b> chưa có test riêng (test dùng <code>Settings</code> trực tiếp); được chạy thật trong <code>tools/e2e_demo_check.py</code> và <code>tools/demo_stack.py</code> (đặt <code>OGK_DB_PATH</code>, <code>OGK_INSTANCE_DIR</code>).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/db.py — kết nối SQLite</h3>
+<p><b>Vai trò.</b> Tạo engine SQLAlchemy, bật WAL và khóa ngoại, cấp phiên DB cho request. Liên quan <b>F4.1</b> (mô hình 1:n:m cần khóa ngoại), <b>F3.4</b> (xóa hồ sơ dây chuyền nhờ <code>ON DELETE CASCADE</code>).</p>
+
+<h4><code>class Base(DeclarativeBase)</code></h4>
+<p>Lớp gốc của mọi mô hình. <code>Base.metadata</code> chứa định nghĩa 15 bảng; Alembic (<code>alembic/env.py</code>) dùng chung metadata này để sinh migration.</p>
+
+<h4><code>_sqlite_pragmas(dbapi_conn, _record) → None</code> (hàm phụ)</h4>
+<p><b>Mục đích.</b> Chạy ba lệnh PRAGMA mỗi khi SQLAlchemy mở một kết nối mới. <b>Vì sao?</b> PRAGMA của SQLite có hiệu lực <i>theo kết nối</i>, không lưu trong tệp DB (trừ WAL), nên phải gắn vào sự kiện <code>"connect"</code>:</p>
+<pre>def _sqlite_pragmas(dbapi_conn, _record) -> None:
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA journal_mode=WAL")      # ▸ nhiều luồng đọc song song với một luồng ghi
+    cur.execute("PRAGMA foreign_keys=ON")       # ▸ SQLite mặc định TẮT khóa ngoại → phải bật
+    cur.execute("PRAGMA busy_timeout=5000")     # ▸ DB đang bận ghi thì đợi tối đa 5 s thay vì lỗi ngay
+    cur.close()</pre>
+<p><b>Vì sao WAL?</b> Nhiều agent gửi heartbeat cùng lúc với dashboard đang đọc báo cáo; ở chế độ mặc định (rollback journal) người đọc bị chặn khi có người ghi. <b>Test:</b> <code>I:test_delete_child_profile_requires_name_and_password</code> kiểm rằng xóa hồ sơ trẻ xóa luôn <code>Policy</code>, <code>Consent</code> — hai bảng này không có quan hệ ORM với <code>Child</code>, nên chỉ bị xóa nhờ khóa ngoại <code>ON DELETE CASCADE</code> đã bật bằng PRAGMA.</p>
+
+<h4><code>init_engine(db_path) → Engine</code>, <code>get_engine()</code>, <code>new_session()</code>, <code>get_db()</code>, <code>create_all()</code></h4>
+<table>
+<tr><th>Hàm</th><th>Việc làm</th><th>Ghi chú "vì sao"</th></tr>
+<tr><td><code>init_engine(db_path)</code></td><td>Tạo thư mục, tạo engine <code>sqlite:///…</code> với <code>check_same_thread=False</code>, <code>timeout=15</code>; gắn <code>_sqlite_pragmas</code>; tạo <code>sessionmaker(expire_on_commit=False)</code></td><td><code>check_same_thread=False</code> vì FastAPI chạy endpoint đồng bộ trong threadpool; <code>expire_on_commit=False</code> để đối tượng vẫn đọc được thuộc tính sau <code>commit()</code> (router trả dữ liệu ngay sau khi lưu)</td></tr>
+<tr><td><code>get_engine()</code></td><td>Trả engine; <code>assert</code> nếu chưa khởi tạo</td><td>Báo lỗi rõ khi quên gọi <code>init_engine</code></td></tr>
+<tr><td><code>new_session()</code></td><td>Mở phiên DB mới</td><td>Dùng ngoài dependency của FastAPI: middleware CSRF, WebSocket, job nền</td></tr>
+<tr><td><code>get_db()</code></td><td>Generator: mở phiên, <code>yield</code>, đóng trong <code>finally</code></td><td>Mỗi request một phiên, luôn được đóng kể cả khi lỗi</td></tr>
+<tr><td><code>create_all()</code></td><td><code>Base.metadata.create_all</code></td><td>Tiện cho thử nghiệm nhanh; đường chính là Alembic (<code>server/migrate.py</code>)</td></tr>
+</table>
+<p><b>Test:</b> mọi test dùng server (fixture <code>app</code>, <code>client</code>, <code>live_server</code>) đều đi qua các hàm này; không có test riêng cho từng hàm.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/context.py — ngữ cảnh dùng chung</h3>
+<p><b>Vai trò.</b> <code>AppContext</code> (dataclass) gom các đối tượng sống suốt đời server: <code>settings</code>, <code>signer</code> (<code>PolicySigner</code> — F4.3), <code>hub</code> (<code>WebSocketHub</code> — P3), <code>auth_limiter</code> và <code>global_limiter</code> (<code>SlidingWindowLimiter</code> — F5.1). <code>create_app()</code> tạo một lần và gắn vào <code>app.state.ctx</code>; <code>get_ctx(request)</code> là dependency trả lại đối tượng đó cho router.</p>
+<p><b>Vì sao không dùng biến toàn cục?</b> Mỗi test tạo một app riêng với DB, khóa ký và bộ đếm rate limit riêng; nếu dùng biến toàn cục, các test sẽ dẫm lên nhau (ví dụ bộ đếm rate limit của test trước làm test sau bị 429). <b>Test:</b> gián tiếp qua mọi test API.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/main.py — điểm vào, middleware, phục vụ dashboard</h3>
+<p><b>Vai trò.</b> Tạo ứng dụng FastAPI, chạy migration, gắn middleware bảo mật, gắn 4 router dưới tiền tố <code>/api/v1</code>, phục vụ SPA React. Mã yêu cầu: <b>F5.2</b> (CSRF), <b>F5.1</b> (rate limit), <b>C3</b> (CSP chỉ cho tải tài nguyên từ chính máy chủ), <b>F5.3</b> (TLS ≥ 1.2), <b>F3.4</b> (khởi động job dọn dữ liệu).</p>
+
+<h4>Hằng số</h4>
+<table>
+<tr><th>Tên</th><th>Giá trị / ý nghĩa</th></tr>
+<tr><td><code>API_PREFIX</code></td><td><code>"/api/v1"</code> — có số phiên bản để sau này đổi API không làm hỏng agent cũ</td></tr>
+<tr><td><code>UNSAFE_METHODS</code></td><td><code>{"POST","PUT","PATCH","DELETE"}</code> — thao tác ghi, phải kiểm CSRF</td></tr>
+<tr><td><code>CSRF_EXEMPT</code></td><td><code>/auth/login</code>, <code>/auth/register</code>, <code>/child/login</code> (chưa có phiên), <code>/enroll</code> và mọi <code>/device/…</code> (dùng Bearer token, trình duyệt không tự gửi kèm nên không có nguy cơ CSRF)</td></tr>
+<tr><td><code>CSP</code></td><td><code>default-src 'self'; script-src 'self'; … frame-ancestors 'none'; object-src 'none'</code> — trình duyệt từ chối mọi script/phông/ảnh từ máy chủ khác (C3) và chống nhúng trang vào iframe (clickjacking)</td></tr>
+</table>
+
+<h4><code>create_app(settings=None) → FastAPI</code></h4>
+<p><b>Mục đích.</b> Dựng toàn bộ ứng dụng. <b>Tham số:</b> <code>settings</code> (test truyền <code>Settings</code> trỏ thư mục tạm; bỏ trống thì gọi <code>get_settings()</code>). <b>Trả về:</b> đối tượng FastAPI. <b>Thuật toán:</b></p>
+<ol>
+<li><code>set_data_key(settings.data_key)</code> — đặt khóa AES trước khi chạm vào bất kỳ cột mã hóa nào.</li>
+<li><code>server.migrate.upgrade(db_path)</code> — Alembic tạo/nâng cấp lược đồ lên <code>head</code>.</li>
+<li><code>init_engine(db_path)</code>; tạo <code>AppContext</code> (khóa ký ở <code>instance_dir/policy_signing_key.pem</code>, hub, 2 bộ rate limit cửa sổ 60 giây).</li>
+<li>Hàm <code>lifespan</code>: khi server khởi động — gắn vòng lặp asyncio cho hub (<code>bind_loop</code>), chạy <code>purge_expired</code> một lần, tạo task nền <code>retention_loop</code>; khi tắt — hủy task.</li>
+<li>Gắn middleware <code>security_middleware</code> (xem dưới), 4 router, endpoint <code>GET /api/v1/health</code> trả <code>{"status":"ok"}</code>, và <code>_mount_dashboard</code>.</li>
+</ol>
+<p><b>Vì sao chạy migration ngay trong <code>create_app</code>?</b> Máy chấm chỉ cần chạy <code>run_demo.bat</code>; DB luôn đúng phiên bản lược đồ mà không cần bước thủ công. <b>Test:</b> mọi test tạo app qua fixture <code>app</code> (<code>tests/conftest.py</code>); <code>U:test_security_headers</code> gọi <code>/api/v1/health</code>.</p>
+
+<h4><code>security_middleware(request, call_next)</code> (lồng trong <code>create_app</code>)</h4>
+<p><b>Mục đích.</b> Bốn lớp bảo vệ áp cho mọi request. <b>Thuật toán:</b> (1) <code>Content-Length</code> lớn hơn <code>max_body_bytes</code> → 413; (2) đường dẫn API mà <code>global_limiter.allow(ip)</code> trả False → 429; (3) phương thức ghi, đường dẫn API, không thuộc <code>CSRF_EXEMPT</code> → tra phiên theo cookie <code>ogk_session</code>, so header <code>X-CSRF-Token</code> với <code>csrf_token</code> của phiên bằng so sánh thời gian hằng; không có phiên → 401, sai mã → 403; (4) gọi endpoint, rồi gắn header bảo mật vào phản hồi (CSP, <code>nosniff</code>, <code>Referrer-Policy: no-referrer</code>, <code>X-Frame-Options: DENY</code>, <code>Permissions-Policy</code> tắt camera/micro/vị trí, HSTS, <code>Cache-Control: no-store</code> cho API).</p>
+<pre>        if (request.method in UNSAFE_METHODS and path.startswith(API_PREFIX)
+                and not any(path.startswith(p) for p in CSRF_EXEMPT)):  # ▸ chỉ thao tác GHI dùng cookie
+            token = request.cookies.get(SESSION_COOKIE)                 # ▸ mã phiên trong cookie HttpOnly
+            header = request.headers.get("x-csrf-token", "")            # ▸ SPA gửi lại mã CSRF qua header
+            with new_session() as db:
+                ws = load_session(db, token)                            # ▸ phiên còn hạn, chưa bị hủy?
+                ok = ws is not None and bool(header) and constant_time_equals(header, ws.csrf_token)
+            if not ok:
+                status = 401 if ws is None else 403                     # ▸ 401: chưa đăng nhập; 403: sai CSRF
+                …
+        response = await call_next(request)
+        # 4. Header bảo mật
+        response.headers["Content-Security-Policy"] = CSP               # ▸ C3: chỉ tài nguyên từ chính server</pre>
+<p><b>Vì sao "synchronizer token" mà không chỉ dựa vào SameSite=Lax?</b> SameSite=Lax đã chặn POST chéo trang ở trình duyệt hiện đại, nhưng mã CSRF là lớp thứ hai: trang độc không đọc được mã này (nằm trong thân JSON trả cho SPA cùng nguồn), nên không giả được header. <b>Vì sao so sánh thời gian hằng?</b> So sánh chuỗi thông thường dừng ở ký tự sai đầu tiên → đo thời gian phản hồi có thể đoán dần từng ký tự. <b>Test:</b> <code>U:test_csrf_required_for_writes</code> (thiếu/sai mã → 403, đúng → 201), <code>U:test_security_headers</code>, <code>U:test_logout_revokes_server_session</code> (phiên đã hủy → 401). Nhánh 413 và 429 toàn cục: chưa có test riêng.</p>
+
+<h4><code>_mount_dashboard(app, dist) → None</code> và hàm lồng <code>spa(full_path)</code></h4>
+<p><b>Mục đích.</b> Phục vụ bản build React. <b>Thuật toán:</b> (1) có <code>dist/assets</code> thì gắn <code>StaticFiles</code> ở <code>/assets</code>; (2) route bắt mọi đường dẫn còn lại: bắt đầu bằng <code>api/</code> → 404 JSON (API gõ sai không được trả trang HTML); tệp có thật <i>nằm bên trong</i> <code>dist</code> → trả tệp; ngược lại trả <code>index.html</code> (SPA tự định tuyến phía trình duyệt); chưa build → 503 với hướng dẫn tiếng Việt.</p>
+<pre>        candidate = (dist / full_path).resolve()                         # ▸ chuẩn hóa, xử lý "../"
+        if full_path and candidate.is_file() and dist.resolve() in candidate.parents:  # ▸ chống path traversal
+            return FileResponse(candidate)
+        if index.exists():
+            return FileResponse(index)                                   # ▸ SPA: mọi đường dẫn khác → index.html</pre>
+<p><b>Vì sao kiểm <code>dist.resolve() in candidate.parents</code>?</b> Không có điều kiện này, kẻ tấn công gửi <code>/../../.env</code> có thể tải tệp khóa của server. <b>Test:</b> chưa có test riêng; mọi màn hình được mở thật bằng <code>tools/screenshot_ui.py</code>.</p>
+
+<h4><code>run() → None</code></h4>
+<p><b>Mục đích.</b> Điểm vào của <code>python -m server.app.main</code> / <code>run_server.bat</code>. <b>Thuật toán:</b> cấu hình logging; <code>get_settings()</code>; thiếu chứng chỉ → thoát với hướng dẫn chạy <code>setup.bat</code>; <code>create_app</code>; ghi PID vào <code>instance/server.pid</code> (để <code>tools/stop_demo.py</code> dừng đúng tiến trình); <code>uvicorn.run(...)</code> với <code>ssl_certfile</code>/<code>ssl_keyfile</code>, <code>proxy_headers=False</code>. <b>Vì sao TLS ≥ 1.2?</b> Python ≥ 3.10 với <code>PROTOCOL_TLS_SERVER</code> mặc định đã từ chối TLS 1.0/1.1 (F5.3). <b>Vì sao <code>proxy_headers=False</code>?</b> Server không đứng sau proxy; tin <code>X-Forwarded-For</code> sẽ cho phép kẻ tấn công giả IP để né rate limit. <b>Test:</b> chạy thật trong <code>tools/e2e_demo_check.py</code> (kết quả <code>tests/results/e2e_demo.txt</code>: ĐẠT).</p>
+
+</body></html>
