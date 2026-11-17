@@ -150,4 +150,761 @@
 <h4><code>run() → None</code></h4>
 <p><b>Mục đích.</b> Điểm vào của <code>python -m server.app.main</code> / <code>run_server.bat</code>. <b>Thuật toán:</b> cấu hình logging; <code>get_settings()</code>; thiếu chứng chỉ → thoát với hướng dẫn chạy <code>setup.bat</code>; <code>create_app</code>; ghi PID vào <code>instance/server.pid</code> (để <code>tools/stop_demo.py</code> dừng đúng tiến trình); <code>uvicorn.run(...)</code> với <code>ssl_certfile</code>/<code>ssl_keyfile</code>, <code>proxy_headers=False</code>. <b>Vì sao TLS ≥ 1.2?</b> Python ≥ 3.10 với <code>PROTOCOL_TLS_SERVER</code> mặc định đã từ chối TLS 1.0/1.1 (F5.3). <b>Vì sao <code>proxy_headers=False</code>?</b> Server không đứng sau proxy; tin <code>X-Forwarded-For</code> sẽ cho phép kẻ tấn công giả IP để né rate limit. <b>Test:</b> chạy thật trong <code>tools/e2e_demo_check.py</code> (kết quả <code>tests/results/e2e_demo.txt</code>: ĐẠT).</p>
 
+<!-- ===================================================================== -->
+<h3>server/app/models/core.py và models/__init__.py — mô hình dữ liệu</h3>
+<p><b>Vai trò.</b> Định nghĩa 15 bảng SQLAlchemy theo quan hệ <b>1 phụ huynh : n trẻ : m thiết bị</b> (<b>F4.1</b>). Nguyên tắc tối thiểu dữ liệu (<b>NT2, F3.5</b>): mỗi cột đều có mục đích ghi trong <code>docs/PRIVACY.md</code>; trường nhạy cảm (tên trẻ, bí mật TOTP, dấu vân tay thiết bị) dùng kiểu <code>EncryptedText</code> (AES-GCM, <b>F5.5</b>); token/mã chỉ lưu SHA-256. <code>models/__init__.py</code> chỉ xuất lại các lớp để nơi khác viết <code>from ..models import Child</code>.</p>
+
+<h4>Hằng số và hàm phụ</h4>
+<table>
+<tr><th>Tên</th><th>Ý nghĩa</th></tr>
+<tr><td><code>EVENT_TYPES</code></td><td><code>frozenset</code> đúng 9 loại sự kiện của F3.1: <code>app_start, app_stop, domain_query, blocked_app, blocked_domain, quota_warning, locked, unlock_request, override_granted</code>. Server từ chối mọi loại khác (ví dụ <code>keystroke</code>)</td></tr>
+<tr><td><code>utcnow()</code></td><td>Giờ UTC dạng <i>naive</i> (không kèm múi giờ) vì SQLite không lưu múi giờ; toàn hệ thống quy ước lưu UTC, chỉ cộng 7 giờ khi hiển thị</td></tr>
+<tr><td><code>new_uuid()</code></td><td>Chuỗi UUID4 làm khóa chính của <code>Device</code> — khó đoán, không lộ số lượng thiết bị như số tự tăng</td></tr>
+</table>
+
+<h4>15 bảng</h4>
+<table>
+<tr><th>Lớp (bảng)</th><th>Mục đích</th><th>Cột đáng chú ý</th><th>Mã YC</th></tr>
+<tr><td><code>Parent</code> (parents)</td><td>Tài khoản phụ huynh hoặc quản trị</td><td><code>email</code> (duy nhất), <code>password_hash</code> (Argon2id), <code>role</code> parent|admin, <code>totp_secret</code> (mã hóa), <code>failed_logins</code>, <code>locked_until</code>, <code>pause_until</code></td><td>F5.1, F4.6</td></tr>
+<tr><td><code>WebSession</code> (sessions)</td><td>Phiên đăng nhập lưu phía server</td><td><code>token_hash</code>, <code>role</code> parent|admin|child-view, <code>csrf_token</code>, <code>expires_at</code>, <code>revoked</code></td><td>F5.2</td></tr>
+<tr><td><code>Child</code> (children)</td><td>Hồ sơ trẻ</td><td><code>display_name</code> (mã hóa), <code>birth_year</code>, <code>avatar</code></td><td>F4.1, F5.5</td></tr>
+<tr><td><code>Device</code> (devices)</td><td>Máy của trẻ đã ghép đôi</td><td><code>id</code> UUID, <code>fingerprint</code> (mã hóa), <code>refresh_token_hash</code>, <code>refresh_expires_at</code>, <code>revoked</code>, <code>last_seen</code>, <code>policy_version_ack</code>, <code>state</code>, <code>used_today_sec</code>, <code>remaining_sec</code>, <code>pending_wipe</code></td><td>F4.1, F5.4, F3.4</td></tr>
+<tr><td><code>AccessToken</code> (access_tokens)</td><td>Access token 15 phút của thiết bị</td><td><code>token_hash</code> (khóa chính), <code>expires_at</code></td><td>F5.4</td></tr>
+<tr><td><code>Consent</code> (consents)</td><td>Bản ghi đồng ý của cha mẹ (Nghị định 13/2023)</td><td><code>consent_version</code>, <code>text_sha256</code> (băm đúng nội dung đã đọc), <code>ip</code></td><td>P1</td></tr>
+<tr><td><code>PairingCode</code> (pairing_codes)</td><td>Mã ghép đôi 8 ký tự, 10 phút, một lần</td><td><code>code_hash</code>, <code>consent_id</code>, <code>uninstall_verifier</code> (Argon2id mật khẩu phụ huynh), <code>used_at</code></td><td>P1, F4.5</td></tr>
+<tr><td><code>Policy</code> (policies)</td><td>Một phiên bản chính sách đã ký</td><td><code>version</code> (duy nhất theo trẻ), <code>body_json</code>, <code>signature</code> (Ed25519), <code>created_by</code></td><td>F4.2, F4.3</td></tr>
+<tr><td><code>Event</code> (events)</td><td>Sự kiện sử dụng — <b>đúng 7 cột dữ liệu</b></td><td><code>ts, device_id, child_id, type, subject, duration_sec, policy_id</code> + cột kỹ thuật <code>id</code>, <code>idem_key</code> (duy nhất)</td><td>F3.1, NT2, P4</td></tr>
+<tr><td><code>DailyUsage</code> (daily_usage)</td><td>Tổng giây dùng máy theo ngày (từ heartbeat)</td><td><code>day</code> YYYY-MM-DD, <code>used_sec</code>; duy nhất theo (thiết bị, ngày)</td><td>F3.2</td></tr>
+<tr><td><code>Command</code> (commands)</td><td>Lệnh xuống thiết bị</td><td><code>type</code>, <code>payload_json</code>, <code>status</code> pending|acked, <code>acked_at</code></td><td>P3, F4.2</td></tr>
+<tr><td><code>ChildRequest</code> (child_requests)</td><td>Trẻ xin thêm giờ / báo chặn nhầm</td><td><code>kind</code>, <code>minutes</code>, <code>subject</code>, <code>reason</code>, <code>status</code>, <code>response_message</code></td><td>NT3</td></tr>
+<tr><td><code>Task</code> (tasks)</td><td>Nhiệm vụ thưởng giờ</td><td><code>title</code>, <code>reward_minutes</code>, <code>status</code> assigned|reported|approved|rejected</td><td>F1.7</td></tr>
+<tr><td><code>ChildLoginCode</code> (child_login_codes)</td><td>Mã 2 phút để trẻ mở trang web của mình</td><td><code>code_hash</code>, <code>expires_at</code>, <code>used</code></td><td>NT5</td></tr>
+<tr><td><code>AuditLog</code> (audit_log)</td><td>Nhật ký kiểm toán chỉ-thêm</td><td><code>ts</code>, <code>actor_type</code> parent|device|system|child, <code>actor_id</code>, <code>ip</code>, <code>action</code>, <code>target</code>, <code>old_value</code>, <code>new_value</code></td><td>F4.4, NT5</td></tr>
+</table>
+<p><b>Vì sao <code>Event</code> chỉ 7 cột?</b> Đó là lược đồ tối thiểu của đề (NT2). Không có cột URL, tiêu đề cửa sổ hay nội dung; "subject" chỉ là tên ứng dụng hoặc tên miền cấp hai. <b>Vì sao có thêm bảng <code>DailyUsage</code>?</b> Tổng thời gian dùng máy không cộng đúng được từ các sự kiện <code>app_stop</code> chồng nhau (hai ứng dụng mở cùng lúc); bảng này chỉ có tổng giây, không chứa tên ứng dụng (QĐ9). <b>Vì sao sự cố hệ thống (đổi đồng hồ, agent tự dừng…) ghi vào <code>AuditLog</code> chứ không vào <code>Event</code>?</b> Để giữ đúng 9 loại sự kiện của F3.1.</p>
+<pre>class Event(Base):
+    __tablename__ = "events"
+    __table_args__ = (Index("ix_events_child_ts", "child_id", "ts"),)   # ▸ báo cáo luôn lọc theo trẻ + thời gian
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)          # ▸ khóa kỹ thuật
+    idem_key: Mapped[str] = mapped_column(String(64), unique=True)      # ▸ chống ghi trùng khi agent gửi lại (P4)
+    ts: Mapped[dt.datetime] = mapped_column(DateTime, index=True)       # ▸ 1. thời điểm
+    device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"))  # ▸ 2.
+    child_id: Mapped[int] = mapped_column(ForeignKey("children.id", ondelete="CASCADE"))  # ▸ 3.
+    type: Mapped[str] = mapped_column(String(20))                       # ▸ 4. một trong EVENT_TYPES
+    subject: Mapped[str] = mapped_column(String(120))                   # ▸ 5. tên app / tên miền cấp hai
+    duration_sec: Mapped[int] = mapped_column(Integer, default=0)       # ▸ 6. thời lượng
+    policy_id: Mapped[int | None] = mapped_column(Integer, nullable=True)  # ▸ 7. luật nào đang áp</pre>
+<p><b>Test:</b> <code>U:test_event_schema_has_exactly_seven_data_columns</code> (đúng 7 cột + đúng 9 loại), <code>U:test_encrypted_columns_not_plaintext_in_db</code> (tên trẻ trong tệp DB bắt đầu bằng <code>v1:</code>, không thấy chữ "Tuệ"), <code>I:test_parent_b_cannot_access_parent_a</code> (quan hệ 1:n:m dùng để lọc quyền).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/schemas/__init__.py — kiểm tra dữ liệu vào</h3>
+<p><b>Vai trò.</b> Lược đồ Pydantic cho mọi thân request: kiểu, độ dài, khoảng giá trị, danh sách giá trị hợp lệ. Dữ liệu sai bị FastAPI trả 422 <i>trước khi</i> vào endpoint. Liên quan <b>F2.4, F2.8, NT3, P5, F3.7, F1.2</b> và chống nhập liệu độc (ASVS V5).</p>
+
+<h4><code>normalize_domain_input(value: str) → str</code></h4>
+<p><b>Mục đích.</b> Chuẩn hóa tên miền phụ huynh gõ vào danh sách cho phép/chặn. <b>Trả về</b> tên miền ASCII chữ thường; <b>ném</b> <code>ValueError</code> (→ 422) nếu không hợp lệ. <b>Thuật toán:</b> (1) bỏ khoảng trắng, chữ thường; (2) bỏ tiền tố <code>http://</code>/<code>https://</code>; (3) cắt ở <code>/</code> và <code>:</code> (bỏ đường dẫn, cổng), bỏ dấu chấm cuối, bỏ <code>*.</code> đầu; (4) mã hóa IDN → punycode (<code>"thử.vn"</code> → <code>xn--…</code>) vì DNS chỉ dùng ASCII; (5) khớp biểu thức <code>_DOMAIN_RE</code> (nhãn 1–63 ký tự, tổng ≤ 253). <b>Vì sao?</b> Phụ huynh hay dán cả URL; agent so khớp theo hậu tố nhãn nên cần dạng chuẩn giống hệt phía agent. <b>Test:</b> gián tiếp qua <code>I:test_policy_schema_validates_path_rules</code> (đường dẫn <code>https://Vidu.test/Tro-Choi?x=1</code> được chuẩn hóa thành <code>vidu.test/tro-choi</code>); chưa có test riêng cho danh sách allow/block.</p>
+
+<h4><code>class Strict(BaseModel)</code></h4>
+<p>Lớp gốc với <code>extra="forbid"</code>: trường lạ trong JSON → 422. <b>Vì sao?</b> Chặn kiểu tấn công "gán hàng loạt" (mass assignment), ví dụ gửi thêm <code>"role":"admin"</code> khi đăng ký.</p>
+
+<h4>Các lược đồ chính</h4>
+<table>
+<tr><th>Lược đồ</th><th>Dùng cho</th><th>Ràng buộc đáng nhớ</th></tr>
+<tr><td><code>RegisterIn</code>, <code>LoginIn</code>, <code>PasswordIn</code>, <code>ChangePasswordIn</code>, <code>TotpCodeIn</code></td><td>Xác thực (F5.1)</td><td>Mật khẩu ≤ 256 ký tự (chống băm chuỗi khổng lồ làm treo CPU); <code>totp</code> ≤ 10 ký tự</td></tr>
+<tr><td><code>ChildIn</code></td><td>Tạo/sửa hồ sơ trẻ</td><td>Tên 1–40 ký tự; năm sinh 2005–2030</td></tr>
+<tr><td><code>PairingIn</code></td><td>Tạo mã ghép đôi (P1)</td><td><code>password</code> (xác thực lại), <code>consent_accepted</code>, <code>consent_version</code></td></tr>
+<tr><td><code>QuotaIn</code></td><td>Hạn mức ngày thường/cuối tuần (F1.1)</td><td>0–1440 phút</td></tr>
+<tr><td><code>AppRule</code>, <code>AppGroup</code>, <code>AppsIn</code></td><td>Luật ứng dụng (F2.1, F1.6)</td><td><code>_name</code>: chữ thường; <code>_sha</code>: rỗng → None, nếu có phải đúng 64 ký tự hex; tối đa 200/200/300 mục</td></tr>
+<tr><td><code>WebIn</code></td><td>Luật web (F2.3–F2.5, F2.8, NT6)</td><td>Xem các validator bên dưới</td></tr>
+<tr><td><code>OfflineIn</code></td><td>Chính sách hết hạn ngoại tuyến (P5)</td><td><code>expiry_days</code> 1–60; <code>_mode</code> chỉ nhận <code>fail_closed_limited</code> hoặc <code>fail_open</code></td></tr>
+<tr><td><code>EyeBreakIn</code></td><td>Nhắc nghỉ mắt (F3.7)</td><td><code>interval_min</code> 10–120</td></tr>
+<tr><td><code>PolicySettingsIn</code></td><td>Toàn bộ phần chính sách phụ huynh chỉnh</td><td><code>_schedule</code>: đúng 7 ngày, mỗi ngày 48 ký tự 0/1 (ô 30 phút — F1.2)</td></tr>
+<tr><td><code>CommandIn</code></td><td>Lệnh khẩn (F4.2)</td><td><code>_type</code> ∈ {lock, unlock, add_time}; <code>minutes</code> 1–240</td></tr>
+<tr><td><code>RequestDecisionIn</code></td><td>Phụ huynh trả lời yêu cầu (NT3)</td><td><code>message</code> <b>bắt buộc</b>, 1–300 ký tự</td></tr>
+<tr><td><code>TaskIn</code>, <code>TaskDecisionIn</code></td><td>Nhiệm vụ (F1.7)</td><td>Thưởng 1–120 phút</td></tr>
+<tr><td><code>PauseIn</code>, <code>DeleteChildIn</code>, <code>WipeIn</code></td><td>Tạm nghỉ (F4.6), xóa hồ sơ, xóa dữ liệu (F3.4)</td><td>Đều cần <code>password</code>; tạm nghỉ 0–120 phút</td></tr>
+<tr><td><code>EnrollIn</code>, <code>RefreshIn</code></td><td>Agent ghép đôi, làm mới token (P1, F5.4)</td><td>Mã đúng 8 ký tự</td></tr>
+<tr><td><code>HeartbeatIn</code></td><td>Heartbeat (P2)</td><td><code>used_today_sec</code> 0–2 ngày; <code>acked_commands</code> ≤ 100; <code>incidents</code> ≤ 50</td></tr>
+<tr><td><code>EventIn</code>, <code>EventBatchIn</code></td><td>Lô sự kiện (P4, F3.1)</td><td><code>idem_key</code> 8–64 ký tự; <code>subject</code> ≤ 120; lô ≤ 500</td></tr>
+<tr><td><code>DeviceRequestIn</code></td><td>Trẻ gửi yêu cầu từ Tray (NT3)</td><td><code>_kind</code> ∈ {more_time, wrong_block}; xin tối đa 60 phút</td></tr>
+<tr><td><code>UninstallIn</code>, <code>ChildLoginIn</code></td><td>Gỡ cài đặt (F4.5), trẻ đăng nhập</td><td>—</td></tr>
+</table>
+
+<h4>Validator của <code>WebIn</code>: <code>_domains</code>, <code>_paths</code>, <code>_cats</code></h4>
+<p><b><code>_domains</code></b> (cho <code>allow</code>, <code>block</code>, <code>school_portals</code>): chuẩn hóa từng mục bằng <code>normalize_domain_input</code>, bỏ trùng giữ thứ tự. <b><code>_paths</code></b> (F2.8): mỗi luật phải dạng <code>ten-mien/duong-dan</code>; bỏ <code>http(s)://</code>, chuẩn hóa phần tên miền, bỏ <code>?…</code> và <code>#…</code>, bỏ <code>/</code> hai đầu. <b><code>_cats</code></b>: nhóm phải thuộc 6 nhóm, hành động thuộc {allow, block, budget}, và <b>nhóm "không phù hợp lứa tuổi" luôn là block</b>:</p>
+<pre>    def _cats(cls, v: dict[str, str]) -> dict[str, str]:
+        allowed_cats = {"education", "entertainment", "social", "games", "inappropriate", "uncategorized"}
+        allowed_actions = {"allow", "block", "budget"}
+        for cat, action in v.items():
+            if cat not in allowed_cats or action not in allowed_actions:   # ▸ nhóm/hành động lạ → 422
+                raise ValueError(f"Nhóm/hành động không hợp lệ: {cat}={action}")
+        if v.get("inappropriate", "block") != "block":                     # ▸ không ai mở được nhóm này,
+            raise ValueError("Nhóm 'không phù hợp lứa tuổi' luôn bị chặn")  # ▸ kể cả gọi API trực tiếp
+        return v</pre>
+<p><b>Vì sao kiểm ở server mà không chỉ ẩn nút trên giao diện?</b> Giao diện có thể bị bỏ qua bằng cách gọi API trực tiếp; luật an toàn phải được thực thi ở nơi kẻ tấn công không sửa được. <b>Test:</b> <code>I:test_policy_schema_validates_path_rules</code> (luật đường dẫn hợp lệ được chuẩn hóa, thiếu đường dẫn → 422); <code>I:test_parent_b_cannot_access_parent_a</code>, <code>I:test_2_policy_change_applied_within_60s</code> gửi <code>PolicySettingsIn</code> hợp lệ. Validator <code>_cats</code>, <code>_schedule</code>: chưa có test riêng.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/crypto.py — AES-256-GCM và băm bí mật</h3>
+<p><b>Vai trò.</b> Mã hóa trường nhạy cảm trong CSDL và băm token/mã (<b>F5.5</b>). Khóa đặt một lần lúc khởi động từ <code>OGK_DATA_KEY</code>.</p>
+
+<h4><code>set_data_key(key: bytes) → None</code></h4>
+<p>Đặt khóa dùng chung cho tiến trình; khóa không đủ 32 byte → <code>ValueError</code>. Gọi đầu tiên trong <code>create_app</code>.</p>
+
+<h4><code>encrypt_str(plain, key=None) → str</code> và <code>decrypt_str(token, key=None) → str</code></h4>
+<p><b>Mục đích.</b> Mã hóa/giải mã một chuỗi. <b>Đầu ra</b> của <code>encrypt_str</code>: <code>"v1:" + base64(nonce 12 byte | bản mã | thẻ xác thực 16 byte)</code>. <b>Thuật toán mã hóa:</b> (1) lấy khóa (tham số hoặc khóa toàn cục); (2) sinh nonce ngẫu nhiên 12 byte bằng <code>os.urandom</code>; (3) <code>AESGCM(k).encrypt</code>; (4) ghép tiền tố phiên bản. <b>Giải mã:</b> kiểm tiền tố, tách 12 byte đầu làm nonce, phần còn lại đưa vào <code>AESGCM.decrypt</code>; dữ liệu bị sửa dù một bit → ném <code>InvalidTag</code>.</p>
+<pre>def encrypt_str(plain: str, key: bytes | None = None) -> str:
+    k = key or _DATA_KEY
+    if k is None:
+        raise RuntimeError("Chưa đặt khóa dữ liệu")
+    nonce = os.urandom(12)                                         # ▸ nonce MỚI mỗi lần, không bao giờ lặp
+    ct = AESGCM(k).encrypt(nonce, plain.encode("utf-8"), None)     # ▸ trả bản mã kèm thẻ xác thực
+    return _PREFIX + base64.b64encode(nonce + ct).decode("ascii")  # ▸ "v1:" cho phép đổi thuật toán sau này</pre>
+<p><b>Vì sao GCM mà không phải AES-CBC?</b> GCM là mã hóa có xác thực (AEAD): vừa giữ bí mật vừa phát hiện bản mã bị sửa; CBC không phát hiện được và dễ bị tấn công padding oracle. <b>Vì sao nonce ngẫu nhiên?</b> Lặp nonce với cùng khóa trong GCM làm lộ dữ liệu và cho phép giả thẻ. Hệ quả: cùng một tên mã hóa hai lần ra hai chuỗi khác nhau, nên <b>không tra cứu bằng SQL</b> được (xem <code>device_service.enroll</code> phải duyệt từng thiết bị để so dấu vân tay). <b>Test:</b> <code>U:test_aes_gcm_roundtrip_and_tamper</code> (khứ hồi đúng, hai lần mã hóa khác nhau, sửa một bit → <code>InvalidTag</code>).</p>
+
+<h4><code>class EncryptedText(TypeDecorator)</code></h4>
+<p><b>Mục đích.</b> Kiểu cột SQLAlchemy tự mã hóa khi ghi (<code>process_bind_param</code> → <code>encrypt_str</code>) và tự giải mã khi đọc (<code>process_result_value</code> → <code>decrypt_str</code>); giá trị <code>None</code> giữ nguyên. Trong DB cột là <code>TEXT</code>. <b>Vì sao?</b> Mã nghiệp vụ dùng <code>child.display_name</code> như chuỗi bình thường, không thể quên mã hóa. <b>Test:</b> <code>U:test_encrypted_columns_not_plaintext_in_db</code>.</p>
+
+<h4><code>sha256_hex(value)</code>, <code>new_token(nbytes=32)</code>, <code>constant_time_equals(a, b)</code></h4>
+<table>
+<tr><th>Hàm</th><th>Việc làm</th><th>Vì sao</th></tr>
+<tr><td><code>sha256_hex</code></td><td>Băm SHA-256 dạng hex</td><td>Dùng cho token/mã ngẫu nhiên entropy cao (mã phiên, access/refresh token, mã ghép đôi): chỉ cần so khớp, không cần giải mã → lộ DB cũng không dùng được. <i>Không</i> dùng cho mật khẩu (mật khẩu entropy thấp → phải dùng Argon2id)</td></tr>
+<tr><td><code>new_token</code></td><td><code>secrets.token_urlsafe(nbytes)</code></td><td>Bộ sinh số ngẫu nhiên an toàn mật mã (không dùng <code>random</code>)</td></tr>
+<tr><td><code>constant_time_equals</code></td><td><code>hmac.compare_digest</code></td><td>Chống tấn công đo thời gian khi so mã CSRF</td></tr>
+</table>
+<p><b>Test:</b> gián tiếp qua <code>U:test_csrf_required_for_writes</code>, <code>U:test_device_token_expiry_refresh_and_revocation</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/passwords.py — Argon2id</h3>
+<p><b>Vai trò.</b> Băm và kiểm mật khẩu phụ huynh (<b>F5.1</b>); cũng dùng tạo "bản băm gỡ cài đặt" gửi xuống agent (<b>F4.5</b>).</p>
+<table>
+<tr><th>Tên</th><th>Mục đích / thuật toán</th></tr>
+<tr><td><code>MIN_PASSWORD_LENGTH = 10</code></td><td>Độ dài tối thiểu theo đề</td></tr>
+<tr><td><code>_hasher</code></td><td><code>argon2.using(type="ID", memory_cost=65536, time_cost=3, parallelism=4)</code>: 64 MiB bộ nhớ, 3 vòng, 4 luồng</td></tr>
+<tr><td><code>validate_password_policy(password) → str | None</code></td><td>Trả thông báo lỗi tiếng Việt nếu &lt; 10 hoặc &gt; 256 ký tự, <code>None</code> nếu đạt</td></tr>
+<tr><td><code>hash_password(password) → str</code></td><td>Trả chuỗi <code>$argon2id$v=19$m=65536,t=3,p=4$&lt;muối&gt;$&lt;băm&gt;</code> — muối ngẫu nhiên nằm sẵn trong chuỗi</td></tr>
+<tr><td><code>verify_password(password, hashed) → bool</code></td><td>Kiểm mật khẩu; chuỗi băm hỏng → <code>False</code> thay vì ném lỗi (không làm sập endpoint)</td></tr>
+<tr><td><code>DUMMY_HASH</code></td><td>Bản băm giả tạo sẵn lúc nạp module</td></tr>
+</table>
+<pre>_hasher = argon2.using(type="ID", memory_cost=65536, time_cost=3, parallelism=4)  # ▸ tham số theo OWASP
+…
+DUMMY_HASH = hash_password("khong-ton-tai-0000")   # ▸ email không tồn tại vẫn tốn đúng một lần Argon2
+                                                   # ▸ → thời gian phản hồi như nhau, không dò được email</pre>
+<p><b>Vì sao Argon2id mà không SHA-256 hay bcrypt?</b> SHA-256 quá nhanh: GPU thử hàng tỉ mật khẩu mỗi giây. Argon2id (thắng Password Hashing Competition) <i>tốn bộ nhớ</i>, nên dò song song bằng GPU rất đắt; bcrypt không tốn bộ nhớ. <b>Test:</b> <code>U:test_argon2id_hash_and_verify</code> (tiền tố <code>$argon2id$</code>, đúng/sai, mật khẩu ngắn bị từ chối), <code>I:test_uninstall_offline_uses_local_argon2_verifier</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/sessions.py — phiên đăng nhập</h3>
+<p><b>Vai trò.</b> Tạo/hủy phiên phía máy chủ và đặt cookie an toàn (<b>F5.2</b>).</p>
+<h4><code>create_session(db, response, *, role, parent_id=None, child_id=None, hours=12, secure=True) → WebSession</code></h4>
+<p><b>Thuật toán:</b> (1) sinh mã phiên ngẫu nhiên; (2) lưu <code>WebSession</code> chỉ với <b>SHA-256</b> của mã, kèm mã CSRF ngẫu nhiên 32 byte và hạn; (3) đặt cookie <code>ogk_session</code> chứa mã rõ. <b>Trả về</b> bản ghi phiên (router lấy <code>csrf_token</code> đưa vào thân JSON).</p>
+<pre>    response.set_cookie(SESSION_COOKIE, token, max_age=hours * 3600, httponly=True, secure=secure,
+                        samesite="lax", path="/")
+    # ▸ httponly: JavaScript (kể cả mã XSS) không đọc được cookie
+    # ▸ secure: chỉ gửi qua HTTPS;  samesite="lax": không gửi kèm POST từ trang khác</pre>
+<h4><code>revoke_session(db, ws, response) → None</code></h4>
+<p>Đăng xuất: đặt <code>revoked=True</code> trong DB <i>rồi</i> xóa cookie. <b>Vì sao hủy phía server?</b> Nếu chỉ xóa cookie ở trình duyệt, ai đã chép được cookie vẫn dùng tiếp được đến khi hết 12 giờ. <b>Vì sao phiên lưu server mà không dùng JWT?</b> Thu hồi tức thì, đơn giản để giải thích. <b>Test:</b> <code>U:test_session_cookie_flags</code>, <code>U:test_logout_revokes_server_session</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/deps.py — xác thực, phân quyền, chống IDOR</h3>
+<p><b>Vai trò.</b> Các dependency FastAPI xác định "ai đang gọi" và "được làm gì" (<b>F5.2, F5.4, F5.6</b>).</p>
+<table>
+<tr><th>Hàm / lớp</th><th>Tham số → trả về</th><th>Việc làm</th></tr>
+<tr><td><code>SESSION_COOKIE</code></td><td>—</td><td><code>"ogk_session"</code></td></tr>
+<tr><td><code>client_ip(request)</code></td><td>→ <code>str</code></td><td>IP kết nối TCP; <b>không</b> tin <code>X-Forwarded-For</code> (giả được)</td></tr>
+<tr><td><code>load_session(db, token)</code></td><td>→ <code>WebSession | None</code></td><td>Tra theo SHA-256 của mã; bị hủy hoặc hết hạn → <code>None</code></td></tr>
+<tr><td><code>Principal</code></td><td>dataclass</td><td><code>session</code>, <code>parent</code>, <code>child_id</code>; thuộc tính <code>role</code></td></tr>
+<tr><td><code>current_principal(request, db)</code></td><td>→ <code>Principal</code></td><td>Không có phiên hợp lệ → 401</td></tr>
+<tr><td><code>require_parent</code></td><td>→ <code>Parent</code></td><td>Chỉ vai trò parent/admin, ngược lại 403</td></tr>
+<tr><td><code>require_admin</code></td><td>→ <code>Parent</code></td><td>Chỉ vai trò admin</td></tr>
+<tr><td><code>require_child_view</code></td><td>→ <code>child_id</code></td><td>Chỉ vai trò child-view; <code>child_id</code> lấy <b>từ phiên</b>, không từ URL</td></tr>
+<tr><td><code>owned_child(db, parent, child_id)</code></td><td>→ <code>Child</code></td><td>Truy vấn lọc <code>Child.parent_id == parent.id</code>; không có → 404</td></tr>
+<tr><td><code>owned_device(db, parent, device_id)</code></td><td>→ <code>Device</code></td><td>Tương tự với <code>Device.parent_id</code></td></tr>
+<tr><td><code>current_device(request, db)</code></td><td>→ <code>Device</code></td><td>Đọc header <code>Authorization: Bearer …</code>, gọi <code>device_from_token</code></td></tr>
+<tr><td><code>device_from_token(db, token)</code></td><td>→ <code>Device</code></td><td>Tra <code>AccessToken</code> theo băm; hết hạn → 401; thiết bị bị thu hồi → 401</td></tr>
+</table>
+<pre>def owned_child(db: Session, parent: Parent, child_id: int) -> Child:
+    child = db.scalar(select(Child).where(Child.id == child_id, Child.parent_id == parent.id))  # ▸ lọc NGAY trong SQL
+    if child is None:
+        raise HTTPException(404, "Không tìm thấy.")   # ▸ 404 chứ không 403: không lộ "ID này có tồn tại"
+    return child</pre>
+<p><b>IDOR là gì?</b> Insecure Direct Object Reference: đổi số ID trên URL để đọc dữ liệu của người khác. <b>Vì sao lọc trong câu truy vấn</b> thay vì lấy bản ghi rồi so <code>parent_id</code>? Không thể "quên" bước kiểm tra, và không có nhánh nào trả về bản ghi lạ. <b>Vì sao device_from_token kiểm cả <code>dev.revoked</code>?</b> Phụ huynh gỡ thiết bị thì token còn hạn cũng phải mất hiệu lực ngay. <b>Test:</b> <code>I:test_parent_b_cannot_access_parent_a</code> (mọi đọc/sửa/lệnh của B trên dữ liệu A → 404), <code>I:test_child_view_reads_only_own_data</code> (child-view gọi API phụ huynh → 403), <code>I:test_admin_role_overview_without_personal_data</code>, <code>U:test_device_token_expiry_refresh_and_revocation</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/ratelimit.py — giới hạn tần suất</h3>
+<p><b>Vai trò.</b> <b>F5.1</b>: chống dò mật khẩu và spam request theo IP.</p>
+<h4><code>class SlidingWindowLimiter(limit, window=60.0)</code> — <code>allow(key, now=None) → bool</code>, <code>reset()</code></h4>
+<p><b>Thuật toán cửa sổ trượt:</b> mỗi khóa (IP) có một hàng đợi các thời điểm đã gọi. Khi có lượt mới tại thời điểm <code>t</code>: (1) bỏ các mốc cũ hơn <code>t − window</code>; (2) còn ≥ <code>limit</code> mốc → từ chối; (3) ngược lại thêm <code>t</code> và cho phép. Dùng <code>time.monotonic()</code> (không bị ảnh hưởng khi đổi giờ hệ thống) và khóa <code>threading.Lock</code> (endpoint chạy trên nhiều luồng).</p>
+<pre>        with self._lock:
+            q = self._hits[key]                    # ▸ deque thời điểm của IP này
+            while q and q[0] &lt;= t - self.window:   # ▸ bỏ lượt đã ra khỏi cửa sổ 60 s
+                q.popleft()
+            if len(q) >= self.limit:               # ▸ đủ hạn mức → từ chối (router trả 429)
+                return False
+            q.append(t)
+            return True</pre>
+<p><b>Vì sao cửa sổ trượt mà không "cửa sổ cố định theo phút"?</b> Cửa sổ cố định cho phép dồn gấp đôi hạn mức quanh ranh giới phút. <b>Hạn chế đã ghi nhận:</b> bộ đếm nằm trong bộ nhớ một tiến trình (QĐ16). <b>Test:</b> <code>U:test_rate_limiter_sliding_window</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/security/signing.py — chữ ký Ed25519 cho chính sách</h3>
+<p><b>Vai trò.</b> Ký mọi phiên bản chính sách để agent phát hiện chính sách bị sửa/giả (<b>F4.3</b>, QĐ6).</p>
+<h4><code>canonical_json(obj) → bytes</code></h4>
+<p>JSON chuẩn hóa: <code>sort_keys=True</code>, không khoảng trắng (<code>separators=(",", ":")</code>), giữ tiếng Việt (<code>ensure_ascii=False</code>), mã hóa UTF-8. <b>Vì sao?</b> Chữ ký tính trên <i>chuỗi byte</i>; cùng một nội dung nhưng khác thứ tự khóa hay khoảng trắng sẽ ra byte khác và kiểm chữ ký thất bại. Agent có hàm tương đương.</p>
+<h4><code>class PolicySigner(key_path)</code> — <code>sign(body) → str</code>, <code>public_key_b64() → str</code></h4>
+<p><b>Khởi tạo:</b> có tệp PEM thì nạp; chưa có thì sinh <code>Ed25519PrivateKey</code> và lưu dạng PKCS8. <b><code>sign</code>:</b> ký <code>canonical_json(body)</code>, trả base64. <b><code>public_key_b64</code>:</b> khóa công khai thô 32 byte, base64 — gửi cho agent lúc ghép đôi (<code>/enroll</code>).</p>
+<pre>    def sign(self, body: dict) -> str:
+        return base64.b64encode(self._key.sign(canonical_json(body))).decode("ascii")  # ▸ chữ ký 64 byte</pre>
+<h4><code>verify_signature(public_key_b64, body, signature_b64) → bool</code></h4>
+<p>Kiểm chữ ký; <code>InvalidSignature</code>/<code>ValueError</code> → <code>False</code>. Dùng trong test phía server.</p>
+<p><b>Vì sao chữ ký số mà không HMAC?</b> HMAC dùng một khóa cho cả tạo lẫn kiểm → khóa phải nằm trên máy trẻ → trẻ rành máy lấy khóa và tự tạo chính sách "hợp lệ". Với Ed25519, agent chỉ giữ khóa công khai, không dùng để ký được. <b>Hạn chế:</b> khóa riêng lưu PEM không mã hóa, chưa xoay vòng (QĐ16). <b>Test:</b> <code>U:test_policy_signature_detects_tamper</code>, <code>U:test_agent_rejects_tampered_and_older_policy</code>, <code>I:test_policy_with_tampered_signature_rejected</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/audit.py — nhật ký kiểm toán chỉ-thêm</h3>
+<p><b>Vai trò.</b> Ghi mọi thay đổi (ai, lúc nào, IP nào, cũ → mới) và diễn đạt lại cho trẻ đọc. Mã yêu cầu: <b>F4.4</b> (chỉ thêm, không sửa/xóa), <b>NT5</b> (trẻ xem được nhật ký thay đổi luật).</p>
+<h4><code>record(db, *, actor_type, actor_id, action, parent_id=None, child_id=None, ip="", target="", old=None, new=None, commit=True) → AuditLog</code></h4>
+<p><b>Mục đích.</b> Thêm <i>một</i> dòng nhật ký. <code>old</code>/<code>new</code> có thể là dict → chuyển thành JSON (<code>_to_text</code>, khóa sắp xếp, giữ tiếng Việt). <code>commit=False</code> khi gọi bên trong một giao dịch lớn hơn (ví dụ ghép đôi: ghi đồng ý + mã + nhật ký rồi commit một lần, hoặc thành công cả hoặc không có gì). <b>Vì sao chỉ có hàm thêm?</b> Không có hàm sửa/xóa và không có endpoint sửa/xóa nên phụ huynh không thể "xóa dấu vết" đổi luật. Việc dọn nhật ký quá 90 ngày do job hệ thống làm (QĐ9).</p>
+<pre>    row = AuditLog(parent_id=parent_id, child_id=child_id, actor_type=actor_type,
+                   actor_id=str(actor_id), ip=ip, action=action, target=target,
+                   old_value=_to_text(old), new_value=_to_text(new))   # ▸ cũ → mới dạng JSON
+    db.add(row)                                                        # ▸ CHỈ thêm
+    if commit:
+        db.commit()</pre>
+<h4><code>friendly_text(row, actor_name, tz_offset_min=420) → str</code> và hàm phụ <code>_quota_phrase</code></h4>
+<p><b>Mục đích.</b> Biến một dòng nhật ký thành câu dễ hiểu cho trẻ, ví dụ "Thứ Ba 17/11, Mẹ đổi giờ chơi ngày thường từ 90 phút thành 60 phút, …". <b>Thuật toán:</b> (1) cộng 420 phút (UTC+7), lấy thứ và ngày; (2) chọn chủ ngữ: thiết bị → "Máy tính của em", hệ thống → "OGK", còn lại → tên phụ huynh; (3) với <code>policy.quota</code>, <code>_quota_phrase</code> đọc JSON cũ/mới để nói cụ thể số phút; (4) các hành động khác tra bảng <code>_ACTION_TEXT</code> (ví dụ <code>command.lock</code> → "khóa máy ngay"); không có trong bảng thì giữ mã hành động. <b>Test:</b> <code>U:test_policy_change_audited_with_old_new_and_friendly_text</code>, <code>U:test_audit_has_no_update_or_delete_api</code> (mọi route chứa "audit" chỉ có GET/HEAD).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/categories.py — bảng phân loại tên miền</h3>
+<p><b>Vai trò.</b> Nạp <code>server/data/categories.csv</code> (≥ 200 mục) — <b>F2.4</b>. Sáu nhóm trong <code>CATEGORIES</code>: education, entertainment, social, games, inappropriate, uncategorized; nhãn tiếng Việt trong <code>CATEGORY_LABELS_VI</code>. Nhóm inappropriate chỉ chứa tên miền mô phỏng <code>*.example</code>, <code>*.test</code>, <code>*.invalid</code> (ràng buộc của đề).</p>
+<h4><code>load_categories(path=CSV_PATH) → dict[str, str]</code></h4>
+<p><b>Thuật toán:</b> đọc CSV bằng <code>utf-8-sig</code> (chịu được BOM nếu tệp lưu từ Excel); mỗi dòng: tên miền chữ thường, bỏ dấu chấm cuối; bỏ dòng trống, dòng <code>#</code>, nhóm lạ; trả <code>{tên_miền: nhóm}</code>. Có <code>@lru_cache(maxsize=1)</code>: chỉ đọc tệp một lần cho cả đời tiến trình. Bảng này được nhúng vào <i>mỗi</i> chính sách đã ký (<code>domain_categories</code>) để agent có cùng dữ liệu. <b>Test:</b> <code>U:test_categories_table_at_least_200_and_no_adult_domains</code>, <code>U:test_agent_bundled_categories_identical_to_server</code>, <code>I:test_8_fifty_domains</code> (dùng <code>load_categories()</code> dựng chính sách).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/safelist.py — danh sách miễn chặn (NT6)</h3>
+<p><b>Vai trò.</b> Hai hằng số trong mã nguồn: <code>SAFE_DOMAINS</code> = (<code>tongdai111.vn</code> — [SINH VIÊN KIỂM CHỨNG], <code>moet.gov.vn</code>, <code>chinhphu.vn</code>) và <code>EMERGENCY_NUMBERS</code> = 111, 112, 113, 114, 115 kèm nhãn. Được đưa vào mọi chính sách (nằm dưới chữ ký), hiển thị trên màn hình khóa. Phụ huynh <b>không xóa được</b>, chỉ thêm cổng trường học (<code>web.school_portals</code>). <b>Vì sao hằng số trong mã mà không phải bảng DB?</b> Không có đường nào qua giao diện/API để xóa; agent còn có bản sao y hệt và luôn hợp nhất với bản trong chính sách. <b>Test:</b> <code>U:test_safelist_identical_on_server_and_agent</code>, <code>U:test_nt6_always_wins_over_block_rules</code>, <code>I:test_1_pair_policy_heartbeat</code> (<code>tongdai111.vn</code> có trong chính sách đã ký).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/device_service.py — ghép đôi, token, lệnh</h3>
+<p><b>Vai trò.</b> <b>P1</b> (ghép đôi có đồng ý), <b>F5.4</b> (token thiết bị), <b>P3/F4.2</b> (lệnh xuống thiết bị), <b>F4.5</b> (bản băm gỡ cài đặt).</p>
+<table>
+<tr><th>Tên</th><th>Mục đích</th></tr>
+<tr><td><code>PAIRING_ALPHABET</code></td><td><code>"ABCDEFGHJKMNPQRSTUVWXYZ23456789"</code> — bỏ 0/O, 1/I/L dễ nhầm khi đọc và gõ</td></tr>
+<tr><td><code>CONSENT_TEXT</code>, <code>consent_text_sha256()</code></td><td>Nội dung đồng ý phụ huynh đọc trước khi ghép đôi; băm SHA-256 lưu vào <code>Consent</code> để chứng minh đúng văn bản nào đã được đồng ý</td></tr>
+<tr><td><code>new_pairing_code()</code></td><td>8 ký tự chọn bằng <code>secrets.choice</code> (31<sup>8</sup> ≈ 8,5 × 10<sup>11</sup> khả năng)</td></tr>
+<tr><td><code>normalize_code(code)</code></td><td>Chữ hoa, bỏ dấu gạch và khoảng trắng — người dùng gõ "abcd-efgh" vẫn đúng</td></tr>
+</table>
+
+<h4><code>create_pairing(db, settings, parent, child, password, consent_version, ip) → (str, PairingCode)</code></h4>
+<p><b>Thuật toán:</b> (1) tạo <code>Consent</code> (phiên bản, băm văn bản, IP), <code>flush</code> để có id; (2) sinh mã; (3) lưu <code>PairingCode</code> với <b>băm</b> của mã, <code>consent_id</code>, <code>uninstall_verifier = hash_password(password)</code>, hạn 10 phút; (4) ghi kiểm toán <code>consent.given</code>; (5) commit một lần. <b>Trả về</b> mã rõ (chỉ hiện một lần cho phụ huynh) và bản ghi. <b>Vì sao sinh <code>uninstall_verifier</code> ở đây?</b> Agent cần xác minh mật khẩu phụ huynh khi gỡ cài đặt lúc ngoại tuyến (F4.5); agent chỉ nhận bản băm Argon2id, không bao giờ nhận mật khẩu. <b>Test:</b> <code>U:test_pairing_code_expiry_and_single_use</code>, <code>U:test_pairing_requires_consent</code>, <code>I:test_1_pair_policy_heartbeat</code> (có dòng <code>consent.given</code>).</p>
+
+<h4><code>enroll(db, settings, code, fingerprint, device_name, agent_version, ip) → (Device, PairingCode)</code></h4>
+<p><b>Thuật toán:</b> (1) tra mã theo băm của mã đã chuẩn hóa; không có / đã dùng / hết hạn → 400 với <b>cùng một thông báo</b> (không giúp kẻ dò mã phân biệt); (2) đánh dấu <code>used_at</code> (dùng một lần); (3) duyệt các thiết bị chưa thu hồi của trẻ, thiết bị nào có cùng <code>fingerprint</code> → <code>revoke_device</code> + kiểm toán <code>device.replaced</code> (cài lại trên cùng máy không để lại "thiết bị ma"); (4) tạo <code>Device</code> mới, kiểm toán <code>device.paired</code>, commit.</p>
+<pre>    pc = db.scalar(select(PairingCode).where(PairingCode.code_hash == sha256_hex(normalize_code(code))))
+    if pc is None or pc.used_at is not None or pc.expires_at &lt; utcnow():   # ▸ sai / đã dùng / quá 10 phút
+        raise HTTPException(400, "Mã ghép đôi không đúng, đã hết hạn hoặc đã được dùng.")
+    pc.used_at = utcnow()                                                  # ▸ một lần duy nhất
+    for old in db.scalars(select(Device).where(Device.child_id == pc.child_id, Device.revoked.is_(False))).all():
+        if old.fingerprint == fingerprint:     # ▸ so sau khi giải mã — không tra bằng SQL được vì nonce ngẫu nhiên
+            revoke_device(db, old)</pre>
+<p><b>Test:</b> <code>U:test_pairing_code_expiry_and_single_use</code>, <code>I:test_repair_same_machine_revokes_old_device</code>.</p>
+
+<h4><code>issue_tokens(db, settings, device) → (access, refresh, ttl_giây)</code></h4>
+<p>Sinh access token (32 byte, hạn 15 phút, lưu băm vào <code>AccessToken</code>) và refresh token mới (48 byte, lưu băm và hạn 90 ngày vào <code>Device</code>), đồng thời xóa access token đã hết hạn của thiết bị. <b>Vì sao xoay vòng refresh?</b> Mỗi lần làm mới, refresh cũ mất hiệu lực → token bị đánh cắp chỉ dùng được đến lần làm mới kế tiếp của máy thật.</p>
+<h4><code>refresh(db, settings, device_id, refresh_token) → (Device, access, refresh, ttl)</code></h4>
+<p>Thiết bị không tồn tại / bị thu hồi / băm không khớp → 401; quá <code>refresh_expires_at</code> → 401 "Hãy ghép đôi lại"; đúng thì gọi <code>issue_tokens</code>.</p>
+<h4><code>revoke_device(db, device) → None</code></h4>
+<p>Đặt <code>revoked=True</code>, xóa băm/hạn refresh, xóa mọi access token của thiết bị — có hiệu lực tức thì. <b>Test (3 hàm trên):</b> <code>U:test_device_token_expiry_refresh_and_revocation</code>, <code>I:test_refresh_token_expires_after_90_days</code>, <code>I:test_ws_closes_revoked_device_on_recheck</code>.</p>
+
+<h4><code>send_command(db, hub, device, ctype, payload=None) → Command</code>, <code>command_dict</code>, <code>pending_commands</code>, <code>ack_commands</code>, <code>child_devices</code></h4>
+<p><b><code>send_command</code></b>: (1) lưu <code>Command</code> trạng thái pending và commit; (2) nếu có hub thì đẩy <code>{"type":"command", …}</code> qua WebSocket. <b>Vì sao lưu DB trước?</b> Thiết bị đang mất WebSocket vẫn nhận lệnh ở heartbeat kế tiếp; agent bỏ qua lệnh trùng id nên giao hai đường không thực hiện hai lần. <b><code>pending_commands</code></b>: tối đa 50 lệnh pending theo thứ tự id. <b><code>ack_commands</code></b>: đổi sang acked, ghi <code>acked_at</code>; nếu là lệnh <code>wipe</code> thì hạ cờ <code>pending_wipe</code> (dashboard biết máy trẻ đã xóa cache). <b><code>child_devices</code></b>: thiết bị chưa thu hồi của một trẻ.</p>
+<pre>def send_command(db: Session, hub: WebSocketHub | None, device: Device, ctype: str,
+                 payload: dict | None = None) -> Command:
+    cmd = Command(device_id=device.id, type=ctype, payload_json=json.dumps(payload or {}, ensure_ascii=False))
+    db.add(cmd)
+    db.commit()                                             # ▸ 1. bền vững trước (đường dự phòng heartbeat)
+    if hub is not None:
+        hub.notify(device.id, {"type": "command", "command": command_dict(cmd)})  # ▸ 2. đẩy ngay nếu đang online
+    return cmd</pre>
+<p><b>Test:</b> <code>I:test_3_emergency_commands_under_5s</code>, <code>I:test_3b_command_still_arrives_via_heartbeat_without_ws</code>, <code>I:test_6_wipe_server_and_agent</code> (cờ <code>pending_wipe</code> về rỗng sau ack).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/policy_service.py — chính sách có phiên bản và chữ ký</h3>
+<p><b>Vai trò.</b> <b>F4.2</b> (đẩy chính sách), <b>F4.3</b> (ký), <b>F2.4</b> (mặc định theo tuổi), <b>P2</b>, <b>F4.4</b> (kiểm toán từng phần thay đổi), <b>F4.6</b> (tạm nghỉ).</p>
+<table>
+<tr><th>Tên</th><th>Ý nghĩa</th></tr>
+<tr><td><code>ALL_ALLOWED_DAY</code>, <code>_day(start_h, end_h)</code></td><td>Chuỗi 48 ô ("1" = được dùng) cho một ngày; <code>_day(16, 21)</code> bật ô 32–41</td></tr>
+<tr><td><code>SCHEDULE_TEMPLATES</code></td><td>Mẫu nhanh: <code>school_day</code> (6–7h và 16–21h), <code>weekend</code> (8–21h), <code>all</code></td></tr>
+<tr><td><code>DEFAULT_SETTINGS</code></td><td>Mặc định 6–11 tuổi (QĐ4): quota 90/150 phút; lịch không giới hạn khung giờ; trò chơi ngân sách 45 phút; mạng xã hội chặn; không phù hợp chặn; chưa phân loại cho phép (QĐ3); SafeSearch bật; ngoại tuyến 7 ngày <code>fail_closed_limited</code> (QĐ5); nghỉ mắt 20 phút</td></tr>
+<tr><td><code>latest_policy(db, child_id)</code></td><td>Bản có <code>version</code> lớn nhất</td></tr>
+<tr><td><code>policy_settings(policy)</code></td><td>Không có chính sách → bản sao sâu <code>DEFAULT_SETTINGS</code>; có → chỉ lấy các khóa phụ huynh chỉnh được từ body</td></tr>
+<tr><td><code>envelope(policy)</code></td><td><code>{"body": …, "signature": …}</code> gửi xuống agent</td></tr>
+<tr><td><code>_build_body(...)</code></td><td>Ghép phần phụ huynh chỉnh với phần cố định: <code>policy_id</code>, <code>child_id</code>, <code>version</code>, <code>issued_at</code>, <code>timezone_offset_min=420</code>, <code>rule_owner</code>, <code>safe_domains</code>, <code>emergency_numbers</code>, <code>domain_categories</code>, <code>pause_until</code></td></tr>
+<tr><td><code>_SECTION_ACTIONS</code></td><td>Phần chính sách → mã hành động kiểm toán (quota → <code>policy.quota</code>…)</td></tr>
+</table>
+<h4><code>publish_policy(db, *, signer, hub, child, parent, settings, ip="", actor="parent") → Policy</code></h4>
+<p><b>Thuật toán:</b> (1) lấy bản cũ để so; (2) <code>version = max(version) + 1</code>; (3) thêm hàng <code>Policy</code> tạm, <code>flush</code> lấy id làm <code>policy_id</code>; (4) dựng body, lưu JSON (sort_keys) và chữ ký Ed25519; (5) với mỗi phần khác bản cũ, ghi một dòng kiểm toán cũ → mới; (6) commit; (7) gửi <code>{"type":"policy_update","version":…}</code> qua hub tới mọi thiết bị của trẻ.</p>
+<pre>    max_ver = db.scalar(select(func.max(Policy.version)).where(Policy.child_id == child.id)) or 0
+    version = max_ver + 1                                    # ▸ số phiên bản tăng dần: agent từ chối bản cũ hơn (chống phát lại)
+    row = Policy(child_id=child.id, version=version, body_json="{}", signature="",
+                 created_by=parent.id)
+    db.add(row)
+    db.flush()  # lấy row.id làm policy_id
+    body = _build_body(child, parent, settings, version, row.id)   # ▸ NT6, bảng phân loại… nằm DƯỚI chữ ký
+    row.body_json = json.dumps(body, ensure_ascii=False, sort_keys=True)
+    row.signature = signer.sign(body)                        # ▸ Ed25519 trên JSON chuẩn hóa</pre>
+<p><b>Vì sao WebSocket chỉ báo "có bản mới" mà không gửi cả chính sách?</b> Agent tự tải <code>GET /device/policy</code> rồi kiểm chữ ký — chỉ một đường áp chính sách, dễ kiểm chứng; heartbeat 60 giây là dự phòng. Số đo thật (<code>tests/results/m4/policy_latency_summary.md</code>, localhost, 30 mẫu): áp chính sách mới p50 71,15 ms, p95 81,02 ms. <b>Test:</b> <code>I:test_2_policy_change_applied_within_60s</code>, <code>U:test_policy_change_audited_with_old_new_and_friendly_text</code>.</p>
+<h4><code>republish_all(db, signer, hub, parent, ip="", actor="parent") → None</code></h4>
+<p>Phát hành lại chính sách của mọi trẻ với cài đặt hiện tại — dùng khi bật/tắt tạm nghỉ, vì <code>pause_until</code> nằm trong body đã ký. <b>Test:</b> <code>I:test_parent_pause_reaches_agent</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/event_service.py — nhận sự kiện có idempotency</h3>
+<p><b>Vai trò.</b> <b>P4</b> (gửi lại sau mất mạng không đếm trùng), <b>F3.1</b> (9 loại), <b>NT2</b> (không nhận URL).</p>
+<h4><code>subject_is_safe(subject) → bool</code></h4>
+<p>True nếu chuỗi khác rỗng và không chứa <code>/ \ ? :// # @</code>. <b>Vì sao kiểm ở server dù agent đã chỉ gửi tên miền?</b> Phòng thủ nhiều lớp: lỗi ở agent hay agent bị sửa cũng không đưa được URL đầy đủ vào CSDL.</p>
+<h4><code>ingest_events(db, device, events) → {"accepted", "duplicate", "rejected"}</code></h4>
+<p><b>Thuật toán:</b> (1) một truy vấn lấy các <code>idem_key</code> đã có; (2) duyệt lô: khóa đã có hoặc trùng trong chính lô → duplicate; loại lạ hoặc subject không an toàn → rejected; còn lại → đổi <code>ts</code> (giây Unix) sang UTC, subject chữ thường cắt 120 ký tự, lấy <code>child_id</code> <b>từ thiết bị</b> (agent không tự khai), thêm; (3) commit; trả ba danh sách để agent xóa các mục đã nhận khỏi hàng đợi.</p>
+<pre>    for e in events:
+        if e.idem_key in existing or e.idem_key in seen:          # ▸ đã nhận trước đó → bỏ, KHÔNG đếm trùng
+            duplicate.append(e.idem_key)
+            continue
+        if e.type not in EVENT_TYPES or not subject_is_safe(e.subject):  # ▸ "keystroke", "https://…" → từ chối
+            rejected.append(e.idem_key)
+            continue</pre>
+<p><b>Test:</b> <code>U:test_event_ingest_idempotent_and_rejects_urls</code>, <code>I:test_4_offline_buffer_then_sync_without_duplicates</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/report_service.py — tổng hợp báo cáo</h3>
+<p><b>Vai trò.</b> <b>F3.2</b> (báo cáo ngày/tuần, top ứng dụng/tên miền, số lần chặn), <b>F3.3</b> (hôm nay em dùng gì), <b>NT5</b> (phụ huynh và trẻ dùng <i>chung</i> hàm).</p>
+<table>
+<tr><th>Hàm</th><th>Trả về / thuật toán</th></tr>
+<tr><td><code>local_today()</code></td><td>Ngày hiện tại theo giờ Việt Nam (<code>TZ_OFFSET_MIN = 420</code>)</td></tr>
+<tr><td><code>_range_start_utc(days)</code></td><td>0 giờ (giờ VN) của ngày đầu khoảng, đổi về UTC để lọc <code>Event.ts</code></td></tr>
+<tr><td><code>daily_minutes(db, child_id, days=14)</code></td><td>Cộng <code>DailyUsage.used_sec</code> theo ngày (gộp nhiều thiết bị), điền 0 cho ngày trống, đổi ra phút</td></tr>
+<tr><td><code>weekly_minutes(db, child_id, weeks=8)</code></td><td>Gom theo thứ Hai đầu tuần</td></tr>
+<tr><td><code>top_subjects(db, child_id, etype, days=7, limit=10)</code></td><td>GROUP BY subject, sắp theo tổng thời lượng rồi số lần; <code>app_stop</code> → top ứng dụng, <code>domain_query</code> → top tên miền (mỗi sự kiện = khoảng 5 phút, QĐ9)</td></tr>
+<tr><td><code>blocked_counts(db, child_id, days=7)</code></td><td>Số lần <code>blocked_app</code>, <code>blocked_domain</code>, tổng, top 10 đối tượng bị chặn</td></tr>
+<tr><td><code>request_list</code>, <code>request_dict</code></td><td>Danh sách yêu cầu của trẻ; chuyển bản ghi sang dict với giờ ISO có hậu tố <code>Z</code></td></tr>
+<tr><td><code>build_report(db, child_id, days=7)</code></td><td>Gộp tất cả: <code>daily</code> 14 ngày, <code>weekly</code> 8 tuần, top, chặn, yêu cầu</td></tr>
+<tr><td><code>today_report(db, child_id)</code></td><td>Cùng nguồn, phạm vi 1 ngày, top 5</td></tr>
+</table>
+<pre>def build_report(db: Session, child_id: int, days: int = 7) -> dict:
+    """Báo cáo đầy đủ — dùng chung cho phụ huynh và trẻ (NT5)."""   # ▸ một hàm → trẻ thấy CÙNG số liệu
+    return {
+        "days": days,
+        "today": local_today().isoformat(),
+        "daily": daily_minutes(db, child_id, 14),
+        …
+        "blocked": blocked_counts(db, child_id, days),</pre>
+<p><b>Vì sao gộp phía SQL (GROUP BY)?</b> 90 ngày sự kiện có thể nhiều; đếm trong CSDL nhanh hơn tải hết về Python. <b>Test:</b> <code>I:test_reports_shared_csv_pdf</code> (top ứng dụng 10 phút, báo cáo của trẻ trùng của phụ huynh), <code>I:test_child_view_reads_only_own_data</code> (<code>/child/me</code> chứa <code>today_report</code>).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/report_export.py — xuất CSV và PDF</h3>
+<p><b>Vai trò.</b> <b>F3.6</b>; <b>C3</b> (phông đóng gói, không tải mạng).</p>
+<table>
+<tr><th>Hàm</th><th>Việc làm và lý do</th></tr>
+<tr><td><code>report_csv(db, child) → bytes</code></td><td>Gọi <code>build_report(…, 7)</code>, ghi các khối "Ngày/Phút", "Top ứng dụng", "Top tên miền", "Số lần bị chặn"; thêm <b>BOM</b> <code>﻿</code> đầu tệp để Excel trên Windows nhận đúng UTF-8 (không có BOM, tiếng Việt bị vỡ chữ)</td></tr>
+<tr><td><code>_register_fonts()</code></td><td>Đăng ký một lần phông Be Vietnam Pro Regular/Bold từ <code>assets/fonts</code> (phông chuẩn của reportlab không có đủ dấu tiếng Việt)</td></tr>
+<tr><td><code>report_pdf(db, child) → bytes</code></td><td>Dàn trang A4 bằng reportlab platypus: tiêu đề, câu nói rõ dữ liệu gồm gì/không gồm gì, 4 bảng có nền đầu bảng màu teal nhạt</td></tr>
+</table>
+<p><b>Test:</b> <code>I:test_reports_shared_csv_pdf</code> (CSV bắt đầu bằng <code>EF BB BF</code>, chứa "Bé Ngọc Ánh"; PDF bắt đầu bằng <code>%PDF</code> và nhúng <code>BeVietnamPro</code>).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/wipe_service.py — xóa toàn bộ dữ liệu của trẻ</h3>
+<p><b>Vai trò.</b> <b>F3.4</b>: xóa trên server <i>và</i> trong cache agent; <b>F4.4</b>: giữ nhật ký kiểm toán; <b>NT5</b>: trẻ thấy việc xóa.</p>
+<h4><code>wipe_child_data(db, hub, parent, child, ip) → {"deleted": {...}, "devices_pending": [...]}</code></h4>
+<p><b>Thuật toán:</b> (1) xóa <code>Event</code>, <code>DailyUsage</code>, <code>ChildRequest</code>, <code>Task</code> của trẻ, đếm số dòng; (2) với mỗi thiết bị: xóa lệnh cũ, đặt <code>used_today_sec=0</code>, <code>pending_wipe=True</code>; (3) ghi kiểm toán <code>data.wipe</code> gắn <code>child_id</code> (trẻ xem được), giá trị mới là số dòng đã xóa (không chứa dữ liệu của trẻ); (4) commit; (5) gửi lệnh <code>wipe</code> tới từng thiết bị. Agent xóa cache rồi ack → cờ <code>pending_wipe</code> về False; máy đang tắt thì dashboard hiện "đang chờ thiết bị xác nhận".</p>
+<p><b>Vì sao giữ thiết bị và chính sách?</b> Để máy vẫn được bảo vệ sau khi xóa lịch sử (QĐ9). <b>Vì sao giữ nhật ký kiểm toán?</b> Nhật ký là hành động của phụ huynh, chỉ-thêm theo F4.4, tự hết hạn 90 ngày (QĐ16). <b>Test:</b> <code>I:test_6_wipe_server_and_agent</code>, <code>I:test_wipe_keeps_audit_and_clears_unsent_child_text</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/services/ws_hub.py — hub WebSocket</h3>
+<p><b>Vai trò.</b> Giữ các kết nối WebSocket đang mở theo <code>device_id</code> để đẩy lệnh khẩn và báo chính sách mới (<b>P3, F4.2</b>).</p>
+<table>
+<tr><th>Phương thức</th><th>Việc làm</th></tr>
+<tr><td><code>bind_loop(loop)</code></td><td>Ghi nhớ vòng lặp asyncio của server (gọi trong <code>lifespan</code>)</td></tr>
+<tr><td><code>register(device_id, ws)</code> / <code>unregister(device_id, ws)</code></td><td>Thêm/bỏ kết nối trong <code>dict[str, set]</code> có khóa luồng; một thiết bị có thể có hơn một kết nối trong lúc nối lại</td></tr>
+<tr><td><code>is_online(device_id)</code></td><td>Có ít nhất một kết nối</td></tr>
+<tr><td><code>_send(device_id, message)</code> (async)</td><td>Gửi JSON tới mọi kết nối; kết nối hỏng thì bỏ (agent sẽ tự nối lại)</td></tr>
+<tr><td><code>notify(device_id, message)</code></td><td>Gửi từ <b>bất kỳ luồng nào</b>, không chờ kết quả</td></tr>
+</table>
+<pre>    def notify(self, device_id: str, message: dict) -> None:
+        if self._loop is None or not self.is_online(device_id):   # ▸ offline → bỏ qua (lệnh đã nằm trong DB)
+            return
+        try:
+            running = asyncio.get_running_loop()
+        except RuntimeError:
+            running = None                                         # ▸ đang ở luồng threadpool, không có loop
+        if running is self._loop:
+            self._loop.create_task(self._send(device_id, message))
+        else:
+            asyncio.run_coroutine_threadsafe(self._send(device_id, message), self._loop)  # ▸ chuyển sang loop chính</pre>
+<p><b>Vì sao cần <code>run_coroutine_threadsafe</code>?</b> Endpoint đồng bộ (<code>def</code>) chạy trong threadpool, còn đối tượng WebSocket thuộc vòng lặp asyncio; gọi trực tiếp từ luồng khác là không an toàn. Số đo thật (<code>policy_latency_summary.md</code>, localhost, 30 mẫu): lệnh khóa p50 30,13 ms, mở khóa p50 30,24 ms (yêu cầu &lt; 5 s). <b>Test:</b> <code>I:test_3_emergency_commands_under_5s</code>, <code>I:test_2_policy_change_applied_within_60s</code>, <code>I:test_parent_pause_reaches_agent</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/routers/auth.py — xác thực phụ huynh (<code>/api/v1/auth/…</code>)</h3>
+<p><b>Vai trò.</b> Đăng ký, đăng nhập (khóa tạm, TOTP), đăng xuất, trạng thái đăng nhập, đổi mật khẩu, bật/tắt TOTP. Mã yêu cầu: <b>F5.1, F5.2, F4.4</b>.</p>
+<table>
+<tr><th>Hàm phụ</th><th>Việc làm</th></tr>
+<tr><td><code>_rate_limit(request, ctx)</code></td><td><code>auth_limiter</code> (20 lần/phút/IP) từ chối → 429 tiếng Việt</td></tr>
+<tr><td><code>_user_payload(p, parent, csrf)</code></td><td>Dữ liệu trả cho SPA: <code>csrf_token</code>, vai trò, thông tin phụ huynh (không có băm mật khẩu), <code>pause_until</code> nếu còn hiệu lực</td></tr>
+</table>
+<table>
+<tr><th>Endpoint</th><th>Hàm</th><th>Thuật toán tóm tắt</th><th>Test</th></tr>
+<tr><td><code>POST /auth/register</code></td><td><code>register</code></td><td>Rate limit → email chữ thường khớp <code>_EMAIL_RE</code> → kiểm mật khẩu ≥ 10 → email trùng → 409 → lưu băm Argon2id → kiểm toán <code>account.register</code> → tạo phiên (201)</td><td><code>U:test_session_cookie_flags</code>; dùng trong hầu hết test qua <code>register()</code> của <code>conftest.py</code></td></tr>
+<tr><td><code>POST /auth/login</code></td><td><code>login</code></td><td>Xem chi tiết dưới</td><td><code>U:test_lockout_after_5_failures</code>, <code>U:test_totp_login_flow</code></td></tr>
+<tr><td><code>POST /auth/logout</code></td><td><code>logout</code></td><td><code>revoke_session</code></td><td><code>U:test_logout_revokes_server_session</code></td></tr>
+<tr><td><code>GET /auth/me</code></td><td><code>me</code></td><td>Chưa đăng nhập → 200 với <code>authenticated=false</code> (tránh lỗi 401 giả trên console khi SPA mở lần đầu)</td><td><code>U:test_logout_revokes_server_session</code></td></tr>
+<tr><td><code>POST /auth/change-password</code></td><td><code>change_password</code></td><td>Kiểm mật khẩu cũ (403) → chính sách độ dài → lưu băm mới → kiểm toán</td><td>chưa có test riêng</td></tr>
+<tr><td><code>POST /auth/totp/setup</code></td><td><code>totp_setup</code></td><td>Đã bật → 409; sinh bí mật base32 (lưu mã hóa AES-GCM), trả <code>otpauth_uri</code> để quét QR</td><td><code>U:test_totp_login_flow</code></td></tr>
+<tr><td><code>POST /auth/totp/enable</code></td><td><code>totp_enable</code></td><td>Mã 6 số đúng (cửa sổ ±1 bước 30 s) mới bật → kiểm toán</td><td><code>U:test_totp_login_flow</code></td></tr>
+<tr><td><code>POST /auth/totp/disable</code></td><td><code>totp_disable</code></td><td>Cần mật khẩu; xóa bí mật</td><td>chưa có test riêng</td></tr>
+</table>
+<h4><code>login(body: LoginIn, request, response, db, ctx)</code></h4>
+<p><b>Thuật toán:</b> (1) rate limit; (2) tìm phụ huynh theo email — không có thì vẫn chạy <code>verify_password</code> với <code>DUMMY_HASH</code> rồi trả 401 cùng câu "Email hoặc mật khẩu không đúng" (không lộ email nào tồn tại); (3) đang trong <code>locked_until</code> → 423 kèm giờ mở (giờ VN); (4) kiểm mật khẩu; nếu đúng và đã bật TOTP: thiếu mã → 401 với <code>totp_required</code>, có mã thì kiểm <code>pyotp.TOTP.verify(valid_window=1)</code>; (5) sai → tăng <code>failed_logins</code>, đủ 5 → đặt khóa 15 phút, reset bộ đếm, kiểm toán <code>login.locked</code>/<code>login.failed</code>; (6) đúng → reset bộ đếm, tạo phiên, kiểm toán <code>login.success</code>.</p>
+<pre>    if not ok:
+        parent.failed_logins += 1
+        locked = parent.failed_logins >= ctx.settings.login_max_failures      # ▸ lần sai thứ 5
+        if locked:
+            parent.locked_until = now + dt.timedelta(minutes=ctx.settings.lockout_minutes)  # ▸ khóa 15 phút
+            parent.failed_logins = 0
+        db.commit()
+        audit.record(db, actor_type="system", actor_id="auth", parent_id=parent.id, ip=ip,
+                     action="login.locked" if locked else "login.failed", target=f"parent:{parent.id}")</pre>
+<p><b>Vì sao khóa theo tài khoản và rate limit theo IP?</b> Rate limit chặn một máy dò nhiều tài khoản; khóa tài khoản chặn nhiều máy cùng dò một tài khoản. <b>Hạn chế ghi nhận</b> (QĐ16): <code>/auth/register</code> trả 409 làm lộ email đã đăng ký; mã TOTP dùng lại được trong cửa sổ hiệu lực.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/routers/parent.py — API của phụ huynh</h3>
+<p><b>Vai trò.</b> Quản lý trẻ, thiết bị, ghép đôi, chính sách, lệnh khẩn, yêu cầu của trẻ, nhiệm vụ, báo cáo, nhật ký, tạm nghỉ, xóa dữ liệu, quản trị. <b>Mọi</b> endpoint (trừ <code>/meta</code>) có <code>Depends(require_parent)</code> hoặc <code>require_admin</code>; mọi ID trên URL đi qua <code>owned_child</code>/<code>owned_device</code> hoặc JOIN với <code>Child.parent_id</code> (<b>F5.6</b>).</p>
+<table>
+<tr><th>Hàm phụ / hằng</th><th>Việc làm</th></tr>
+<tr><td><code>WIPE_CONFIRM_TEXT</code></td><td><code>"XOA DU LIEU"</code> — cụm phụ huynh phải gõ để xác nhận xóa</td></tr>
+<tr><td><code>_iso(t)</code></td><td>Giờ ISO + <code>Z</code> (để trình duyệt hiểu là UTC)</td></tr>
+<tr><td><code>_device_dict(dev, ctx)</code></td><td>Thiết bị "trực tuyến" nếu đang nối WebSocket hoặc <code>last_seen</code> trong 150 giây (≈ 2,5 chu kỳ heartbeat)</td></tr>
+<tr><td><code>_quota_today_min(settings)</code></td><td>Hạn mức hôm nay theo thứ (thứ Bảy/Chủ nhật dùng <code>weekend_min</code>)</td></tr>
+<tr><td><code>_child_dict(db, child, ctx)</code></td><td>Thẻ trẻ trên trang Tổng quan: phiên bản chính sách, phút đã dùng (lấy thiết bị dùng nhiều nhất), số yêu cầu chờ, số nhiệm vụ chờ duyệt</td></tr>
+<tr><td><code>_task_dict(t)</code>, <code>audit_dict(row, names)</code></td><td>Chuyển bản ghi sang JSON</td></tr>
+</table>
+
+<h4>Nhóm 1 — Thông tin chung và hồ sơ trẻ</h4>
+<table>
+<tr><th>Endpoint</th><th>Hàm</th><th>Việc làm</th><th>Test</th></tr>
+<tr><td><code>GET /meta</code></td><td><code>meta</code></td><td>Dữ liệu tĩnh: <code>CONSENT_TEXT</code>, <code>consent_version</code>, nhãn nhóm, <code>SCHEDULE_TEMPLATES</code>, <code>SAFE_DOMAINS</code>, số khẩn cấp, cụm xác nhận xóa</td><td>dùng trong <code>U:test_pairing_code_expiry_and_single_use</code> và nhiều test khác</td></tr>
+<tr><td><code>GET /children</code></td><td><code>list_children</code></td><td>Lọc <code>Child.parent_id == parent.id</code></td><td><code>I:test_parent_b_cannot_access_parent_a</code></td></tr>
+<tr><td><code>POST /children</code></td><td><code>create_child</code></td><td>Tối đa 20 hồ sơ; tạo trẻ; kiểm toán; phát hành ngay chính sách mặc định (phiên bản 1)</td><td>dùng trong hầu hết test</td></tr>
+<tr><td><code>GET /children/{id}</code></td><td><code>get_child</code></td><td><code>owned_child</code></td><td><code>I:test_parent_b_cannot_access_parent_a</code></td></tr>
+<tr><td><code>PATCH /children/{id}</code></td><td><code>update_child</code></td><td>Sửa tên/năm sinh/ảnh; kiểm toán cũ → mới (không ghi tên vào nhật ký)</td><td><code>I:test_parent_b_cannot_access_parent_a</code> (nhánh 404)</td></tr>
+</table>
+
+<h4>Nhóm 2 — Ghép đôi và thiết bị (P1, F5.4)</h4>
+<p><b><code>create_pairing</code> — <code>POST /children/{id}/pairing</code>.</b> (1) <code>owned_child</code>; (2) chưa tick đồng ý → 400; (3) <code>consent_version</code> khác bản hiện hành → 400 "tải lại trang" (phụ huynh phải đồng ý đúng văn bản đang có hiệu lực); (4) nhập lại mật khẩu sai → 403; (5) <code>device_service.create_pairing</code>; trả mã, giờ hết hạn, <code>ttl_seconds</code>=600. <b>Vì sao bắt nhập lại mật khẩu?</b> Ai mượn được máy đang đăng nhập cũng không tự ghép thêm thiết bị được; đồng thời có mật khẩu để tạo bản băm gỡ cài đặt (F4.5). <b>Test:</b> <code>U:test_pairing_requires_consent</code>, <code>U:test_pairing_code_expiry_and_single_use</code>.</p>
+<p><b><code>remove_device</code> — <code>DELETE /devices/{device_id}</code>.</b> <code>owned_device</code> → <code>revoke_device</code> → kiểm toán <code>device.removed</code>. <b>Test:</b> <code>U:test_device_token_expiry_refresh_and_revocation</code>, <code>I:test_ws_closes_revoked_device_on_recheck</code>.</p>
+
+<h4>Nhóm 3 — Chính sách (F4.2, F4.3)</h4>
+<p><b><code>get_policy</code> — <code>GET /children/{id}/policy</code>:</b> phiên bản, cài đặt, danh sách thiết bị kèm <code>policy_version_ack</code> (phụ huynh thấy máy nào đã áp bản mới), <code>safe_domains</code>. <b><code>put_policy</code> — <code>PUT /children/{id}/policy</code>:</b> thân là <code>PolicySettingsIn</code> (đã kiểm), gọi <code>publish_policy</code>, trả phiên bản mới và câu "sẽ áp dụng trên máy của con trong vòng 1 phút". <b>Test:</b> <code>I:test_2_policy_change_applied_within_60s</code>, <code>I:test_policy_schema_validates_path_rules</code>.</p>
+
+<h4>Nhóm 4 — Lệnh khẩn (P3, F4.2)</h4>
+<p><b><code>send_command</code> — <code>POST /children/{id}/commands</code>.</b> (1) <code>owned_child</code>; chưa có thiết bị → 409; (2) payload: <code>{"minutes": …}</code> chỉ với <code>add_time</code>, luôn kèm <code>"by"</code> = tên phụ huynh (trẻ biết ai ra lệnh — NT4); (3) gửi lệnh tới <b>mọi</b> thiết bị của trẻ; (4) kiểm toán <code>command.&lt;type&gt;</code>; (5) trả <code>command_ids</code> và <code>delivered_live</code> (thiết bị đang nối WebSocket). <b>Test:</b> <code>I:test_3_emergency_commands_under_5s</code>. <b><code>command_status</code> — <code>GET /commands/{id}</code>:</b> JOIN <code>Device.parent_id</code> để chống IDOR; trả trạng thái pending/acked. <b>Test:</b> chưa có test riêng.</p>
+
+<h4>Nhóm 5 — Yêu cầu của trẻ (NT3)</h4>
+<p><b><code>list_requests</code> — <code>GET /requests</code>:</b> JOIN <code>Child</code>, lọc theo trạng thái/trẻ, phân trang (≤ 100/trang), kèm tên trẻ. <b><code>decide_request</code> — <code>POST /requests/{id}/decision</code>:</b></p>
+<ol>
+<li>Tìm yêu cầu bằng JOIN với <code>Child.parent_id == parent.id</code> (404 nếu không thuộc mình); đã trả lời → 409.</li>
+<li>Ghi trạng thái approved/rejected và <b>lời nhắn bắt buộc</b>.</li>
+<li>Đồng ý "xin thêm giờ" → lệnh <code>add_time</code> (số phút phụ huynh chọn, hoặc số trẻ xin, mặc định 15).</li>
+<li>Đồng ý "báo chặn nhầm" → thêm tên miền vào <code>web.allow</code>, bỏ khỏi <code>web.block</code>, phát hành chính sách mới.</li>
+<li><b>Luôn</b> gửi lệnh <code>request_update</code> để Tray hiện lời nhắn cho trẻ, kể cả khi từ chối.</li>
+<li>Kiểm toán <code>request.approved</code>/<code>request.rejected</code>.</li>
+</ol>
+<pre>    # Luôn gửi phản hồi về máy trẻ để Tray UI hiện lời nhắn (NT3)
+    for d in devices:
+        device_service.send_command(db, ctx.hub, d, "request_update", report_service.request_dict(req))  # ▸ trẻ luôn được trả lời</pre>
+<p><b>Test:</b> <code>I:test_parent_b_cannot_access_parent_a</code> (nhánh 404). Luồng đồng ý đầy đủ chạy thật trong <code>tools/e2e_demo_check.py</code>: <code>tests/results/e2e_demo.txt</code> ghi máy mở khóa sau 0,02 giây kể từ khi phụ huynh duyệt và trẻ thấy lời nhắn. Nhánh "chặn nhầm": chưa có test riêng.</p>
+
+<h4>Nhóm 6 — Báo cáo (F3.2, F3.6)</h4>
+<table>
+<tr><th>Endpoint</th><th>Hàm</th><th>Việc làm</th><th>Test</th></tr>
+<tr><td><code>GET /children/{id}/report?days=</code></td><td><code>get_report</code></td><td><code>build_report</code>, <code>days</code> 1–90</td><td><code>I:test_reports_shared_csv_pdf</code></td></tr>
+<tr><td><code>GET /children/{id}/report.csv</code></td><td><code>get_report_csv</code></td><td>Tệp đính kèm <code>ogk-bao-cao-tuan-&lt;id&gt;.csv</code></td><td><code>I:test_reports_shared_csv_pdf</code></td></tr>
+<tr><td><code>GET /children/{id}/report.pdf</code></td><td><code>get_report_pdf</code></td><td>Tệp đính kèm PDF</td><td><code>I:test_reports_shared_csv_pdf</code></td></tr>
+</table>
+
+<h4>Nhóm 7 — Nhiệm vụ thưởng giờ (F1.7)</h4>
+<p><code>list_tasks</code> (<code>GET /children/{id}/tasks</code>), <code>create_task</code> (<code>POST /children/{id}/tasks</code>, kiểm toán <code>task.created</code>), <code>decide_task</code> (<code>POST /tasks/{id}/decision</code>): chỉ duyệt được nhiệm vụ đã ở trạng thái <code>reported</code> (409 nếu không), đồng ý thì gửi <code>add_time</code> với <code>reward_minutes</code> tới mọi thiết bị, kiểm toán <code>task.approved</code>/<code>task.rejected</code>. <b>Vì sao bắt buộc trẻ "báo xong" trước?</b> Giữ đúng luồng giao → báo → duyệt, không cộng giờ nhầm. <b>Test:</b> <code>I:test_f17_task_reward_full_flow</code>.</p>
+
+<h4>Nhóm 8 — Nhật ký kiểm toán (F4.4)</h4>
+<p><b><code>list_audit</code> — <code>GET /audit</code>:</b> chỉ đọc; lọc <code>AuditLog.parent_id == parent.id</code>, tùy chọn theo trẻ và tiền tố hành động (<code>action=consent</code>, <code>incident</code>…), phân trang. Không có POST/PUT/DELETE nào cho nhật ký. <b>Test:</b> <code>U:test_audit_has_no_update_or_delete_api</code>, <code>U:test_policy_change_audited_with_old_new_and_friendly_text</code>.</p>
+
+<h4>Nhóm 9 — Tạm nghỉ của phụ huynh (F4.6)</h4>
+<p><b><code>set_pause</code> — <code>POST /settings/pause</code>.</b> (1) kiểm mật khẩu (403); (2) <code>pause_until = bây giờ + minutes</code> (0 = tắt); (3) kiểm toán ở mức phụ huynh <i>và</i> một dòng cho từng trẻ (để trẻ thấy trong nhật ký của mình — NT5); (4) <code>republish_all</code> vì <code>pause_until</code> nằm trong chính sách đã ký. <b>Test:</b> <code>I:test_parent_pause_reaches_agent</code>.</p>
+
+<h4>Nhóm 10 — Xóa dữ liệu và xóa hồ sơ (F3.4)</h4>
+<p><b><code>wipe</code> — <code>POST /children/{id}/wipe</code>:</b> <code>owned_child</code> → cụm xác nhận phải là "XOA DU LIEU" (400) → mật khẩu (403) → <code>wipe_child_data</code>. <b><code>wipe_status</code> — <code>GET /children/{id}/wipe-status</code>:</b> các thiết bị còn <code>pending_wipe</code>. <b>Test:</b> <code>I:test_6_wipe_server_and_agent</code>, <code>I:test_wipe_keeps_audit_and_clears_unsent_child_text</code>.</p>
+<p><b><code>delete_child</code> — <code>POST /children/{id}/delete</code>.</b> Xóa <b>hẳn</b> hồ sơ: (1) <code>owned_child</code>; (2) phải gõ đúng tên hồ sơ (400) và mật khẩu (403); (3) với mỗi thiết bị: gửi trực tiếp qua WebSocket một lệnh <code>wipe</code> có id <b>âm</b> theo thời gian (không lưu DB vì bảng lệnh sắp bị xóa dây chuyền; id âm để không trùng id lệnh thật mà agent đã xử lý), rồi thu hồi thiết bị; (4) <code>db.delete(child)</code> — sự kiện, chính sách, đồng ý, nhiệm vụ, yêu cầu bị xóa theo <code>ON DELETE CASCADE</code>; (5) chỉ giữ một dòng kiểm toán <code>child.deleted</code> với <code>child_id=None</code> (không có tên trẻ).</p>
+<pre>    for dev in device_service.child_devices(db, child.id):
+        ctx.hub.notify(dev.id, {"type": "command", "command": {"id": -int(time.time() * 1000), "type": "wipe",
+                                                               "payload": {}}})   # ▸ id âm, duy nhất
+        device_service.revoke_device(db, dev)                                    # ▸ token mất hiệu lực ngay
+    db.delete(child)                                                             # ▸ CASCADE xóa dữ liệu liên quan
+    audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=None,
+                 ip=client_ip(request), action="child.deleted", target=f"child:{child_id}", commit=False)</pre>
+<p><b>Hạn chế:</b> máy đang tắt sẽ không nhận lệnh xóa cache (ghi trong PRIVACY.md 8.2). <b>Test:</b> <code>I:test_delete_child_profile_requires_name_and_password</code>.</p>
+
+<h4>Nhóm 11 — Quản trị (F5.6)</h4>
+<p><b><code>admin_overview</code> — <code>GET /admin/overview</code></b> (chỉ vai trò admin): trả đúng ba số đếm <code>parents</code>, <code>children</code>, <code>devices_active</code> — <b>không</b> có dữ liệu cá nhân hay sự kiện sử dụng. <b>Vì sao?</b> Quản trị viên vận hành máy chủ không cần biết trẻ dùng gì (tối thiểu dữ liệu). <b>Test:</b> <code>I:test_admin_role_overview_without_personal_data</code> (phụ huynh thường → 403; admin nhận đúng 3 khóa).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/routers/device.py — API của OGK-Agent</h3>
+<p><b>Vai trò.</b> Ghép đôi, làm mới token, heartbeat, chính sách, sự kiện, lệnh, yêu cầu của trẻ, mã đăng nhập trang trẻ, gỡ cài đặt, WebSocket. Xác thực bằng <b>Bearer token</b> nên được miễn CSRF. Mã yêu cầu: <b>P1–P5, F4.5, F5.4, F5.9, NT3</b>.</p>
+<table>
+<tr><th>Hằng</th><th>Ý nghĩa</th></tr>
+<tr><td><code>WS_RECHECK_SECONDS = 30.0</code></td><td>Sau 30 giây không có tin từ agent trên WebSocket, server kiểm lại token/thiết bị; bị thu hồi hoặc token hết hạn → đóng với mã <b>4401</b>. Test thay bằng 1 giây qua <code>monkeypatch</code></td></tr>
+<tr><td><code>INCIDENT_TYPES</code></td><td>Sự cố được nhận: <code>clock_tamper, agent_self_stop, policy_rejected, policy_expired, tray_missing, admin_user_warning, uninstall</code> — ghi vào nhật ký kiểm toán, không vào <code>events</code></td></tr>
+</table>
+
+<h4><code>enroll</code> — <code>POST /enroll</code> (P1)</h4>
+<p>Rate limit riêng <code>"enroll:" + IP</code> → <code>device_service.enroll</code> → <code>issue_tokens</code> → lấy (hoặc tạo) chính sách mới nhất → trả <code>device_id</code>, <code>child_id</code>, access/refresh token, <code>expires_in</code>, <b>khóa công khai ký chính sách</b>, chính sách đã ký, <code>uninstall_verifier</code>, <code>server_time</code> (để agent hiệu chỉnh đồng hồ — F1.5), <code>heartbeat_seconds</code>. <b>Test:</b> <code>U:test_pairing_code_expiry_and_single_use</code>, <code>I:test_1_pair_policy_heartbeat</code>.</p>
+<h4><code>refresh_token</code> — <code>POST /device/token/refresh</code> (F5.4)</h4>
+<p>Gọi <code>device_service.refresh</code>; không cần access token (vì nó đã hết hạn). <b>Test:</b> <code>U:test_device_token_expiry_refresh_and_revocation</code>, <code>I:test_refresh_token_expires_after_90_days</code>.</p>
+
+<h4><code>heartbeat</code> — <code>POST /device/heartbeat</code> (P2)</h4>
+<p><b>Thuật toán:</b> (1) cập nhật <code>last_seen</code>, <code>state</code>, <code>used_today_sec</code>, <code>remaining_sec</code>, <code>policy_version_ack</code>, <code>agent_version</code>; (2) nếu <code>day</code> là ngày hợp lệ: thêm hoặc cập nhật <code>DailyUsage</code> với <code>max(cũ, mới)</code> (heartbeat đến lệch thứ tự không làm giảm số); (3) ack các lệnh agent báo đã làm; (4) ghi sự cố qua <code>_record_incident</code>; (5) trả <code>policy_version</code> mới nhất, <code>server_time</code>, lệnh còn chờ, <code>heartbeat_seconds</code>.</p>
+<pre>        row = db.scalar(select(DailyUsage).where(DailyUsage.device_id == dev.id, DailyUsage.day == body.day))
+        if row is None:
+            db.add(DailyUsage(child_id=dev.child_id, device_id=dev.id, day=body.day, used_sec=body.used_today_sec))
+        else:
+            row.used_sec = max(row.used_sec, body.used_today_sec)   # ▸ không bao giờ giảm
+    …
+    return {"policy_version": pol.version if pol else 0, "server_time": time.time(),   # ▸ agent thấy bản mới → tải về
+            "commands": device_service.pending_commands(db, dev),                      # ▸ đường dự phòng của lệnh khẩn</pre>
+<p><b>Test:</b> <code>I:test_1_pair_policy_heartbeat</code>, <code>I:test_3b_command_still_arrives_via_heartbeat_without_ws</code>, <code>I:test_reports_shared_csv_pdf</code>, <code>I:test_heartbeat_interval_follows_server</code>.</p>
+
+<h4><code>_record_incident(db, dev, inc, ip)</code> và <code>incidents</code> — <code>POST /device/incidents</code></h4>
+<p><code>_record_incident</code>: loại không thuộc <code>INCIDENT_TYPES</code> → bỏ qua; chỉ giữ các trường kiểu đơn giản (chuỗi/số/bool), cắt 500 ký tự; ghi kiểm toán <code>incident.&lt;loại&gt;</code> với <code>actor_type="device"</code>. Endpoint <code>incidents</code> cho agent báo <i>ngay</i> (ví dụ sắp tự dừng vì không hiện được biểu tượng khay — F5.9); danh sách &gt; 50 → 422. <b>Test:</b> <code>I:test_policy_with_tampered_signature_rejected</code> và <code>I:test_p5_fail_closed_limited_keeps_rules_but_opens_education</code> (sự cố gửi qua heartbeat thành <code>incident.policy_rejected</code>/<code>incident.policy_expired</code>); endpoint <code>/device/incidents</code>: chưa có test riêng.</p>
+
+<h4><code>get_policy</code>, <code>post_events</code>, <code>_parse_ids</code>, <code>ack</code></h4>
+<table>
+<tr><th>Endpoint</th><th>Hàm</th><th>Việc làm</th><th>Test</th></tr>
+<tr><td><code>GET /device/policy</code></td><td><code>get_policy</code></td><td><code>envelope</code> của chính sách mới nhất (404 nếu chưa có)</td><td><code>U:test_device_token_expiry_refresh_and_revocation</code></td></tr>
+<tr><td><code>POST /device/events</code></td><td><code>post_events</code></td><td><code>event_service.ingest_events</code> (P4)</td><td><code>U:test_event_ingest_idempotent_and_rejects_urls</code>, <code>I:test_4_offline_buffer_then_sync_without_duplicates</code></td></tr>
+<tr><td>—</td><td><code>_parse_ids(raw)</code></td><td>Phải là danh sách ≤ 100 số nguyên (loại <code>bool</code> vì trong Python <code>True</code> cũng là <code>int</code>); sai → 422 thay vì lỗi 500</td><td><code>I:test_refresh_token_expires_after_90_days</code> (<code>["x"]</code> → 422, <code>[1, 2]</code> → 200)</td></tr>
+<tr><td><code>POST /device/commands/ack</code></td><td><code>ack</code></td><td><code>_parse_ids</code> → <code>ack_commands</code></td><td>như trên</td></tr>
+</table>
+
+<h4><code>create_request</code>, <code>list_requests</code>, <code>child_login_code</code> (NT3, NT5)</h4>
+<p><b><code>POST /device/requests</code>:</b> "báo chặn nhầm" mà subject trông như URL → 422 "chỉ gửi tên miền hoặc tên ứng dụng"; <code>child_id</code> lấy từ thiết bị; số phút chỉ giữ cho <code>more_time</code>. <b><code>GET /device/requests</code>:</b> 20 yêu cầu gần nhất (Tray hiện trạng thái và lời nhắn). <b><code>POST /device/child-login-code</code>:</b> mã ngẫu nhiên 24 byte, lưu băm, hạn 2 phút, dùng một lần — Tray mở trang của trẻ không cần mật khẩu (mã đặt sau dấu <code>#</code> trong URL nên không vào log server — QĐ8). <b>Test:</b> <code>I:test_parent_b_cannot_access_parent_a</code>, <code>I:test_6_wipe_server_and_agent</code> (tạo yêu cầu), <code>I:test_child_view_reads_only_own_data</code> (mã đăng nhập); <code>GET /device/requests</code>: chưa có test riêng.</p>
+
+<h4><code>uninstall</code> — <code>POST /device/uninstall</code> và <code>ctxless_limiter_allow</code> (F4.5)</h4>
+<p><code>ctxless_limiter_allow(request, limit=5, window=300.0)</code>: tối đa 5 lần thử mật khẩu gỡ cài đặt / 5 phút / IP, lưu trong dict <code>_uninstall_attempts</code> (chống trẻ dò mật khẩu từ máy mình). <code>uninstall</code>: vượt giới hạn hoặc mật khẩu sai → kiểm toán <code>incident.uninstall_denied</code> + 403; đúng → kiểm toán <code>device.uninstalled</code> + <code>revoke_device</code>. Khi ngoại tuyến, agent tự kiểm bằng <code>uninstall_verifier</code>. <b>Test:</b> <code>I:test_uninstall_requires_parent_password_online</code>, <code>I:test_uninstall_offline_uses_local_argon2_verifier</code>; <code>ctxless_limiter_allow</code>: chưa có test riêng.</p>
+
+<h4><code>device_ws(websocket)</code> — <code>WS /device/ws</code> (P3)</h4>
+<p><b>Thuật toán:</b></p>
+<ol>
+<li><code>accept()</code>; chờ thông điệp đầu tối đa 10 giây. Hết giờ, không phải dict, hoặc <code>type != "auth"</code> → đóng 4401.</li>
+<li>Kiểm token bằng <code>device_from_token</code>; lấy lệnh còn chờ. Sai → đóng 4401.</li>
+<li><code>hub.register</code>; gửi <code>hello</code> kèm <code>server_time</code>; giao ngay các lệnh còn chờ.</li>
+<li>Vòng lặp: nhận tin với timeout <code>WS_RECHECK_SECONDS</code>. Hết giờ → kiểm lại token; không hợp lệ → đóng 4401. Tin <code>ack</code> → <code>_parse_ids</code> (sai thì bỏ qua, không rớt kết nối) → <code>ack_commands</code>. Tin <code>ping</code> → <code>pong</code>.</li>
+<li><code>finally</code>: <code>hub.unregister</code>.</li>
+</ol>
+<pre>    if not isinstance(first, dict) or first.get("type") != "auth":   # ▸ bắt buộc thông điệp đầu là auth
+        await websocket.close(code=4401)
+        return
+    …
+            try:
+                msg = await asyncio.wait_for(websocket.receive_json(), timeout=WS_RECHECK_SECONDS)
+            except asyncio.TimeoutError:
+                # Mỗi 30 giây không có tin: kiểm lại token/thiết bị — thiết bị bị gỡ hoặc token hết hạn thì đóng.
+                with new_session() as db:
+                    try:
+                        device_from_token(db, token)
+                    except HTTPException:
+                        await websocket.close(code=4401)               # ▸ thiết bị bị gỡ không giữ được kênh
+                        return
+                continue</pre>
+<p><b>Vì sao gửi token ở thông điệp đầu</b> mà không đặt trên URL hay header lúc bắt tay? Agent kiểm ghim chứng chỉ (pin) <i>trước</i>, rồi mới gửi token → không lộ token cho server giả; token trên URL còn dễ bị ghi vào log (QĐ8). <b>Test:</b> <code>I:test_ws_requires_auth_message_type</code>, <code>I:test_ws_closes_revoked_device_on_recheck</code>, <code>I:test_3_emergency_commands_under_5s</code>, <code>I:test_7_agent_rejects_mismatched_pin</code> (phía agent).</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/routers/child.py — trang web của trẻ (<code>/api/v1/child/…</code>)</h3>
+<p><b>Vai trò.</b> Vai trò <b>child-view</b>: trẻ đăng nhập bằng mã ngắn hạn do agent xin, <b>chỉ đọc</b> dữ liệu của chính mình; thao tác ghi duy nhất là báo xong nhiệm vụ. <code>child_id</code> luôn lấy từ phiên (<code>require_child_view</code>), không có trên URL → không thể IDOR. Mã yêu cầu: <b>NT5, F3.3, F1.7</b>.</p>
+<table>
+<tr><th>Endpoint</th><th>Hàm</th><th>Việc làm</th><th>Test</th></tr>
+<tr><td><code>POST /child/login</code></td><td><code>child_login</code></td><td>Rate limit <code>"child:" + IP</code>; tra mã theo băm; đã dùng/hết hạn → 401 với hướng dẫn thân thiện; đánh dấu đã dùng; tạo phiên child-view <b>2 giờ</b></td><td><code>I:test_child_view_reads_only_own_data</code> (mã dùng lần hai → 401)</td></tr>
+<tr><td>—</td><td><code>_rules_summary(settings, labels)</code></td><td>Tóm tắt luật cho trẻ: quota, lịch, nhóm web, ngân sách trò chơi, nghỉ mắt</td><td>gián tiếp qua <code>/child/me</code></td></tr>
+<tr><td><code>GET /child/me</code></td><td><code>me</code></td><td>Tên, ảnh, ai đặt luật (<code>rule_owner</code>), <code>today_report</code>, tóm tắt luật, tạm nghỉ</td><td><code>I:test_child_view_reads_only_own_data</code></td></tr>
+<tr><td><code>GET /child/report</code></td><td><code>report</code></td><td><code>build_report(db, child_id, 7)</code> — đúng hàm phụ huynh dùng</td><td><code>I:test_reports_shared_csv_pdf</code></td></tr>
+<tr><td><code>GET /child/audit</code></td><td><code>child_audit</code></td><td>50 dòng gần nhất gắn với trẻ, bỏ <code>login.*</code>, diễn đạt bằng <code>friendly_text</code></td><td>chưa có test riêng (<code>friendly_text</code> có test)</td></tr>
+<tr><td><code>GET /child/requests</code></td><td><code>child_requests</code></td><td>20 yêu cầu gần nhất kèm lời nhắn phụ huynh</td><td>chưa có test riêng</td></tr>
+<tr><td><code>GET /child/tasks</code></td><td><code>child_tasks</code></td><td>Nhiệm vụ của trẻ</td><td><code>I:test_f17_task_reward_full_flow</code></td></tr>
+<tr><td><code>POST /child/tasks/{id}/report</code></td><td><code>report_task</code></td><td>Lọc <code>Task.child_id == child_id</code> (404); không ở trạng thái assigned → 409; chuyển reported, kiểm toán <code>task.reported</code> (<code>actor_type="child"</code>)</td><td><code>I:test_f17_task_reward_full_flow</code></td></tr>
+</table>
+<p><b>Vì sao trẻ đăng nhập bằng mã mà không bằng mật khẩu?</b> Trẻ 6–11 tuổi không cần quản lý thêm mật khẩu; mã do agent đã xác thực xin, sống 2 phút, dùng một lần. Phiên chỉ 2 giờ vì máy có thể dùng chung. Thao tác ghi của trẻ (báo xong nhiệm vụ) vẫn phải qua CSRF như mọi phiên cookie.</p>
+
+<h3>Bảng tổng hợp endpoint</h3>
+<table>
+<tr><th>Nhóm</th><th>Xác thực</th><th>Endpoint</th></tr>
+<tr><td>Chung</td><td>không</td><td><code>GET /health</code>, <code>GET /meta</code></td></tr>
+<tr><td>auth</td><td>không / cookie</td><td><code>POST /auth/register</code>, <code>/auth/login</code>, <code>/auth/logout</code>, <code>GET /auth/me</code>, <code>POST /auth/change-password</code>, <code>/auth/totp/setup|enable|disable</code></td></tr>
+<tr><td>Phụ huynh</td><td>cookie + CSRF, vai trò parent</td><td><code>/children</code> (GET, POST), <code>/children/{id}</code> (GET, PATCH), <code>/children/{id}/pairing</code>, <code>DELETE /devices/{id}</code>, <code>/children/{id}/policy</code> (GET, PUT), <code>/children/{id}/commands</code>, <code>GET /commands/{id}</code>, <code>GET /requests</code>, <code>/requests/{id}/decision</code>, <code>/children/{id}/report</code>, <code>report.csv</code>, <code>report.pdf</code>, <code>/children/{id}/tasks</code> (GET, POST), <code>/tasks/{id}/decision</code>, <code>GET /audit</code>, <code>/settings/pause</code>, <code>/children/{id}/wipe</code>, <code>/children/{id}/delete</code>, <code>GET /children/{id}/wipe-status</code></td></tr>
+<tr><td>Quản trị</td><td>cookie, vai trò admin</td><td><code>GET /admin/overview</code></td></tr>
+<tr><td>Thiết bị</td><td>mã ghép đôi / Bearer token</td><td><code>POST /enroll</code>, <code>/device/token/refresh</code>, <code>/device/heartbeat</code>, <code>/device/incidents</code>, <code>GET /device/policy</code>, <code>POST /device/events</code>, <code>/device/commands/ack</code>, <code>/device/requests</code> (GET, POST), <code>/device/child-login-code</code>, <code>/device/uninstall</code>, <code>WS /device/ws</code></td></tr>
+<tr><td>Trẻ</td><td>mã đăng nhập → cookie child-view</td><td><code>POST /child/login</code>, <code>GET /child/me</code>, <code>/child/report</code>, <code>/child/audit</code>, <code>/child/requests</code>, <code>/child/tasks</code>, <code>POST /child/tasks/{id}/report</code></td></tr>
+</table>
+<p>Mọi đường dẫn trên có tiền tố <code>/api/v1</code>. Tài liệu OpenAPI tự sinh ở <code>/api/v1/docs</code>.</p>
+
+<!-- ===================================================================== -->
+<h3>server/app/jobs/retention.py — tự xóa dữ liệu quá hạn</h3>
+<p><b>Vai trò.</b> <b>F3.4</b>: dữ liệu chỉ giữ 90 ngày; dọn luôn phiên/token/mã hết hạn (giảm dữ liệu thừa — F3.5).</p>
+<h4><code>purge_expired(db, retention_days=90) → dict</code></h4>
+<p><b>Thuật toán:</b> (1) <code>cutoff = bây giờ − 90 ngày</code>; với bảng <code>daily_usage</code> (cột ngày dạng chuỗi giờ VN) tính <code>cutoff_day</code> = ngày giờ VN của mốc đó; (2) xóa: <code>events</code>, <code>daily_usage</code>, <code>child_requests</code>, <code>tasks</code>, <code>commands</code>, <code>audit_log</code> cũ hơn mốc; <code>sessions</code>, <code>access_tokens</code>, <code>child_login_codes</code> đã hết hạn; <code>pairing_codes</code> hết hạn quá 1 ngày; (3) commit; trả số dòng đã xóa theo bảng (ghi log).</p>
+<pre>    cutoff = utcnow() - dt.timedelta(days=retention_days)
+    cutoff_day = (cutoff + dt.timedelta(hours=7)).date().isoformat()   # ▸ daily_usage lưu ngày theo giờ VN
+    now = utcnow()
+    counts = {
+        "events": db.execute(delete(Event).where(Event.ts &lt; cutoff)).rowcount,
+        …
+        "audit_log": db.execute(delete(AuditLog).where(AuditLog.ts &lt; cutoff)).rowcount,  # ▸ nhật ký cũng 90 ngày (QĐ9)
+        "sessions": db.execute(delete(WebSession).where(WebSession.expires_at &lt; now)).rowcount,</pre>
+<h4><code>retention_loop(retention_days, interval_sec=6*3600)</code> (async)</h4>
+<p>Vòng lặp nền: mở phiên DB mới, gọi <code>purge_expired</code>, ghi log, ngủ 6 giờ; mọi lỗi được bắt và ghi log (<code>log.exception</code>) để job nền không làm sập server. Ngoài ra <code>create_app</code> chạy <code>purge_expired</code> một lần lúc khởi động (máy tắt nhiều ngày vẫn dọn ngay khi bật). <b>Vì sao xóa thật mà không "đánh dấu xóa"?</b> Đề yêu cầu tự xóa; đánh dấu thì dữ liệu vẫn còn trên đĩa. <b>Test:</b> <code>U:test_retention_purges_older_than_90_days</code> (sự kiện 1, 89 ngày còn; 91, 200 ngày bị xóa; nhật ký 120 ngày bị xóa).</p>
+
+<!-- ===================================================================== -->
+<h3>server/migrate.py, server/alembic/ — quản lý lược đồ</h3>
+<p><b>Vai trò.</b> Tạo và nâng cấp lược đồ CSDL bằng <b>Alembic</b> thay vì <code>create_all</code>, để DB cũ của người dùng được nâng cấp an toàn khi mã thay đổi (thêm/bớt cột).</p>
+<h4><code>upgrade(db_path=None) → None</code> (migrate.py)</h4>
+<p>Đọc <code>server/alembic.ini</code>, đặt <code>script_location</code> tuyệt đối (chạy được từ thư mục nào cũng đúng), truyền <code>db_path</code> qua <code>cfg.attributes</code>, gọi <code>command.upgrade(cfg, "head")</code>. Chạy bởi <code>setup.bat</code> (<code>python -m server.migrate</code>) và mỗi lần <code>create_app</code>. <b>Test:</b> mọi test tạo app đều chạy migration lên <code>head</code> trên DB tạm; <code>U:test_entry_points_and_tools_compile</code>.</p>
+<h4><code>alembic/env.py</code></h4>
+<p>Lấy đường dẫn DB theo thứ tự: <code>config.attributes["db_path"]</code> → biến <code>OGK_DB_PATH</code> → <code>server/instance/ogk.db</code>; <code>target_metadata = Base.metadata</code> (import <code>server.app.models</code> để đăng ký bảng). Hai hàm <code>run_migrations_offline()</code> (sinh SQL không cần kết nối) và <code>run_migrations_online()</code> (chạy trên engine thật), đều với <code>render_as_batch=True</code>. <b>Vì sao batch?</b> SQLite không hỗ trợ đầy đủ <code>ALTER TABLE</code> (ví dụ bỏ cột); chế độ batch tạo bảng mới, chép dữ liệu, đổi tên.</p>
+<table>
+<tr><th>Migration</th><th>Nội dung</th><th>Lý do / mã YC</th></tr>
+<tr><td><code>0001_khoi_tao_luoc_do.py</code></td><td>Tạo 15 bảng và chỉ mục (cột <code>EncryptedText</code> lưu dạng <code>TEXT</code>)</td><td>Lược đồ ban đầu (F4.1, F3.1…)</td></tr>
+<tr><td><code>0002_han_refresh_token.py</code></td><td>Thêm <code>devices.refresh_expires_at</code></td><td>Refresh token 90 ngày phải có hạn thật (F5.4, phát hiện khi rà giao thức — QĐ16)</td></tr>
+<tr><td><code>0003_bo_cot_reauth_at.py</code></td><td>Bỏ <code>sessions.reauth_at</code></td><td>Cột không dùng → loại khỏi lược đồ (F3.5)</td></tr>
+</table>
+<p>Mỗi migration có cả <code>upgrade()</code> và <code>downgrade()</code> để quay lui được.</p>
+
+<!-- ===================================================================== -->
+<h3>server/seed.py — dữ liệu mẫu cho demo</h3>
+<p><b>Vai trò.</b> Nạp dữ liệu <b>giả lập</b> (mục 9 của đề): 1 phụ huynh (<code>DEMO_EMAIL</code> = <code>demo@ogk.lab</code>), 2 trẻ, 2 thiết bị, 14 ngày sự kiện. Mọi tên trẻ/thiết bị gắn nhãn <code>SAMPLE_TAG</code> = "(dữ liệu mẫu)" (<b>C4</b>: không có dữ liệu trẻ em thật). Tên miền bị chặn mẫu gồm cả <code>blocked-sample-01.example</code> — không có tên miền người lớn.</p>
+<h4><code>seed(db, signer) → bool</code></h4>
+<p><b>Thuật toán:</b> (1) đã có tài khoản demo → trả False (chạy lại không nhân đôi); (2) <code>random.Random(2026)</code> — hạt cố định nên lần nào cũng ra cùng dữ liệu (ảnh chụp giao diện ổn định); (3) tạo phụ huynh "Mẹ"; với mỗi trẻ: phát hành chính sách qua <code>publish_policy</code> (có chữ ký thật; trẻ thứ hai quota 120/180), tạo thiết bị, rồi 14 ngày: <code>DailyUsage</code> (cuối tuần nhiều hơn), sự kiện <code>app_stop</code> theo tỉ lệ trong <code>APPS</code>, <code>domain_query</code> (<code>duration_sec=300</code>) từ <code>DOMAINS</code>, đôi khi <code>blocked_domain</code>/<code>blocked_app</code>; thêm 2 yêu cầu, 2 nhiệm vụ, 1 dòng nhật ký đổi quota; (4) dòng kiểm toán <code>seed.sample_data</code> ghi rõ "không phải dữ liệu thật".</p>
+<h4><code>main()</code></h4>
+<p><code>get_settings</code> → <code>set_data_key</code> → <code>upgrade</code> → <code>init_engine</code> → <code>seed(...)</code>; in tài khoản demo (thông báo ASCII để chạy được trong cửa sổ <code>cmd</code> bất kể bảng mã). <b>Test:</b> <code>U:test_entry_points_and_tools_compile</code> (biên dịch); chạy thật trong <code>tools/screenshot_ui.py</code> (DB tạm).</p>
+
+<p><b><code>server/requirements.txt</code></b> ghim chính xác phiên bản: FastAPI, Uvicorn, websockets, SQLAlchemy, Alembic, passlib[argon2] + argon2-cffi, cryptography, pyotp, pydantic, reportlab, python-docx, tldextract, httpx. Ghim phiên bản để máy chấm cài ra đúng môi trường đã kiểm thử.</p>
+
+<!-- ===================================================================== -->
+<h2 class="pb">3D. Công cụ trong <code>tools/</code> và các tệp .bat</h2>
+<p>Các công cụ <b>không</b> nằm trong sản phẩm chạy trên máy trẻ (trừ <code>install_service.py</code> và <code>dns_config.ps1</code> do script cài đặt gọi). Chúng phục vụ cài đặt, demo, kiểm thử đầu-cuối, đo đạc M4 và dựng tài liệu. <code>U:test_entry_points_and_tools_compile</code> biên dịch mọi tệp <code>tools/*.py</code> để bắt lỗi cú pháp sớm.</p>
+
+<h3>tools/gen_certs.py — chứng chỉ TLS phòng lab (F5.3)</h3>
+<table>
+<tr><th>Hàm</th><th>Việc làm</th></tr>
+<tr><td><code>spki_sha256(cert) → str</code></td><td>SHA-256 (hex) của khóa công khai dạng SubjectPublicKeyInfo DER — giá trị agent <b>ghim</b></td></tr>
+<tr><td><code>lan_ips() → list[str]</code></td><td>Hỏi hệ điều hành các IPv4 của máy (không gửi gì ra mạng), bỏ 127.x</td></tr>
+<tr><td><code>_write_key(path, key)</code>, <code>_key_usage(ca)</code></td><td>Ghi khóa PEM PKCS8; tạo phần mở rộng KeyUsage cho CA (ký chứng chỉ) hoặc máy chủ</td></tr>
+<tr><td><code>generate(out, force=False, extra_hosts=None, common_name="OGK Server") → str</code></td><td>Xem dưới</td></tr>
+</table>
+<p><b><code>generate</code> — thuật toán:</b> (1) đã có <code>server.crt</code> và không <code>--force</code> → chỉ ghi lại <code>server_pin.txt</code> (chạy lại <code>setup.bat</code> không làm hỏng pin agent đã ghim); (2) sinh CA ECDSA P-256 "OGK Lab CA", hạn 825 ngày, <code>BasicConstraints(ca=True, path_length=0)</code>; (3) sinh khóa máy chủ P-256, chứng chỉ do CA ký, hạn 397 ngày, SAN gồm <code>localhost</code>, <code>127.0.0.1</code>, mọi IP LAN và host thêm, EKU <code>SERVER_AUTH</code>; (4) ghi <code>ca.key</code>, <code>ca.crt</code>, <code>server.key</code>, <code>server.crt</code>, <code>server_pin.txt</code>; trả pin.</p>
+<pre>def spki_sha256(cert: x509.Certificate) -> str:
+    der = cert.public_key().public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )                                         # ▸ chỉ phần KHÓA CÔNG KHAI, không phải cả chứng chỉ
+    return hashlib.sha256(der).hexdigest()    # ▸ agent so giá trị này trước khi gửi token</pre>
+<p><b>Vì sao ghim SPKI mà không ghim cả chứng chỉ?</b> Gia hạn chứng chỉ với cùng khóa thì pin không đổi. <b>Vì sao có SAN là IP LAN?</b> Điện thoại phụ huynh trong cùng mạng mở dashboard bằng IP. <b>Vì sao hạn 397 ngày?</b> Trình duyệt hiện đại từ chối chứng chỉ máy chủ dài hơn khoảng 398 ngày. <b>Test:</b> fixture <code>certs_dir</code>/<code>other_certs_dir</code> trong <code>tests/conftest.py</code> gọi <code>generate(d, force=True)</code>; <code>I:test_7_agent_rejects_mismatched_pin</code> dùng hai bộ chứng chỉ khác khóa.</p>
+
+<h3>tools/gen_env.py — sinh khóa dữ liệu (F5.5)</h3>
+<p><b><code>ensure_env(path=ROOT/".env")</code>:</b> đọc <code>.env</code> nếu có; mặc định <code>OGK_DATA_KEY</code> = base64 của 32 byte <code>secrets.token_bytes</code>, <code>OGK_HOST</code>, <code>OGK_PORT</code>, <code>OGK_RETENTION_DAYS</code>; chỉ <b>bổ sung biến còn thiếu</b>, không bao giờ thay khóa cũ (thay khóa → dữ liệu đã mã hóa không đọc được nữa). <code>.env</code> nằm trong <code>.gitignore</code>; <code>U:test_no_secrets_committed</code> kiểm không có <code>.env</code>, <code>*.key</code>, <code>*.pem</code>, <code>*.db</code>, <code>server_pin.txt</code> trong git. <b>Test riêng:</b> chưa có.</p>
+
+<h3>tools/check_bat.py — kiểm tệp .bat</h3>
+<p><code>bat_files()</code> liệt kê mọi <code>*.bat</code> (bỏ <code>.venv</code>, <code>node_modules</code>, <code>.tools</code>); <code>check(path, fix=False)</code> báo ký tự không phải ASCII (kèm vị trí byte) và xuống dòng không phải CRLF; <code>--fix</code> tự đổi LF → CRLF. <b>Vì sao?</b> <code>cmd.exe</code> đọc tệp theo bảng mã OEM và có thể nhảy nhãn sai với tệp LF; chữ có dấu trong .bat hiển thị vỡ (quy ước trong <code>CLAUDE.md</code>). Thoát mã 1 nếu có lỗi. <b>Test:</b> chưa có test riêng.</p>
+
+<h3>tools/wait_server.py, tools/stop_demo.py, tools/count_tests.py</h3>
+<table>
+<tr><th>Tệp · hàm</th><th>Việc làm</th><th>Vì sao</th></tr>
+<tr><td><code>wait_server.py · main(url, timeout=60) → int</code></td><td>Mỗi giây gọi <code>/api/v1/health</code> qua HTTPS, tin cậy <code>certs/ca.crt</code>; 200 → thoát 0; quá 60 giây → thoát 1 kèm hướng dẫn</td><td><code>run_demo.bat</code> chỉ mở dashboard và agent khi server đã sẵn sàng; dùng thư viện chuẩn, kiểm chứng chỉ thật (không tắt kiểm TLS)</td></tr>
+<tr><td><code>stop_demo.py · main()</code></td><td>Đọc PID từ <code>.devdata/tray.pid</code>, <code>.devdata/agent.pid</code>, <code>server/instance/server.pid</code>; dừng tiến trình và tiến trình con bằng psutil (quá 5 giây thì kill); xóa tệp PID</td><td>Chỉ dừng đúng tiến trình OGK của demo, không đụng tiến trình khác</td></tr>
+<tr><td><code>count_tests.py · main()</code></td><td>Đọc <code>tests/results/junit.xml</code>, đếm testcase theo lớp (<code>tests.integration</code> → tích hợp), đếm thất bại/lỗi, ghi <code>tests/results/summary.txt</code></td><td>Nghiệm thu Cổng A (≥ 15 unit, ≥ 5 tích hợp). Kết quả hiện có: 61 unit, 29 tích hợp, 0 thất bại</td></tr>
+</table>
+<p><b>Test:</b> chưa có test riêng cho ba công cụ này (được <code>run_demo.bat</code>, <code>stop_demo.bat</code>, <code>run_tests.bat</code> gọi).</p>
+
+<h3>tools/demo_stack.py — dựng hệ thống thật trong thư mục tạm</h3>
+<p><b>Vai trò.</b> Dùng chung cho công cụ đo M4: chạy server và agent bằng <b>tiến trình thật</b> mà không đụng dữ liệu thật.</p>
+<p><b><code>start_stack(log=print) → Stack</code>:</b> (1) tạo thư mục tạm; chạy <code>python -m server.app.main</code> với <code>OGK_DB_PATH</code>, <code>OGK_INSTANCE_DIR</code> trỏ vào đó; (2) <code>wait_server.py</code>; (3) qua HTTPS: đăng ký phụ huynh (email <code>…@example.com</code>), gắn CSRF, tạo trẻ, lấy <code>consent_version</code>, tạo mã ghép đôi; (4) chạy <code>python -m ogk_agent run --console … --no-tray-launch &lt;mã&gt;</code> với ghim chứng chỉ; (5) chờ API cục bộ báo <code>paired</code> (≤ 40 giây); (6) bật luồng giả lập Tray. <b>Lớp <code>Stack</code>:</b> <code>local(method, path, body)</code> gọi API cục bộ của agent với token đọc từ <code>devdata/ipc/tray_token</code>; <code>beat()</code> gửi nhịp tim Tray (biểu tượng hiện, đang thao tác); <code>start_beating()</code> gửi mỗi 2 giây ở luồng nền; <code>stop()</code> dừng agent và server. <b>Vì sao giả lập Tray?</b> Không mở lớp phủ khóa toàn màn hình trên máy đang đo; agent vẫn cần thấy Tray sống để đếm giờ (F5.9). <b>Test:</b> chưa có test riêng (là hạ tầng của các công cụ đo).</p>
+
+<h3>tools/e2e_demo_check.py — kiểm tra đầu-cuối bằng tiến trình thật</h3>
+<p><b>Vai trò.</b> Chạy trọn luồng demo (mục 14 bước 1) không cần Admin, không cần bấm chuột. <code>log(msg)</code> in và lưu dòng có giờ; <code>local_api(data_dir)</code> trả hàm gọi API cục bộ của agent.</p>
+<p><b><code>main() → int</code> — thuật toán:</b> (1) dựng server + agent như trên; (2) đặt quota 3 phút qua <code>PUT /children/{id}/policy</code>, đo đến khi agent áp phiên bản mới; (3) mỗi giây gửi nhịp tim Tray, đọc trạng thái và thông báo cho trẻ, ghi lại cảnh báo/ân hạn/khóa (tối đa 330 giây); (4) trẻ "Xin thêm giờ" qua API cục bộ (đúng như nút trên Tray); (5) phụ huynh duyệt kèm lời nhắn; đo thời gian đến khi agent về <code>active</code>; (6) chấm 5 tiêu chí: có cảnh báo, ân hạn ≥ 55 giây, khóa đúng lý do, mở khóa &lt; 5 giây, trẻ nhận được lời nhắn; (7) luôn dừng tiến trình và ghi <code>tests/results/e2e_demo.txt</code>.</p>
+<p><b>Kết quả đã đo</b> (<code>tests/results/e2e_demo.txt</code>): agent áp quota 3 phút sau 0,25 giây; máy khóa lý do quota sau 240 giây, ân hạn kéo dài 61 giây; mở khóa 0,02 giây sau khi phụ huynh duyệt; cả 5 tiêu chí ĐẠT. Lần chạy đầu khi phiên Windows đang khóa ghi riêng ở <code>tests/results/e2e_demo_lan1_phien_khoa.txt</code> (agent không đếm giờ — đúng F1.3). <b>Mã YC:</b> F1.1, F1.4, NT3, P3, F4.2.</p>
+
+<h3>Công cụ đo M4: measure_common.py, measure_dns.py, measure_policy_latency.py, measure_resources.py</h3>
+<table>
+<tr><th>Tệp · hàm</th><th>Việc làm</th></tr>
+<tr><td><code>measure_common.percentile(values, p)</code></td><td>Phân vị bằng nội suy tuyến tính (cùng cách mặc định của numpy) — không cần cài numpy</td></tr>
+<tr><td><code>measure_common.summarize(values)</code></td><td><code>n</code>, trung bình, p50, p95, min, max</td></tr>
+<tr><td><code>measure_common.write_csv(name, rows)</code></td><td>Ghi mẫu thô vào <code>tests/results/m4/</code> (UTF-8 có BOM)</td></tr>
+<tr><td><code>measure_common.environment()</code></td><td>Mô tả điều kiện đo: thời điểm, hệ điều hành, CPU, RAM, Python, "chế độ dev"</td></tr>
+<tr><td><code>measure_common.write_summary(name, title, table, notes)</code></td><td>Bảng Markdown <code>*_summary.md</code> kèm điều kiện đo (được <code>build_docs.py</code> chèn vào báo cáo)</td></tr>
+<tr><td><code>measure_dns.query(server, name, timeout=3.0)</code></td><td>Gửi một truy vấn A bằng UDP (dnslib), đo bằng <code>time.perf_counter()</code>, trả mili-giây hoặc <code>None</code> nếu mất gói</td></tr>
+<tr><td><code>measure_dns.main()</code></td><td>Chạy <code>DnsProxy</code> của agent với chính sách mặc định; đo ≥ 30 mẫu mỗi trường hợp: không agent (trực tiếp 1.1.1.1), có agent cache trống, có agent đã cache, tên miền bị chặn</td></tr>
+<tr><td><code>measure_policy_latency.wait_for(pred, timeout, step=0.02)</code></td><td>Hỏi điều kiện mỗi 20 ms, trả số giây chờ</td></tr>
+<tr><td><code>measure_policy_latency.main()</code></td><td>Dùng <code>start_stack</code>; 30 lần đổi quota (đo đến khi agent báo phiên bản mới), 30 cặp lệnh khóa/mở khóa</td></tr>
+<tr><td><code>measure_resources.dns_load(port, stop, counter)</code></td><td>Luồng gửi liên tục truy vấn DNS tên ngẫu nhiên (có chặn và cho phép) — mô phỏng trình duyệt mở nhiều trang</td></tr>
+<tr><td><code>measure_resources.real_process(proc)</code></td><td>Trên Windows, <code>python.exe</code> của venv chỉ là trình khởi chạy → chọn tiến trình con có RAM lớn nhất (đo nhầm sẽ ra ~4 MiB)</td></tr>
+<tr><td><code>measure_resources.sample(proc, n, phase)</code></td><td>Mỗi giây lấy CPU (quy về % toàn máy = % một lõi / số luồng logic) và RSS (MiB)</td></tr>
+<tr><td><code>measure_resources.main()</code></td><td>Pha rảnh rồi pha cao điểm (4 luồng <code>dns_load</code>), ≥ 30 mẫu mỗi pha</td></tr>
+</table>
+<p><b>Số đo thật hiện có</b> (chế độ dev, cùng một máy Windows 11, 16 luồng CPU, 15,3 GiB RAM, Python 3.14.8; nguồn <code>tests/results/m4/*_summary.md</code>):</p>
+<table>
+<tr><th>Phép đo</th><th>Số mẫu</th><th>p50</th><th>p95</th><th>Ghi chú</th></tr>
+<tr><td>DNS không agent (1.1.1.1)</td><td>40</td><td>33,24 ms</td><td>37,50 ms</td><td>max 462,53 ms</td></tr>
+<tr><td>DNS có agent, cache trống</td><td>40</td><td>34,14 ms</td><td>58,02 ms</td><td>max 218,28 ms</td></tr>
+<tr><td>DNS có agent, đã cache</td><td>40</td><td>0,38 ms</td><td>0,71 ms</td><td>—</td></tr>
+<tr><td>DNS có agent, tên miền bị chặn</td><td>40</td><td>0,36 ms</td><td>0,59 ms</td><td>trả ngay, không hỏi thượng nguồn</td></tr>
+<tr><td>Áp chính sách mới (yêu cầu ≤ 60 s)</td><td>30</td><td>71,15 ms</td><td>81,02 ms</td><td>0 quá hạn; localhost</td></tr>
+<tr><td>Lệnh Khóa ngay (yêu cầu &lt; 5 s)</td><td>30</td><td>30,13 ms</td><td>32,45 ms</td><td>0 quá hạn</td></tr>
+<tr><td>Lệnh Mở khóa (yêu cầu &lt; 5 s)</td><td>30</td><td>30,24 ms</td><td>31,49 ms</td><td>0 quá hạn</td></tr>
+</table>
+<table>
+<tr><th>Tài nguyên agent</th><th>Số mẫu</th><th>CPU TB / p95 (% máy)</th><th>RAM TB / max (MiB)</th></tr>
+<tr><td>Rảnh</td><td>40</td><td>0,04 / 0,19</td><td>54,98 / 55,16</td></tr>
+<tr><td>Cao điểm (~36 truy vấn DNS/giây)</td><td>40</td><td>0,33 / 0,78</td><td>66,31 / 66,97</td></tr>
+</table>
+<p><b>Giới hạn của số đo:</b> server và agent cùng một máy (chưa gồm độ trễ LAN/Internet); chế độ service chưa đo → <span class="todo" style="display:inline;padding:1pt 3pt">[SINH VIÊN ĐO VÀ ĐIỀN]</span>. <b>Test:</b> chưa có test riêng (công cụ đo, không phải mã sản phẩm).</p>
+
+<h3>tools/dns_dev_check.py — kiểm DNS proxy với thượng nguồn thật</h3>
+<p><b><code>main(port=15353)</code>:</b> dựng chính sách mặc định (<code>DEFAULT_SETTINGS</code> + <code>SAFE_DOMAINS</code> + <code>load_categories()</code>), chạy <code>DnsProxy</code> của agent ở <code>127.0.0.1:15353</code> với thượng nguồn 1.1.1.1/8.8.8.8, truy vấn 8 tên bằng <code>python -m dnslib.client</code>. <b>Vì sao không dùng <code>nslookup -port=…</code>?</b> Trên máy phát triển, <code>nslookup</code> của Windows không gửi gói tới cổng khác 53 (QĐ14). <b>Kết quả</b> (<code>tests/results/dns_dev_check.txt</code>): <code>www.facebook.com</code> → 127.0.0.1 (chặn mạng xã hội); <code>olm.vn</code> → IP thật; <code>www.google.com</code> và <code>www.youtube.com</code> → 216.239.38.120 (SafeSearch/Restricted Mode); <code>use-application-dns.net</code> và <code>dns.google</code> → NXDOMAIN (chống DoH). Mã YC: F2.3, F2.5, F2.6.</p>
+
+<h3>tools/screenshot_ui.py — tự kiểm giao diện bằng ảnh chụp (mục 8.4, C3)</h3>
+<table>
+<tr><th>Hàm</th><th>Việc làm</th></tr>
+<tr><td><code>start_server(tmp)</code></td><td>Chạy server <i>trong tiến trình</i> ở cổng 18443 với DB tạm, rate limit nới rộng, nạp <code>seed()</code></td></tr>
+<tr><td><code>child_code()</code></td><td>Tạo trực tiếp một <code>ChildLoginCode</code> trong DB tạm (thay cho Tray) để mở trang của trẻ</td></tr>
+<tr><td><code>main()</code> (cùng các hàm lồng <code>attach</code>, <code>shot</code>)</td><td>Playwright điều khiển Edge có sẵn; đi qua 10 trang phụ huynh (<code>PARENT_PAGES</code>) và 4 trang trẻ (<code>CHILD_PAGES</code>) ở các bề rộng 360/768/1280, sáng và tối; chụp hộp thoại (đồng ý ghép đôi, mã ghép đôi, xóa hồ sơ, xóa dữ liệu, trả lời yêu cầu), trạng thái đang tải/lỗi/rỗng</td></tr>
+</table>
+<p><code>attach</code> ghi lỗi console và <b>mọi yêu cầu mạng có host khác máy chủ OGK</b> (kiểm chứng C3: không CDN, không phông mạng, không analytics); <code>shot</code> chụp toàn trang và đo cuộn ngang. Kết quả ghi <code>docs/screenshots/_report.json</code>; công cụ thoát mã 1 nếu có yêu cầu ra ngoài hoặc lỗi console. <b>Vì sao Playwright chỉ ở công cụ này?</b> Đây là công cụ phát triển chụp chính dashboard của OGK, không chạy trên máy trẻ (danh mục cấm cấm chụp màn hình máy trẻ). <b>Test:</b> chưa có test riêng; <code>U:test_dashboard_has_no_external_resources</code> kiểm tĩnh mã nguồn dashboard không tham chiếu tài nguyên ngoài.</p>
+
+<h3>tools/install_service.py — đăng ký Windows Service (cần Admin)</h3>
+<p><code>install(dest)</code>: gỡ bản cũ nếu có (cài lại nhiều lần không hỏng), đăng ký dịch vụ <code>SERVICE</code> = "OGKAgent" chạy <code>python.exe -m ogk_agent.service</code> của venv trong <code>%ProgramFiles%\OGK</code>, khởi động tự động, với <code>DISPLAY</code> và <code>DESCRIPTION</code> nói rõ đây là OGK và cách gỡ. <code>remove()</code>: dừng rồi gỡ dịch vụ. <b>Vì sao không dùng <code>pythonservice.exe</code>?</b> Hay lỗi tìm DLL/sys.path dưới LocalSystem (QĐ13). <b>Vì sao tên và mô tả rõ ràng?</b> <b>C2</b>: dịch vụ hiện bình thường trong <code>services.msc</code>, không ẩn. <b>Test:</b> chưa có test riêng (cần Admin — <code>docs/CHUA_KIEM_CHUNG.md</code> mục 1).</p>
+
+<h3>tools/build_docs.py — dựng tài liệu PDF</h3>
+<table>
+<tr><th>Hàm</th><th>Việc làm</th></tr>
+<tr><td><code>find_edge()</code></td><td>Tìm <code>msedge.exe</code> ở hai vị trí cài chuẩn hoặc trong PATH</td></tr>
+<tr><td><code>edge_pdf(edge, src, dest) → bool</code></td><td>In HTML → PDF bằng Edge không giao diện (<code>--headless=new --print-to-pdf</code>) ra <b>thư mục tạm có đường dẫn ASCII</b>, rồi chuyển về <code>docs/</code>; đợi tệp &gt; 1000 byte</td></tr>
+<tr><td><code>reportlab_pdf(src, dest)</code></td><td>Dự phòng khi không có Edge: bóc văn bản khỏi HTML, dàn trang đơn giản bằng phông Be Vietnam Pro</td></tr>
+<tr><td><code>md_table_to_html(md)</code></td><td>Đổi bảng Markdown trong <code>*_summary.md</code> thành bảng HTML; chưa có tệp → ô <code>[SINH VIÊN ĐO VÀ ĐIỀN]</code></td></tr>
+<tr><td><code>render_m4(src) → Path</code></td><td>Ghép các phần <code>&lt;!--INCLUDE:tên_tệp.html--&gt;</code> (chỉ lấy nội dung trong <code>&lt;body&gt;</code> — đó là cách tệp này được ghép vào tài liệu chính) và chèn bảng đo M4 thật vào các chỗ đánh dấu <code>M4_RESOURCES</code>, <code>M4_DNS</code>, <code>M4_POLICY</code>, <code>M4_ENV</code>; ghi <code>_render_&lt;tên&gt;.html</code></td></tr>
+<tr><td><code>main(names)</code></td><td>Dựng mọi <code>docs/src/*.html</code> không bắt đầu bằng <code>_</code>; có <code>tools/build_baocao.py</code> thì dựng thêm <code>BaoCao.docx</code></td></tr>
+</table>
+<p><b>Vì sao in ra thư mục tạm?</b> Edge không ghi được PDF vào đường dẫn có ký tự tiếng Việt (ví dụ "HỌC TẬP"): lệnh trả mã 0 nhưng không tạo tệp. <b>Vì sao số đo chèn tự động?</b> Không gõ tay số liệu vào báo cáo → không thể "bịa số" (danh mục cấm). <b>Test:</b> chưa có test riêng.</p>
+
+<h3>tools/dns_config.ps1, tools/browser_policy*.bat và các tệp .bat ở thư mục gốc</h3>
+<p><b><code>tools/dns_config.ps1</code></b> (PowerShell, chỉ ASCII, <b>cần Admin</b>, gọi từ script cài/gỡ): <code>-Backup</code> lưu DNS hiện tại của các card mạng đang hoạt động vào <code>%ProgramData%\OGK\dns_backup.json</code> (đã có thì giữ nguyên); <code>-Set</code> đặt DNS về 127.0.0.1 (DNS proxy của OGK) và thêm quy tắc tường lửa tiền tố "OGK - " chặn cổng 53/853 đi tới các DNS công cộng phổ biến (8.8.8.8, 1.1.1.1, 9.9.9.9…) để trẻ không đổi DNS vượt rào (<b>F2.7</b>); <code>-Restore</code> khôi phục DNS và xóa quy tắc; <code>-Upstream</code> in DNS gốc (khác 127.0.0.1) để agent dùng làm thượng nguồn. <b><code>tools/browser_policy.bat</code></b> / <b><code>browser_policy_remove.bat</code></b>: đặt/gỡ chính sách tắt DNS-over-HTTPS cho Chrome, Edge, Firefox (<b>F2.6</b>, cần Admin). Kiểm chứng ở <code>docs/CHUA_KIEM_CHUNG.md</code> mục 3.</p>
+<table>
+<tr><th>Tệp .bat (gốc repo)</th><th>Việc làm</th><th>Admin?</th></tr>
+<tr><td><code>setup.bat</code></td><td>Cài môi trường: kiểm Python ≥ 3.11, tạo venv, cài thư viện, build dashboard nếu có Node, <code>gen_certs.py</code>, <code>gen_env.py</code>, <code>python -m server.migrate</code>; chạy lại nhiều lần không hỏng</td><td>Không</td></tr>
+<tr><td><code>run_demo.bat</code></td><td>Mở toàn bộ hệ thống bằng một cú nhấp: server → <code>wait_server.py</code> → agent dev (DNS cổng 5353, dự phòng 15353) và Tray UI → mở dashboard <code>https://localhost:8443</code></td><td>Không</td></tr>
+<tr><td><code>run_server.bat</code>, <code>run_agent_dev.bat</code>, <code>run_tray.bat</code></td><td>Chạy riêng từng thành phần ở chế độ dev</td><td>Không</td></tr>
+<tr><td><code>run_tests.bat</code></td><td>Chạy toàn bộ pytest, lưu kết quả vào <code>tests/results/</code> (không cần Internet)</td><td>Không</td></tr>
+<tr><td><code>stop_demo.bat</code></td><td>Gọi <code>tools/stop_demo.py</code></td><td>Không</td></tr>
+<tr><td><code>build_docs.bat</code></td><td>Gọi <code>tools/build_docs.py</code></td><td>Không</td></tr>
+<tr><td><code>install_agent_service.bat</code></td><td>Chép agent vào <code>%ProgramFiles%\OGK</code>; tạo <code>%ProgramData%\OGK</code> với ACL chỉ SYSTEM/Administrators ghi (riêng <code>ipc\</code> cho Users đọc — F5.7); ghép đôi; lưu DNS gốc (<code>dns_config.ps1 -Backup</code>); cài dịch vụ + Recovery Options (<code>sc failure</code>: khởi động lại sau 60 s); đặt DNS + tường lửa (<code>-Set</code>); chính sách tắt DoH; Tray tự chạy khi đăng nhập</td><td>Có</td></tr>
+<tr><td><code>uninstall_agent.bat</code></td><td>Gỡ <b>hợp pháp</b> (F4.5): hỏi mật khẩu phụ huynh (agent xác minh với server hoặc bản băm cục bộ khi ngoại tuyến); chỉ khi đúng mới dừng/gỡ dịch vụ, khôi phục DNS, xóa quy tắc tường lửa</td><td>Có</td></tr>
+</table>
+<p>Mọi tệp .bat theo quy ước: chỉ ký tự ASCII, xuống dòng CRLF, bắt đầu bằng <code>cd /d "%~dp0"</code> để chạy đúng thư mục dù được mở từ đâu (kiểm bằng <code>tools/check_bat.py</code>).</p>
+
 </body></html>
