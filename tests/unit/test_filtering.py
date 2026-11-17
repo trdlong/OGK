@@ -211,3 +211,9 @@ def test_no_collection_without_tray_icon(tmp_path):
     rec = EventRecorder(store, lambda: ("dev-1", 7), lambda: 3, lambda: 0.0, collecting_getter=lambda: False)
     assert rec.record("app_start", "notepad.exe") is None
     assert store.queue_size() == 0
+
+
+def test_agent_bundled_categories_identical_to_server():
+    a = (ROOT / "agent/ogk_agent/data/categories.csv").read_bytes()
+    b = (ROOT / "server/data/categories.csv").read_bytes()
+    assert a == b, "Chạy lại: copy server/data/categories.csv agent/ogk_agent/data/categories.csv"

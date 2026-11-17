@@ -5,7 +5,7 @@
   (`web.school_portals` trong chính sách).
 - Agent có bản sao y hệt (agent/ogk_agent/core/policy.py) và luôn hợp nhất bản trong mã với bản
   trong chính sách, nên kể cả chính sách thiếu mục này thì agent vẫn không chặn.
-- Test tests/unit/test_safelist_sync.py kiểm hai bản giống nhau.
+- Test tests/unit/test_filtering.py::test_safelist_identical_on_server_and_agent kiểm hai bản giống nhau.
 
 Ghi chú kiểm chứng: tên miền chính thức của Tổng đài quốc gia bảo vệ trẻ em 111 được ghi theo
 hiểu biết hiện có là `tongdai111.vn` — [SINH VIÊN KIỂM CHỨNG] trước khi nộp.

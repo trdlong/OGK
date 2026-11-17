@@ -27,7 +27,8 @@ from .config import AgentConfig
 from .core.clock_guard import ClockGuard
 from .core.enforcer import Decision, Enforcer
 from .core.events import EventRecorder
-from .core.policy import EMERGENCY_NUMBERS, Policy, PolicyRejected, default_unpaired_policy, verify_envelope
+from .core.policy import (EMERGENCY_NUMBERS, Policy, PolicyRejected, default_unpaired_policy, fallback_paired_policy,
+                          verify_envelope)
 from .core.timekeeper import Timekeeper
 from .dns.blockpage import BlockPageServer
 from .dns.matcher import Decision as DnsDecision
@@ -89,9 +90,9 @@ class AgentRuntime:
                                      paused=self.is_paused, expired_limited=self.expired_limited)
         self.resolver = DnsResolver(self.matcher, [(h, 53) for h in cfg.upstream_dns], cfg.upstream_timeout,
                                     on_blocked=self.on_domain_blocked, on_allowed=self.recorder.domain_seen,
-                                    filtering_enabled=lambda: self.paired)
+                                    filtering_enabled=lambda: self.paired and not self.expired_fail_open())
         self.apps = AppController(lambda: AppRules(self.policy.body), self.recorder, self.on_app_blocked,
-                                  self.group_exhausted, enforcement_enabled=lambda: self.paired and not self.is_paused())
+                                  self.group_exhausted, enforcement_enabled=lambda: self.paired and not self.is_paused() and not self.expired_fail_open())
         self.status = Decision("unpaired" if not self.paired else "active")
         self.notifications: collections.deque = collections.deque(maxlen=50)
         self._notif_id = 0
@@ -108,6 +109,7 @@ class AgentRuntime:
         self._last_persist = mono()
         self.self_stop = False
         self._stop = threading.Event()
+        self._wake = threading.Event()  # lệnh khẩn đánh thức nhịp chính ngay, không chờ hết 1 giây
         self.dns_proxy: DnsProxy | None = None
         self.blockpage: BlockPageServer | None = None
         self.local_api: LocalApiServer | None = None
@@ -131,6 +133,7 @@ class AgentRuntime:
                 return Policy(verify_envelope(env, pub, child, 0))
             except PolicyRejected as exc:
                 self.add_incident({"type": "policy_rejected", "reason": "cache_" + exc.reason})
+                return fallback_paired_policy()  # không để máy "thoát" kiểm soát bằng cách sửa tệp cache
         return default_unpaired_policy()
 
     def pair(self, code: str, device_name: str = "Máy tính của con") -> dict:
@@ -194,6 +197,9 @@ class AgentRuntime:
     def on_heartbeat(self, res: dict, rtt: float) -> None:
         self.clock.on_server_time(float(res.get("server_time", self.wall())), rtt)
         self.store.set("last_sync_ts", self.clock.trusted_now())
+        self._expired_reported = False
+        # Server quyết định chu kỳ heartbeat (mặc định 60 s); chặn trong khoảng 10–300 s để an toàn.
+        self.sync.interval = float(max(10, min(300, int(res.get("heartbeat_seconds", 60)))))
         acks = [c["id"] for c in res.get("commands", []) if self.handle_command(c)]
         if acks:
             try:
@@ -250,6 +256,8 @@ class AgentRuntime:
             self.notify("info", "Thêm giờ", f"{who} đã cộng thêm {minutes} phút cho em.")
         elif ctype == "wipe":
             self.store.wipe_child_data()
+            with self._lock:
+                self.notifications.clear()  # thông báo cũ chỉ nằm trong bộ nhớ
             self.notify("info", "Đã xóa dữ liệu", "Bố mẹ đã xóa toàn bộ dữ liệu sử dụng của em.")
         elif ctype == "request_update":
             self._update_request_cache(payload)
@@ -259,6 +267,7 @@ class AgentRuntime:
         elif ctype == "policy_update":
             self.fetch_policy()
         self._save_enforcer()
+        self._wake.set()
         return True
 
     def _save_enforcer(self) -> None:
@@ -361,6 +370,24 @@ class AgentRuntime:
     def expired_limited(self) -> bool:
         return self.expired() and self.policy.offline_mode() == "fail_closed_limited"
 
+    def expired_fail_open(self) -> bool:
+        """P5, phương án fail-open: hết hạn thì tắt mọi cưỡng chế (thời gian, lọc web, chặn ứng dụng)."""
+        return self.expired() and self.policy.offline_mode() == "fail_open"
+
+    def _check_expiry(self) -> None:
+        """Báo một lần khi chính sách hết hạn: sự cố cho phụ huynh (gửi khi có mạng) + thông báo cho trẻ."""
+        if not self.expired() or getattr(self, "_expired_reported", False):
+            return
+        self._expired_reported = True
+        mode = self.policy.offline_mode()
+        self.add_incident({"type": "policy_expired", "offline_days": round(self.offline_days(), 1), "mode": mode})
+        if mode == "fail_open":
+            self.notify("info", "Luật đã hết hạn", "Máy không kết nối được với bố mẹ đã lâu nên OGK tạm ngừng kiểm soát. "
+                        "Em nhắc bố mẹ kiểm tra mạng nhé.")
+        else:
+            self.notify("info", "Luật đã hết hạn", "Máy không kết nối được với bố mẹ đã lâu. OGK vẫn giữ luật cũ; "
+                        "trang học tập và trang an toàn luôn mở. Em nhắc bố mẹ kiểm tra mạng nhé.")
+
     # ================= Tray (F5.9, NT1) =================
     def tray_beat(self, data: dict) -> None:
         with self._lock:
@@ -402,6 +429,7 @@ class AgentRuntime:
                 pass
             self.self_stop = True
             self._stop.set()
+            self._wake.set()
 
     # ================= thông báo cho Tray =================
     def notify(self, kind: str, title: str, message: str, **extra) -> None:
@@ -431,7 +459,8 @@ class AgentRuntime:
             self.status = Decision("unpaired")
             return self.status
         paused = self.is_paused()
-        fail_open = self.expired() and self.policy.offline_mode() == "fail_open"
+        self._check_expiry()
+        fail_open = self.expired_fail_open()
         idle = self.tray["idle_sec"] + (now_mono - self.tray["last_beat"] if self.tray["last_beat"] else 0)
         # Chế độ dev: Tray chạy cùng phiên người dùng và tự báo phiên có khóa không → tin Tray khi Tray còn sống.
         # Chế độ service: kết hợp báo cáo của Tray, thông báo WTS (SvcOtherEx) và truy vấn trực tiếp.
@@ -502,7 +531,9 @@ class AgentRuntime:
             notes = [n for n in self.notifications if n["id"] > after]
         pause_ts = self.policy.pause_until_ts()
         return {
-            "paired": self.paired, "state": d.state, "state_text": STATE_TEXT.get(d.state, d.state),
+            "paired": self.paired, "state": d.state,
+            "state_text": "Luật đã hết hạn — OGK tạm ngừng kiểm soát" if d.reason == "expired_open"
+            else STATE_TEXT.get(d.state, d.state),
             "reason": d.reason, "reason_text": LOCK_REASON_TEXT.get(d.reason, ""),
             "remaining_sec": int(max(0, self.timekeeper.remaining_sec(quota_min))) if self.paired else None,
             "grace_left": int(d.grace_left), "quota_min": quota_min, "used_sec": int(self.timekeeper.used_sec),
@@ -579,13 +610,15 @@ class AgentRuntime:
                     self.tick()
                 except Exception:
                     log.exception("Lỗi trong nhịp chính")
-                self._stop.wait(self.cfg.tick_seconds)
+                self._wake.wait(self.cfg.tick_seconds)
+                self._wake.clear()
         finally:
             self.shutdown()
         return 3 if self.self_stop else 0
 
     def stop(self) -> None:
         self._stop.set()
+        self._wake.set()
 
     def shutdown(self) -> None:
         try:

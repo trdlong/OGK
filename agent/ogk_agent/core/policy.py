@@ -145,6 +145,39 @@ class Policy:
         return bool(e.get("enabled", True)), int(e.get("interval_min", 20))
 
 
+def bundled_categories() -> dict[str, str]:
+    """Bản sao bảng phân loại đóng gói cùng agent (ogk_agent/data/categories.csv) — chỉ dùng cho chính sách dự phòng.
+    Test tests/unit/test_filtering.py kiểm bản sao này giống hệt server/data/categories.csv."""
+    import csv
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "categories.csv"
+    out: dict[str, str] = {}
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            for row in csv.DictReader(f):
+                if row.get("domain") and row.get("category"):
+                    out[row["domain"].strip().lower()] = row["category"].strip()
+    except OSError:
+        pass
+    return out
+
+
+def fallback_paired_policy() -> Policy:
+    """Dùng khi máy ĐÃ ghép đôi nhưng chính sách cache không qua kiểm chữ ký (bị sửa/hỏng).
+
+    Thận trọng: hạn mức mặc định 90/150 phút, chặn nhóm không phù hợp và mạng xã hội theo mặc định 6–11 tuổi,
+    NT6 luôn mở. Agent tải lại chính sách thật ngay khi có mạng.
+    """
+    return Policy({"version": 0, "rule_owner": "Bố mẹ", "quota": {"weekday_min": 90, "weekend_min": 150},
+                   "domain_categories": bundled_categories(),
+                   "schedule": ["1" * 48] * 7, "app_groups": {"games": {"budget_min": 45}},
+                   "apps": {"block": [], "allow": [], "assign": []},
+                   "web": {"categories": {"education": "allow", "entertainment": "allow", "social": "block",
+                                          "games": "budget", "inappropriate": "block", "uncategorized": "allow"},
+                           "allow": [], "block": [], "safesearch": True, "school_portals": []},
+                   "offline": {"expiry_days": 7, "mode": "fail_closed_limited"}, "eye_break": {"enabled": True}})
+
+
 def default_unpaired_policy() -> Policy:
     """Chính sách rỗng khi chưa ghép đôi: không giới hạn, chỉ dùng để hiển thị."""
     return Policy({"version": 0, "quota": {"weekday_min": 1440, "weekend_min": 1440},

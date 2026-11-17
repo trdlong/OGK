@@ -22,3 +22,4 @@ docs/screenshots/_tmp/
 certs/*.crt
 certs/server_pin.txt
 docs/src/_edge_profile/
+docs/src/_render_*

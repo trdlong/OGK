@@ -20,6 +20,7 @@ from ..models.core import utcnow
 from ..schemas import (
     ChildIn,
     CommandIn,
+    DeleteChildIn,
     PairingIn,
     PauseIn,
     PolicySettingsIn,
@@ -28,7 +29,7 @@ from ..schemas import (
     TaskIn,
     WipeIn,
 )
-from ..security.deps import client_ip, owned_child, owned_device, require_parent
+from ..security.deps import client_ip, owned_child, owned_device, require_admin, require_parent
 from ..security.passwords import verify_password
 from ..services import audit, device_service, policy_service, report_service, wipe_service
 from ..services.categories import CATEGORY_LABELS_VI
@@ -394,8 +395,38 @@ def wipe(child_id: int, body: WipeIn, request: Request, parent: Parent = Depends
     return wipe_service.wipe_child_data(db, ctx.hub, parent, child, client_ip(request))
 
 
+@router.post("/children/{child_id}/delete")
+def delete_child(child_id: int, body: DeleteChildIn, request: Request, parent: Parent = Depends(require_parent),
+                 db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)):
+    """Xóa HẲN hồ sơ trẻ: thu hồi mọi thiết bị (gửi lệnh xóa cache trước), rồi xóa hồ sơ cùng mọi dữ liệu liên quan
+    (sự kiện, chính sách, bản ghi đồng ý, nhiệm vụ, yêu cầu — khóa ngoại ON DELETE CASCADE). Chỉ giữ một dòng
+    kiểm toán "child.deleted" ở mức phụ huynh (không có tên trẻ)."""
+    child = owned_child(db, parent, child_id)
+    if body.confirm_name.strip() != child.display_name.strip():
+        raise HTTPException(400, "Hãy gõ đúng tên hồ sơ để xác nhận.")
+    if not verify_password(body.password, parent.password_hash):
+        raise HTTPException(403, "Mật khẩu không đúng.")
+    for dev in device_service.child_devices(db, child.id):
+        ctx.hub.notify(dev.id, {"type": "command", "command": {"id": 0, "type": "wipe", "payload": {}}})
+        device_service.revoke_device(db, dev)
+    db.delete(child)
+    audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=None,
+                 ip=client_ip(request), action="child.deleted", target=f"child:{child_id}", commit=False)
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/children/{child_id}/wipe-status")
 def wipe_status(child_id: int, parent: Parent = Depends(require_parent), db: Session = Depends(get_db)):
     child = owned_child(db, parent, child_id)
     devs = device_service.child_devices(db, child.id)
     return {"pending_devices": [{"id": d.id, "name": d.name} for d in devs if d.pending_wipe]}
+
+
+# ---------------- Quản trị (vai trò admin, F5.6) ----------------
+@router.get("/admin/overview")
+def admin_overview(admin: Parent = Depends(require_admin), db: Session = Depends(get_db)):
+    """Chỉ số vận hành tổng quát — KHÔNG trả dữ liệu cá nhân của trẻ hay sự kiện sử dụng."""
+    return {"parents": db.scalar(select(func.count()).select_from(Parent)) or 0,
+            "children": db.scalar(select(func.count()).select_from(Child)) or 0,
+            "devices_active": db.scalar(select(func.count()).select_from(Device).where(Device.revoked.is_(False))) or 0}

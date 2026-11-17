@@ -124,9 +124,16 @@ def post_events(body: EventBatchIn, dev: Device = Depends(current_device), db: S
     return event_service.ingest_events(db, dev, body.events)
 
 
+def _parse_ids(raw) -> list[int]:
+    """Danh sách id lệnh từ agent; dữ liệu sai kiểu → 422 thay vì lỗi 500."""
+    if not isinstance(raw, list) or len(raw) > 100 or not all(isinstance(x, int) and not isinstance(x, bool) for x in raw):
+        raise HTTPException(422, "Danh sách id lệnh không hợp lệ.")
+    return raw
+
+
 @router.post("/device/commands/ack")
 def ack(body: dict, dev: Device = Depends(current_device), db: Session = Depends(get_db)):
-    ids = [int(x) for x in body.get("ids", [])][:100]
+    ids = _parse_ids(body.get("ids", []))
     device_service.ack_commands(db, dev, ids)
     return {"ok": True}
 
@@ -202,9 +209,13 @@ async def device_ws(websocket: WebSocket):
         await websocket.close(code=4401)
         return
     device_id = None
+    if not isinstance(first, dict) or first.get("type") != "auth":
+        await websocket.close(code=4401)
+        return
+    token = str(first.get("token", ""))
     try:
         with new_session() as db:
-            dev = device_from_token(db, str(first.get("token", "")))
+            dev = device_from_token(db, token)
             device_id = dev.id
             pending = device_service.pending_commands(db, dev)
     except HTTPException:
@@ -216,9 +227,24 @@ async def device_ws(websocket: WebSocket):
         for cmd in pending:  # giao ngay các lệnh còn chờ
             await websocket.send_json({"type": "command", "command": cmd})
         while True:
-            msg = await websocket.receive_json()
+            try:
+                msg = await asyncio.wait_for(websocket.receive_json(), timeout=30)
+            except asyncio.TimeoutError:
+                # Mỗi 30 giây không có tin: kiểm lại token/thiết bị — thiết bị bị gỡ hoặc token hết hạn thì đóng.
+                with new_session() as db:
+                    try:
+                        device_from_token(db, token)
+                    except HTTPException:
+                        await websocket.close(code=4401)
+                        return
+                continue
+            if not isinstance(msg, dict):
+                continue
             if msg.get("type") == "ack":
-                ids = [int(x) for x in msg.get("ids", [])][:100]
+                try:
+                    ids = _parse_ids(msg.get("ids", []))
+                except HTTPException:
+                    continue
                 with new_session() as db:
                     dev = db.get(Device, device_id)
                     if dev is not None:

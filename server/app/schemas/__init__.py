@@ -208,6 +208,11 @@ class PauseIn(Strict):
     minutes: int = Field(default=120, ge=0, le=120)
 
 
+class DeleteChildIn(Strict):
+    password: str = Field(max_length=256)
+    confirm_name: str = Field(max_length=40)
+
+
 class WipeIn(Strict):
     password: str = Field(max_length=256)
     confirm_text: str = Field(max_length=60)

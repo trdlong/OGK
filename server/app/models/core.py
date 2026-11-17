@@ -71,7 +71,6 @@ class WebSession(Base):
     csrf_token: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[dt.datetime] = mapped_column(DateTime)
-    reauth_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
@@ -100,6 +99,7 @@ class Device(Base):
     name: Mapped[str] = mapped_column(String(80), default="Máy tính")
     fingerprint: Mapped[str] = mapped_column(EncryptedText)
     refresh_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    refresh_expires_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)  # F5.4: 90 ngày
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
     last_seen: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
     policy_version_ack: Mapped[int] = mapped_column(Integer, default=0)
@@ -166,7 +166,7 @@ class Policy(Base):
 class Event(Base):
     """Sự kiện sử dụng (F3.1) — ĐÚNG 7 cột dữ liệu + khóa kỹ thuật id + idem_key.
 
-    Test tests/unit/test_event_schema.py khẳng định không có cột thừa.
+    Test tests/unit/test_server_security.py::test_event_schema_has_exactly_seven_data_columns khẳng định không có cột thừa.
     """
 
     __tablename__ = "events"

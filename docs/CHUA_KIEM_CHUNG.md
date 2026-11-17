@@ -20,8 +20,8 @@ Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan*
 | 1.3 | `sc qc OGKAgent` | `START_TYPE: 2 AUTO_START`, `BINARY_PATH_NAME` đúng | `tools/install_service.py` | |
 | 1.4 | `sc qfailure OGKAgent` | 3 × `RESTART -- Delay = 60000` | `install_agent_service.bat` bước 6 | |
 | 1.5 | Mở `services.msc` | Thấy "OGK-Agent (ho tro quan ly thoi gian dung may)" có mô tả rõ ràng | `tools/install_service.py` | C2: dịch vụ phải HIỆN |
-| 1.6 | `icacls "%ProgramData%\OGK"` | Chỉ `NT AUTHORITY\SYSTEM:(OI)(CI)(F)`, `BUILTIN\Administrators:(OI)(CI)(F)`, `BUILTIN\Users:(OI)(CI)(RX)` | bước 2 | |
-| 1.7 | Đăng nhập `be-thu`, `echo x > "%ProgramData%\OGK\agent.db"` | `Access is denied` | F5.7 | |
+| 1.6 | `icacls "%ProgramData%\OGK"` và `icacls "%ProgramData%\OGK\ipc"` | `OGK`: chỉ `NT AUTHORITY\SYSTEM:(OI)(CI)(F)` và `BUILTIN\Administrators:(OI)(CI)(F)` (Users KHÔNG có quyền). `OGK\ipc`: thêm `BUILTIN\Users:(OI)(CI)(RX)` | bước 2 | Sửa sau rà mô hình đe dọa: bản cũ cho Users đọc cả thư mục → trẻ đọc được `token.bin` (DPAPI phạm vi máy) |
+| 1.7 | Đăng nhập `be-thu`: `type "%ProgramData%\OGK\token.bin"`, `echo x > "%ProgramData%\OGK\agent.db"`, `type "%ProgramData%\OGK\ipc\tray_token"` | Hai lệnh đầu: `Access is denied`. Lệnh thứ ba đọc được (Tray cần) | F5.7, `ipc/local_api.py` | |
 | 1.8 | Kiểm `%ProgramData%\OGK\token.bin` là dữ liệu DPAPI (base64), không có chuỗi `access_token` rõ | Không đọc được bản rõ | `agent/ogk_agent/storage/secrets.py` (cờ `CRYPTPROTECT_LOCAL_MACHINE`) | |
 
 ## 2. DNS proxy cổng 53 và cấu hình card mạng (F2.3, F2.5, F2.6)

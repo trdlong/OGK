@@ -71,6 +71,7 @@ def issue_tokens(db: Session, settings: Settings, device: Device) -> tuple[str, 
     db.add(AccessToken(token_hash=sha256_hex(access), device_id=device.id,
                        expires_at=utcnow() + dt.timedelta(minutes=settings.access_token_minutes)))
     device.refresh_token_hash = sha256_hex(refresh)
+    device.refresh_expires_at = utcnow() + dt.timedelta(days=settings.refresh_token_days)
     # dọn access token hết hạn của thiết bị
     db.execute(delete(AccessToken).where(AccessToken.device_id == device.id,
                                          AccessToken.expires_at < utcnow()))
@@ -85,6 +86,14 @@ def enroll(db: Session, settings: Settings, code: str, fingerprint: str, device_
     if pc is None or pc.used_at is not None or pc.expires_at < utcnow():
         raise HTTPException(400, "Mã ghép đôi không đúng, đã hết hạn hoặc đã được dùng.")
     pc.used_at = utcnow()
+    # Cùng một máy (cùng fingerprint) được ghép lại cho trẻ này (ví dụ cài lại agent) → thu hồi bản ghi cũ để
+    # dashboard không hiện thiết bị "ma" và token cũ hết hiệu lực. Fingerprint mã hóa AES-GCM với nonce ngẫu
+    # nhiên nên không tra bằng SQL được — duyệt các thiết bị của trẻ (thường chỉ vài máy).
+    for old in db.scalars(select(Device).where(Device.child_id == pc.child_id, Device.revoked.is_(False))).all():
+        if old.fingerprint == fingerprint:
+            revoke_device(db, old)
+            audit.record(db, actor_type="system", actor_id="enroll", parent_id=pc.parent_id, child_id=pc.child_id,
+                         ip=ip, action="device.replaced", target=f"device:{old.id}", commit=False)
     dev = Device(child_id=pc.child_id, parent_id=pc.parent_id, name=device_name or "Máy tính",
                  fingerprint=fingerprint, agent_version=agent_version, last_seen=utcnow())
     db.add(dev)
@@ -100,6 +109,8 @@ def refresh(db: Session, settings: Settings, device_id: str, refresh_token: str)
     dev = db.get(Device, device_id)
     if dev is None or dev.revoked or dev.refresh_token_hash != sha256_hex(refresh_token):
         raise HTTPException(401, "Refresh token không hợp lệ hoặc thiết bị đã bị thu hồi.")
+    if dev.refresh_expires_at is not None and dev.refresh_expires_at < utcnow():
+        raise HTTPException(401, "Refresh token đã hết hạn (90 ngày). Hãy ghép đôi lại thiết bị.")
     access, new_refresh, ttl = issue_tokens(db, settings, dev)
     return dev, access, new_refresh, ttl
 
@@ -108,6 +119,7 @@ def revoke_device(db: Session, device: Device) -> None:
     """Thu hồi thiết bị: đánh dấu revoked, xóa mọi access token, vô hiệu refresh token."""
     device.revoked = True
     device.refresh_token_hash = None
+    device.refresh_expires_at = None
     db.execute(delete(AccessToken).where(AccessToken.device_id == device.id))
     db.commit()
 

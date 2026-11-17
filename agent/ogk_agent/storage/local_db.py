@@ -95,7 +95,8 @@ class LocalStore:
         with self._lock:
             self._conn.execute("DELETE FROM event_queue")
             self._conn.execute("DELETE FROM usage")
-            for key in ("requests_cache", "notifications"):
+            # requests_cache: yêu cầu đã gửi; pending_requests: lý do trẻ viết nhưng chưa gửi được (ngoại tuyến)
+            for key in ("requests_cache", "pending_requests"):
                 self._conn.execute("DELETE FROM kv WHERE key=?", (key,))
 
     def close(self) -> None:

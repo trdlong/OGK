@@ -1,0 +1,211 @@
+domain,category,note
+edu.vn,education,Toàn bộ tên miền giáo dục Việt Nam (*.edu.vn)
+moet.gov.vn,education,Bộ Giáo dục và Đào tạo
+nxbgd.vn,education,Nhà xuất bản Giáo dục Việt Nam
+hanhtrangso.nxbgd.vn,education,Sách giáo khoa điện tử
+sachmem.vn,education,Sách mềm
+olm.vn,education,Học trực tuyến OLM
+hocmai.vn,education,Học trực tuyến
+vietjack.com,education,Lời giải bài tập
+loigiaihay.com,education,Lời giải bài tập
+hoc247.net,education,Học trực tuyến
+violympic.vn,education,Thi Toán trực tuyến
+ioe.vn,education,Thi tiếng Anh trực tuyến
+vnedu.vn,education,Sổ liên lạc điện tử
+k12online.vn,education,Học trực tuyến K12
+azota.vn,education,Giao bài tập
+onluyen.vn,education,Ôn luyện
+vndoc.com,education,Tài liệu học tập
+vuihoc.vn,education,Học trực tuyến tiểu học
+tienganh123.com,education,Học tiếng Anh
+elsaspeak.com,education,Luyện phát âm tiếng Anh
+khanacademy.org,education,Khan Academy
+kastatic.org,education,Tài nguyên tĩnh của Khan Academy
+wikipedia.org,education,Bách khoa toàn thư
+wikimedia.org,education,Tài nguyên Wikipedia
+wiktionary.org,education,Từ điển mở
+scratch.mit.edu,education,Lập trình Scratch
+mit.edu,education,Viện MIT
+code.org,education,Học lập trình
+duolingo.com,education,Học ngoại ngữ
+britannica.com,education,Bách khoa toàn thư Britannica
+ted.com,education,Bài nói TED
+coursera.org,education,Khóa học trực tuyến
+edx.org,education,Khóa học trực tuyến
+quizlet.com,education,Thẻ học
+kahoot.com,education,Câu đố lớp học
+kahoot.it,education,Câu đố lớp học
+geogebra.org,education,Toán học GeoGebra
+desmos.com,education,Máy tính đồ thị
+typing.com,education,Luyện gõ phím
+w3schools.com,education,Học lập trình web
+codecademy.com,education,Học lập trình
+brilliant.org,education,Toán và khoa học
+mathsisfun.com,education,Toán vui
+ixl.com,education,Luyện tập Toán/Tiếng Anh
+starfall.com,education,Học đọc cho trẻ nhỏ
+abcya.com,education,Trò chơi học tập
+funbrain.com,education,Trò chơi học tập
+sciencekids.co.nz,education,Khoa học cho trẻ em
+dkfindout.com,education,Bách khoa cho trẻ em
+natgeokids.com,education,National Geographic Kids
+timeforkids.com,education,Báo cho trẻ em
+readworks.org,education,Đọc hiểu
+storylineonline.net,education,Truyện đọc
+getepic.com,education,Thư viện sách cho trẻ
+oxfordlearnersdictionaries.com,education,Từ điển Oxford
+cambridge.org,education,Từ điển và tài liệu Cambridge
+merriam-webster.com,education,Từ điển Merriam-Webster
+nasa.gov,education,NASA
+harvard.edu,education,Đại học Harvard
+stanford.edu,education,Đại học Stanford
+classroom.google.com,education,Google Lớp học
+docs.google.com,education,Google Tài liệu
+drive.google.com,education,Google Drive (nộp bài)
+translate.google.com,education,Google Dịch
+scholar.google.com,education,Google Học thuật
+teams.microsoft.com,education,Microsoft Teams (học trực tuyến)
+office.com,education,Microsoft Office trực tuyến
+zoom.us,education,Học trực tuyến qua Zoom
+meet.google.com,education,Google Meet (học trực tuyến)
+canva.com,education,Thiết kế bài trình bày
+tinkercad.com,education,Thiết kế 3D cho học sinh
+blockly.games,education,Lập trình khối
+lightbot.com,education,Lập trình cho trẻ
+csunplugged.org,education,Khoa học máy tính không cần máy
+phet.colorado.edu,education,Mô phỏng khoa học PhET
+pbskids.org,entertainment,Chương trình thiếu nhi PBS
+youtubekids.com,entertainment,YouTube Kids
+youtube.com,entertainment,YouTube (bật Restricted Mode qua DNS)
+ytimg.com,entertainment,Ảnh của YouTube
+googlevideo.com,entertainment,Video của YouTube
+vtv.vn,entertainment,Đài Truyền hình Việt Nam
+vtvgo.vn,entertainment,VTVGo
+vtv7.vn,entertainment,VTV7 Giáo dục quốc gia
+zingmp3.vn,entertainment,Nghe nhạc
+nhaccuatui.com,entertainment,Nghe nhạc
+spotify.com,entertainment,Nghe nhạc
+nickjr.com,entertainment,Kênh thiếu nhi
+cartoonnetwork.com,entertainment,Phim hoạt hình
+disney.com,entertainment,Disney
+disneyplus.com,entertainment,Disney+
+dreamworks.com,entertainment,Phim hoạt hình
+netflix.com,entertainment,Phim (phụ huynh cấu hình hồ sơ trẻ em)
+vnexpress.net,entertainment,Báo điện tử
+tuoitre.vn,entertainment,Báo Tuổi Trẻ
+thanhnien.vn,entertainment,Báo Thanh Niên
+dantri.com.vn,entertainment,Báo Dân Trí
+nhandan.vn,entertainment,Báo Nhân Dân
+nhidong.com.vn,entertainment,Báo Nhi Đồng
+thieunien.vn,entertainment,Báo Thiếu niên Tiền phong
+kenh14.vn,entertainment,Tin giải trí
+24h.com.vn,entertainment,Tin tức tổng hợp
+fptplay.vn,entertainment,Truyền hình FPT Play
+tv360.vn,entertainment,Truyền hình TV360
+galaxyplay.vn,entertainment,Phim Galaxy Play
+pops.vn,entertainment,Hoạt hình POPS Kids
+soundcloud.com,entertainment,Nghe nhạc
+nationalgeographic.com,entertainment,National Geographic
+lego.com,entertainment,LEGO
+crayola.com,entertainment,Tô màu Crayola
+coloring.ws,entertainment,Tranh tô màu
+googleusercontent.com,entertainment,Tài nguyên Google (ảnh)
+pixabay.com,entertainment,Ảnh miễn phí bản quyền
+unsplash.com,entertainment,Ảnh miễn phí bản quyền
+weather.com,entertainment,Thời tiết
+nchmf.gov.vn,entertainment,Dự báo thời tiết quốc gia
+facebook.com,social,Mạng xã hội Facebook
+fbcdn.net,social,Tài nguyên Facebook
+messenger.com,social,Nhắn tin Messenger
+instagram.com,social,Mạng xã hội Instagram
+cdninstagram.com,social,Tài nguyên Instagram
+tiktok.com,social,Mạng xã hội TikTok
+tiktokcdn.com,social,Tài nguyên TikTok
+tiktokv.com,social,Tài nguyên TikTok
+twitter.com,social,Mạng xã hội X/Twitter
+x.com,social,Mạng xã hội X
+twimg.com,social,Tài nguyên X/Twitter
+threads.net,social,Mạng xã hội Threads
+snapchat.com,social,Snapchat
+reddit.com,social,Diễn đàn Reddit
+redd.it,social,Tài nguyên Reddit
+discord.com,social,Discord
+discord.gg,social,Lời mời Discord
+discordapp.com,social,Discord
+telegram.org,social,Telegram
+t.me,social,Liên kết Telegram
+zalo.me,social,Zalo (phụ huynh có thể cho phép nếu lớp dùng Zalo)
+zaloapp.com,social,Zalo
+whatsapp.com,social,WhatsApp
+whatsapp.net,social,WhatsApp
+pinterest.com,social,Pinterest
+tumblr.com,social,Tumblr
+linkedin.com,social,LinkedIn
+weibo.com,social,Weibo
+vk.com,social,VK
+line.me,social,LINE
+kakao.com,social,Kakao
+quora.com,social,Hỏi đáp Quora
+ask.fm,social,Hỏi đáp ẩn danh
+wechat.com,social,WeChat
+lemon8-app.com,social,Lemon8
+bereal.com,social,BeReal
+roblox.com,games,Roblox
+rbxcdn.com,games,Tài nguyên Roblox
+minecraft.net,games,Minecraft
+epicgames.com,games,Epic Games
+fortnite.com,games,Fortnite
+steampowered.com,games,Steam
+steamcommunity.com,games,Cộng đồng Steam
+ea.com,games,Electronic Arts
+riotgames.com,games,Riot Games
+leagueoflegends.com,games,Liên Minh Huyền Thoại
+garena.vn,games,Garena Việt Nam
+garena.com,games,Garena
+pubg.com,games,PUBG
+miniclip.com,games,Trò chơi trực tuyến
+poki.com,games,Trò chơi trực tuyến
+y8.com,games,Trò chơi trực tuyến
+friv.com,games,Trò chơi trực tuyến
+crazygames.com,games,Trò chơi trực tuyến
+coolmathgames.com,games,Trò chơi trực tuyến
+gamevui.vn,games,Trò chơi trực tuyến
+chess.com,games,Cờ vua trực tuyến
+lichess.org,games,Cờ vua trực tuyến
+nintendo.com,games,Nintendo
+playstation.com,games,PlayStation
+xbox.com,games,Xbox
+blizzard.com,games,Blizzard
+battle.net,games,Battle.net
+supercell.com,games,Supercell
+clashofclans.com,games,Clash of Clans
+brawlstars.com,games,Brawl Stars
+hoyoverse.com,games,HoYoverse
+mihoyo.com,games,miHoYo
+vtcgame.vn,games,VTC Game
+gosu.vn,games,Gosu
+agar.io,games,Trò chơi .io
+slither.io,games,Trò chơi .io
+krunker.io,games,Trò chơi .io
+itch.io,games,Trò chơi độc lập
+kongregate.com,games,Trò chơi trực tuyến
+armorgames.com,games,Trò chơi trực tuyến
+twitch.tv,games,Phát trực tiếp trò chơi
+ubisoft.com,games,Ubisoft
+rockstargames.com,games,Rockstar Games
+playvalorant.com,games,Valorant
+genshin.hoyoverse.com,games,Genshin Impact
+mobilelegends.com,games,Mobile Legends
+lienquan.garena.vn,games,Liên Quân Mobile
+blocked-sample-01.example,inappropriate,Tên miền MÔ PHỎNG trung tính (RFC 2606) — không có nội dung thật
+blocked-sample-02.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-03.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-04.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-05.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-06.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-07.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-08.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-09.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+blocked-sample-10.example,inappropriate,Tên miền MÔ PHỎNG trung tính
+unsuitable-sample.test,inappropriate,Tên miền MÔ PHỎNG trung tính (RFC 6761)
+age-restricted-sample.invalid,inappropriate,Tên miền MÔ PHỎNG trung tính (RFC 6761)

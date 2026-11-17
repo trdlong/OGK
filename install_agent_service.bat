@@ -47,10 +47,12 @@ rem Cho python cua moi truong ao tim thay goi ogk_agent o moi thu muc lam viec
 > "%DEST%\.venv\Lib\site-packages\ogk_agent.pth" echo %DEST%\agent
 set "PY=%DEST%\.venv\Scripts\python.exe"
 
-echo [2/9] Tao "%DATA%" voi ACL chi SYSTEM/Administrators ghi (Users chi doc) ...
-if not exist "%DATA%" mkdir "%DATA%"
-icacls "%DATA%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX" >nul
+echo [2/9] Tao "%DATA%": chi SYSTEM/Administrators doc-ghi; rieng "%DATA%\ipc" cho Users chi doc ...
+if not exist "%DATA%\ipc" mkdir "%DATA%\ipc"
+icacls "%DATA%" /inheritance:r /grant:r "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" >nul
 if errorlevel 1 ( echo [LOI] Khong dat duoc ACL & pause & exit /b 1 )
+rem Thu muc ipc chi chua tray_token, de Tray (quyen nguoi dung) goi duoc API cuc bo 127.0.0.1
+icacls "%DATA%\ipc" /grant:r "*S-1-5-32-545:(OI)(CI)RX" >nul
 
 echo [3/9] Luu cau hinh DNS hien tai ...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%DEST%\tools\dns_config.ps1" -Backup

@@ -2,7 +2,8 @@
 
 An toàn:
 - CHỈ nghe trên 127.0.0.1 (máy khác trong mạng không gọi được).
-- Mỗi lần agent khởi động sinh token ngẫu nhiên mới, ghi vào tệp `tray_token` trong thư mục dữ liệu;
+- Mỗi lần agent khởi động sinh token ngẫu nhiên mới, ghi vào `<thư mục dữ liệu>/ipc/tray_token`. Ở chế độ
+  service CHỈ thư mục con `ipc` cho Users đọc; phần còn lại (token thiết bị, CSDL) chỉ SYSTEM/Admin đọc được;
   mọi request phải có header X-OGK-Token đúng.
 - Chỉ mở các thao tác ở MỨC QUYỀN CỦA TRẺ: xem trạng thái/thời gian còn lại, gửi yêu cầu, báo trạng
   thái biểu tượng, mở trang web của trẻ, ghép đôi lần đầu (khi chưa ghép). KHÔNG có thao tác nào nới
@@ -28,10 +29,11 @@ class LocalApiServer:
         self.runtime = runtime
         self.port = port
         self.token = secrets.token_urlsafe(32)
-        self.token_path = Path(data_dir) / "tray_token"
+        self.token_path = Path(data_dir) / "ipc" / "tray_token"
         self._srv: ThreadingHTTPServer | None = None
 
     def start(self) -> None:
+        self.token_path.parent.mkdir(parents=True, exist_ok=True)
         self.token_path.write_text(json.dumps({"port": self.port, "token": self.token}), encoding="utf-8")
         rt, token = self.runtime, self.token
 

@@ -81,7 +81,7 @@ class LocalClient:
 
     def _load(self) -> bool:
         try:
-            info = json.loads((self.data_dir / "tray_token").read_text(encoding="utf-8"))
+            info = json.loads((self.data_dir / "ipc" / "tray_token").read_text(encoding="utf-8"))
             self.port, self.token = info["port"], info["token"]
             return True
         except (OSError, ValueError, KeyError):
@@ -146,6 +146,8 @@ class TrayApp:
         if s.get("pause_until"):
             hhmm = time.strftime("%H:%M", time.localtime(s["pause_until"]))
             return f"Bố/mẹ đang tạm tắt kiểm soát đến {hhmm}"
+        if s.get("expired"):
+            return s.get("state_text", "Luật đã hết hạn — em nhắc bố mẹ kiểm tra mạng")
         return f"Còn lại hôm nay: {theme.fmt_minutes(s.get('remaining_sec'))}"
 
     def ui(self, fn):

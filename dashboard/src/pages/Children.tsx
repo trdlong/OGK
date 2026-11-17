@@ -161,8 +161,53 @@ function AddChildModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+function DeleteChildModal({ child, onClose }: { child: Child; onClose: () => void }) {
+  const { refreshChildren } = useApp();
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await api(`/children/${child.id}/delete`, { method: "POST", body: { password: pw, confirm_name: name } });
+      toast("Đã xóa hồ sơ và toàn bộ dữ liệu của trẻ; các thiết bị đã bị thu hồi.");
+      await refreshChildren();
+      onClose();
+    } catch (e: any) {
+      toast(e.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      title="Xóa hẳn hồ sơ trẻ?"
+      onClose={onClose}
+      actions={
+        <>
+          <Button variant="ghost" onClick={onClose}>Hủy</Button>
+          <Button variant="danger" disabled={name.trim() !== child.display_name.trim() || !pw} loading={busy} onClick={submit}>Xóa hẳn</Button>
+        </>
+      }
+    >
+      <div className="stack">
+        <p>Hồ sơ <strong>{child.display_name}</strong>, mọi luật, báo cáo, yêu cầu, nhiệm vụ và bản ghi đồng ý sẽ bị xóa vĩnh viễn. Các máy của con bị thu hồi ngay. Không thể hoàn tác.</p>
+        <Field label={`Gõ đúng tên hồ sơ “${child.display_name}”`} htmlFor="del-name">
+          <input id="del-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" />
+        </Field>
+        <Field label="Mật khẩu của bạn" htmlFor="del-pw">
+          <input id="del-pw" type="password" className="input" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
 export default function ChildrenPage() {
   const { children, refreshChildren } = useApp();
+  const [deleting, setDeleting] = useState<Child | null>(null);
   const toast = useToast();
   const [adding, setAdding] = useState(false);
   const [pairing, setPairing] = useState<Child | null>(null);
@@ -207,7 +252,12 @@ export default function ChildrenPage() {
                     <span className="small muted">{c.birth_year ? `Sinh năm ${c.birth_year} · ` : ""}Chính sách phiên bản {c.policy_version}</span>
                   </div>
                 </div>
-                <Button variant="secondary" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
+                <div className="row">
+                  <Button variant="secondary" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setDeleting(c)} aria-label={`Xóa hồ sơ ${c.display_name}`}>
+                    <Icon name="trash" size={18} />
+                  </Button>
+                </div>
               </div>
               {c.devices.length === 0 ? (
                 <p className="muted small">Chưa có thiết bị nào.</p>
@@ -237,6 +287,7 @@ export default function ChildrenPage() {
       )}
       {adding && <AddChildModal onClose={() => setAdding(false)} />}
       {pairing && <PairingModal child={pairing} onClose={() => setPairing(null)} />}
+      {deleting && <DeleteChildModal child={deleting} onClose={() => setDeleting(null)} />}
       <Modal
         open={!!removing}
         title="Gỡ thiết bị?"

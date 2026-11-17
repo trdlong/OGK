@@ -27,7 +27,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | P2 | `routers/device.py::heartbeat`, `sync/heartbeat.py::SyncLoop`, `runtime.on_heartbeat` | I:`test_1`, `test_3b_command_still_arrives_via_heartbeat_without_ws` | ✔ |
 | P3 | `routers/device.py::device_ws`, `services/ws_hub.py`, `sync/ws_client.py` (backoff) | I:`test_3_emergency_commands_under_5s` (đo khóa ≈ 0,01 s, cộng giờ ≈ 0,005 s trong lần chạy gần nhất) | ✔ |
 | P4 | `storage/local_db.py` (event_queue), `sync/offline_queue.py::flush_queue`, `event_service.ingest_events` (idem_key) | I:`test_4_offline_buffer_then_sync_without_duplicates` | ✔ |
-| P5 | `runtime.expired/expired_limited`, `Enforcer.step(expired_fail_open)`, `DomainMatcher` (giáo dục luôn mở), cấu hình `offline` trên trang Thời gian | U: (logic qua `test_manual_lock_and_pause_priority`); lập luận QĐ5 | ✔ một phần — **[NHÓM XÁC NHẬN]** |
+| P5 | `runtime.expired/expired_limited/expired_fail_open/_check_expiry` (sự cố `policy_expired`), `Enforcer.step(expired_fail_open)`, `DomainMatcher` (giáo dục luôn mở), cấu hình `offline` trên trang Thời gian | I:`test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement` | ✔ — lựa chọn mặc định **[NHÓM XÁC NHẬN]** |
 
 ## 3. F1 — Thời gian
 
@@ -61,8 +61,8 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F3.1 | BB | `models.Event`, `EVENT_TYPES`, `core/events.py`, `routers/device.py::post_events` | U:`test_event_schema_has_exactly_seven_data_columns`, `test_event_recorder_minimal_schema_and_no_urls` | ✔ |
 | F3.2 | BB | `services/report_service.py::build_report`, `dashboard/src/pages/Reports.tsx`, `Requests.tsx` | I:`test_reports_shared_csv_pdf`; ảnh `reports_*`, `requests_*` | ✔ |
 | F3.3 | BB | `report_service.today_report`, `ChildApp.tsx::Today` | ảnh `child_today_*` | ✔ |
-| F3.4 | BB | `jobs/retention.py::purge_expired` (90 ngày), `services/wipe_service.py`, `runtime.handle_command("wipe")`, `Settings.tsx::WipeCard` (2 bước + mật khẩu) | U:`test_retention_purges_older_than_90_days`; I:`test_6_wipe_server_and_agent` | ✔ |
-| F3.5 | BB | `docs/PRIVACY.md` | đối chiếu lược đồ (Chặng B) | ⏳ |
+| F3.4 | BB | `jobs/retention.py::purge_expired` (90 ngày), `services/wipe_service.py` (giữ nhật ký kiểm toán), `runtime.handle_command("wipe")`, `Settings.tsx::WipeCard` (2 bước + mật khẩu), xóa hẳn hồ sơ `parent.py::delete_child` | U:`test_retention_purges_older_than_90_days`; I:`test_6_wipe_server_and_agent`, `test_wipe_keeps_audit_and_clears_unsent_child_text`, `test_delete_child_profile_requires_name_and_password` | ✔ |
+| F3.5 | BB | `docs/PRIVACY.md` (một dòng cho mỗi cột của 15 bảng — đã đối chiếu `Base.metadata`); bỏ cột không dùng `sessions.reauth_at` | U:`test_event_schema_has_exactly_seven_data_columns` | ✔ |
 | F3.6 | NÊN | `services/report_export.py::report_csv/report_pdf` (BOM, Be Vietnam Pro) | I:`test_reports_shared_csv_pdf` | ✔ |
 | F3.7 | CTT | `runtime._eye_break`, `policy.eye_break`, công tắc trên trang Thời gian | ⏳ test riêng (Chặng C) | Mã ✔ |
 
@@ -84,23 +84,23 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F5.1 | `security/passwords.py` (Argon2id, ≥ 10 ký tự), `routers/auth.py::login` (khóa 15 phút sau 5 lần sai, TOTP), `security/ratelimit.py` | U:`test_argon2id_hash_and_verify`, `test_lockout_after_5_failures`, `test_totp_login_flow`, `test_rate_limiter_sliding_window` | ✔ |
 | F5.2 | `security/sessions.py` (HttpOnly, Secure, SameSite=Lax, 12 h, hủy phía máy chủ), CSRF middleware `main.py::security_middleware` | U:`test_session_cookie_flags`, `test_logout_revokes_server_session`, `test_csrf_required_for_writes` | ✔ |
 | F5.3 | `tools/gen_certs.py`, `sync/pinning.py` (HTTP + WS kiểm pin trước khi gửi token), TLS ≥ 1.2 | I:`test_7_agent_rejects_mismatched_pin` | ✔ |
-| F5.4 | `device_service.issue_tokens/refresh/revoke_device` (15 phút, xoay vòng refresh, thu hồi) | U:`test_device_token_expiry_refresh_and_revocation` | ✔ |
+| F5.4 | `device_service.issue_tokens/refresh/revoke_device` (15 phút, xoay vòng refresh, refresh hết hạn 90 ngày, thu hồi; WS kiểm lại token mỗi 30 s) | U:`test_device_token_expiry_refresh_and_revocation`; I:`test_refresh_token_expires_after_90_days`, `test_ws_requires_auth_message_type`, `test_repair_same_machine_revokes_old_device` | ✔ |
 | F5.5 | `security/crypto.py` (AES-256-GCM, `EncryptedText`), khóa từ `OGK_DATA_KEY` (`tools/gen_env.py`), băm SHA-256 token/mã; agent `storage/secrets.py` (DPAPI) | U:`test_aes_gcm_roundtrip_and_tamper`, `test_encrypted_columns_not_plaintext_in_db`; I:`test_1` (DPAPI thật trên máy dev) | ✔ |
-| F5.6 | `security/deps.py::owned_child/owned_device`, các truy vấn join `Child.parent_id`, vai trò `parent/child-view/admin` | I:`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data` | ✔ |
-| F5.7 | ACL `install_agent_service.bat` bước 2, cảnh báo tài khoản Admin `runtime.start_services`, README mục 5 | CHUA_KIEM_CHUNG 1.6–1.7 | ⚙ |
-| F5.8 | `docs/THREATMODEL.md` | — | ⏳ Chặng B |
+| F5.6 | `security/deps.py::owned_child/owned_device`, các truy vấn join `Child.parent_id`, vai trò `parent/child-view/admin` (`/admin/overview`) | I:`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`, `test_admin_role_overview_without_personal_data` | ✔ |
+| F5.7 | ACL `install_agent_service.bat` bước 2 (Users không có quyền trên dữ liệu; chỉ `ipc\` đọc được), cảnh báo tài khoản Admin `runtime.start_services`, README mục 5; chính sách cache bị sửa → `fallback_paired_policy` | I:`test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; CHUA_KIEM_CHUNG 1.6–1.7 | ✔ / ⚙ |
+| F5.8 | `docs/THREATMODEL.md` (19 mối đe dọa STRIDE, gồm "chính trẻ là người tấn công" và "bị lạm dụng làm stalkerware"; checklist ASVS) | — | ✔ |
 | F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon` | ✔ (SCM ⚙ 4.3) |
 
 ## 8. Báo cáo kỹ thuật mạng (M1–M6) — Chặng B
 
 | Mã | Sản phẩm | Trạng thái |
 |---|---|---|
-| M1 | Sơ đồ luồng gói tin + khung ảnh Wireshark | ⏳ |
-| M2 | Bảng so sánh 4×5 | ⏳ |
-| M3 | 9 kỹ thuật vượt rào | ⏳ |
-| M4 | `tools/measure_*.py` + bảng | ⏳ |
-| M5 | 3 kịch bản lỗi (đã có test: I:`test_4` mất mạng/server ngừng; agent bị kết thúc: Recovery ⚙) | ⏳ |
-| M6 | Mô tả `clock_guard.py` | ⏳ |
+| M1 | `docs/BaoCaoKyThuatMang.pdf` mục M1: sơ đồ SVG + giải thích 6 bước + hướng dẫn chụp | ✔ (ảnh Wireshark 👤) |
+| M2 | Bảng 4×5 + lý do chọn DNS proxy | ✔ |
+| M3 | 9 kỹ thuật; kết quả thật ghi cho DoH (NXDOMAIN) và F5.9 (test); còn lại 👤 | ✔ / 👤 |
+| M4 | `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` — số đo thật chế độ dev ≥ 30 mẫu (`tests/results/m4/`); chế độ service/LAN 👤 | ✔ / 👤 |
+| M5 | Bảng 3 kịch bản (I:`test_4`, `test_3b`, U:`test_tray_watchdog…`, `test_persist…`); Recovery thật ⚙ | ✔ / ⚙ |
+| M6 | Sơ đồ + cơ chế + bảng ngưỡng | ✔ |
 
 ## 9. Tệp phải nộp (mục 11)
 
@@ -109,7 +109,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | `README.md` | ✔ bản đầu |
 | `agent/HUONG_DAN_CAI_DICH_VU.md` | ✔ |
 | `docs/QUYET_DINH_THIET_KE.md`, `docs/CHUA_KIEM_CHUNG.md`, `docs/TRACEABILITY.md` | ✔ (cập nhật tiếp) |
-| `docs/GIAO_THUC.md`, `PRIVACY.md`, `PRIVACY_CHO_EM.md`, `THREATMODEL.md`, `BaoCaoKyThuatMang.pdf` | ⏳ Chặng B |
+| `docs/GIAO_THUC.md`, `PRIVACY.md`, `PRIVACY_CHO_EM.md`, `THREATMODEL.md`, `BaoCaoKyThuatMang.pdf` | ✔ Chặng B |
 | `docs/BaoCao.docx`, `GiaiThichCode.pdf`, `AI_USAGE.md`, `demo/KichBanDemo.md` | ⏳ Chặng D |
 
 ## 10. Kết quả rà danh mục cấm (mục 14 bước 4) — 2026-11-17

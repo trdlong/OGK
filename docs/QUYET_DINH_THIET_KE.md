@@ -98,6 +98,28 @@ Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trườ
 
 Đề quy định DNS proxy chế độ dev ở `127.0.0.1:5353`. Thực tế trên máy phát triển (Windows 11), UDP 5353 đã bị **dịch vụ mDNS của Windows** giữ (`WinError 10013`), cổng 5354 cũng bị Bonjour dùng. Agent thử 5353 trước, nếu bận thì dùng **15353** và ghi cảnh báo; Tray/trạng thái hiện cổng đang dùng (`dns_port`). Kiểm tra: `.venv\Scripts\python tools\dns_dev_check.py` (dùng `dnslib.client`). **Phát hiện khi kiểm thử:** trên máy phát triển, `nslookup -port=15353 … 127.0.0.1` của Windows không gửi gói nào tới cổng đó (đã nghe thử bằng socket UDP/TCP, 0 gói) nên không dùng được để kiểm tra chế độ dev; kết quả thật với DNS thượng nguồn Internet ở `tests/results/dns_dev_check.txt`. Chế độ service dùng cổng 53 nên `nslookup` dùng bình thường (CHUA_KIEM_CHUNG mục 2).
 
+## QĐ16. Sửa đổi sau khi rà giao thức và mô hình mối đe dọa (2026-11-17)
+
+Hai lượt rà soát tài liệu (giao thức; quyền riêng tư + STRIDE) đối chiếu mã với đặc tả và tìm ra các điểm sau — đã sửa và có test (`tests/integration/test_p5_and_hardening.py`, `test_privacy_hardening.py`):
+
+| Phát hiện | Sửa |
+|---|---|
+| ACL cho Users đọc cả `%ProgramData%\OGK` → trẻ đọc được `token.bin` (DPAPI phạm vi máy giải mã được bởi mọi người dùng cục bộ) và bản băm gỡ cài đặt | Users không có quyền trên `OGK`; chỉ thư mục con `OGK\ipc` (chứa duy nhất `tray_token`) cho Users đọc |
+| Chính sách cache bị sửa khi khởi động → agent rơi về chính sách "không giới hạn" (fail-open ngầm) | `fallback_paired_policy()`: hạn mức mặc định, chặn mạng xã hội/không phù hợp, dùng bảng phân loại đóng gói kèm agent; tải lại chính sách thật khi có mạng |
+| Refresh token 90 ngày nhưng không kiểm hạn | Cột `devices.refresh_expires_at` (migration 0002) |
+| P5: agent không báo hết hạn; fail-open chỉ bỏ khóa thời gian | Sự cố `policy_expired` + thông báo cho trẻ; fail-open tắt cả lọc web và chặn ứng dụng, chữ hiển thị đúng |
+| WebSocket không kiểm loại thông điệp đầu; thiết bị bị gỡ vẫn giữ kết nối | Bắt buộc `type=auth`; kiểm lại token mỗi 30 giây không có tin, đóng 4401 |
+| Xóa dữ liệu trẻ xóa luôn nhật ký kiểm toán (mâu thuẫn F4.4) | Giữ nhật ký (hành động của phụ huynh, tự hết hạn 90 ngày); dòng `data.wipe` gắn với trẻ để trẻ thấy |
+| Xóa dữ liệu trên agent bỏ sót lý do trẻ viết chưa gửi | Xóa thêm `pending_requests` |
+| Cột `sessions.reauth_at` không dùng (F3.5) | Bỏ cột (migration 0003) |
+| `devices.fingerprint` không có công dụng | Ghép lại cùng máy → thu hồi bản ghi cũ (`device.replaced`) |
+| Vai trò `admin` không có chức năng | `GET /admin/overview` (chỉ số đếm, không dữ liệu cá nhân) |
+| Không xóa được hồ sơ trẻ | `POST /children/{id}/delete` (mật khẩu + gõ tên) — xóa hẳn kèm bản ghi đồng ý, chính sách |
+| `agent.log` lớn dần | Xoay vòng 1 MB × 3 tệp |
+| Lệnh khẩn chờ nhịp 1 giây kế tiếp mới có hiệu lực (~1 s) | Lệnh đánh thức nhịp chính ngay → p50 ≈ 30 ms (`tests/results/m4/policy_latency_summary.md`) |
+
+**Còn lại, chấp nhận và ghi vào hạn chế:** bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mọi tiến trình chạy dưới quyền trẻ đọc được `tray_token` và có thể giả nhịp tim của Tray (làm yếu F5.9 nếu kẻ lạm dụng cố ý viết công cụ giả); bộ đếm rate limit nằm trong bộ nhớ một tiến trình; giới hạn kích thước chỉ dựa trên `Content-Length`; `/auth/register` trả 409 làm lộ email đã đăng ký; mã TOTP dùng lại được trong cửa sổ hiệu lực; khóa ký chính sách lưu PEM không mã hóa, chưa có xoay vòng khóa; chưa xóa được tài khoản phụ huynh từ giao diện; chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi **[NHÓM XÁC NHẬN theo quy định hiện hành]**.
+
 ## QĐ15. Phát hiện khóa phiên ở chế độ dev
 
 Ở chế độ dev, Tray chạy cùng phiên người dùng và báo "phiên có đang khóa không" mỗi 5 giây; agent tin báo cáo của Tray khi Tray còn sống. Ở chế độ service, agent kết hợp báo cáo của Tray, thông báo `SERVICE_CONTROL_SESSIONCHANGE` và truy vấn `WTSQuerySessionInformation`. Ghi chú kiểm chứng: lần chạy `tools/e2e_demo_check.py` đầu tiên diễn ra lúc phiên Windows thật **đang khóa** (người dùng rời máy) — agent đã KHÔNG đếm giờ nên quota 3 phút không hết sau 5,5 phút (`tests/results/e2e_demo_lan1_phien_khoa.txt`), đúng yêu cầu F1.3.

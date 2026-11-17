@@ -37,7 +37,7 @@ def log(msg: str) -> None:
 
 
 def local_api(data_dir: Path):
-    info = json.loads((data_dir / "tray_token").read_text(encoding="utf-8"))
+    info = json.loads((data_dir / "ipc" / "tray_token").read_text(encoding="utf-8"))
 
     def call(method: str, path: str, body: dict | None = None):
         req = urllib.request.Request(f"http://127.0.0.1:{info['port']}{path}", method=method,
@@ -78,7 +78,7 @@ def main() -> int:
                                  cwd=ROOT, env=aenv, stdin=subprocess.DEVNULL,
                                  stdout=open(tmp / "agent.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT)
         deadline = time.time() + 30
-        while not (data_dir / "tray_token").exists():
+        while not (data_dir / "ipc" / "tray_token").exists():
             if time.time() > deadline:
                 raise RuntimeError("Agent không mở API cục bộ")
             time.sleep(0.5)

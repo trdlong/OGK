@@ -14,6 +14,7 @@ Cài/gỡ (cần Admin): xem install_agent_service.bat và agent/HUONG_DAN_CAI_D
 from __future__ import annotations
 
 import logging
+import logging.handlers
 import os
 import sys
 import threading
@@ -70,7 +71,9 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
         platform = WindowsServicePlatform()
         platform.data_dir.mkdir(parents=True, exist_ok=True)
         logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
-                            handlers=[logging.FileHandler(platform.data_dir / "agent.log", encoding="utf-8")])
+                            handlers=[logging.handlers.RotatingFileHandler(platform.data_dir / "agent.log",
+                                                                       maxBytes=1_000_000, backupCount=3,
+                                                                       encoding="utf-8")])
         servicemanager.LogInfoMsg("OGK-Agent đang khởi động")
         cfg = AgentConfig.load(platform.data_dir)
         cfg.mode, cfg.dns_port, cfg.block_port = "service", platform.dns_port, platform.block_port

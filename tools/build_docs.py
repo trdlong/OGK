@@ -14,6 +14,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,18 +36,31 @@ def find_edge() -> Path | None:
 
 
 def edge_pdf(edge: Path, src: Path, dest: Path) -> bool:
-    tmp_profile = ROOT / "docs" / "src" / "_edge_profile"
+    """In HTML → PDF bằng Edge không giao diện.
+
+    Edge KHÔNG ghi được tệp PDF vào đường dẫn có ký tự tiếng Việt (ví dụ "C:\HỌC TẬP\…"): lệnh trả mã 0
+    nhưng không tạo tệp. Vì vậy in ra thư mục tạm (đường dẫn ASCII) rồi chuyển về docs/.
+    """
+    tmpdir = Path(tempfile.mkdtemp(prefix="ogk_pdf_"))
+    tmp_pdf = tmpdir / "out.pdf"
     cmd = [str(edge), "--headless=new", "--disable-gpu", "--no-pdf-header-footer", "--no-first-run",
-           f"--user-data-dir={tmp_profile}", "--allow-file-access-from-files", "--virtual-time-budget=4000",
-           f"--print-to-pdf={dest}", src.resolve().as_uri()]
+           f"--user-data-dir={tmpdir / 'profile'}", "--allow-file-access-from-files", "--virtual-time-budget=4000",
+           f"--print-to-pdf={tmp_pdf}", src.resolve().as_uri()]
     try:
         subprocess.run(cmd, check=True, timeout=180, capture_output=True)
+        for _ in range(20):  # Edge có thể ghi xong tệp chậm hơn một chút sau khi thoát
+            if tmp_pdf.exists() and tmp_pdf.stat().st_size > 1000:
+                break
+            time.sleep(0.25)
+        if not (tmp_pdf.exists() and tmp_pdf.stat().st_size > 1000):
+            return False
+        shutil.move(str(tmp_pdf), str(dest))
+        return True
     except (subprocess.SubprocessError, OSError) as exc:
         print(f"  Edge lỗi: {exc}")
         return False
     finally:
-        shutil.rmtree(tmp_profile, ignore_errors=True)
-    return dest.exists() and dest.stat().st_size > 1000
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
 
 def reportlab_pdf(src: Path, dest: Path) -> None:
@@ -75,19 +90,56 @@ def reportlab_pdf(src: Path, dest: Path) -> None:
     SimpleDocTemplate(str(dest), pagesize=A4).build(story)
 
 
+def md_table_to_html(md: str) -> tuple[str, str]:
+    """Đổi bảng markdown trong *_summary.md thành HTML; trả về (điều kiện đo, bảng HTML)."""
+    env, rows = "", []
+    for line in md.splitlines():
+        if line.startswith("Điều kiện đo:"):
+            env = line.split(":", 1)[1].strip()
+        elif line.startswith("|") and not set(line.replace("|", "").strip()) <= {"-"}:
+            rows.append([c.strip() for c in line.strip("|").split("|")])
+    if not rows:
+        return env, '<div class="todo">[SINH VIÊN ĐO VÀ ĐIỀN] — chưa có tệp kết quả.</div>'
+    head = "".join(f"<th>{html.escape(c)}</th>" for c in rows[0])
+    body = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
+    return env, f"<table><tr>{head}</tr>{body}</table>"
+
+
+def render_m4(src: Path) -> Path:
+    """Chèn bảng kết quả đo thật (tests/results/m4/*_summary.md) vào bản sao HTML trước khi in PDF."""
+    text = src.read_text(encoding="utf-8")
+    if "<!--M4_" not in text:
+        return src
+    m4 = ROOT / "tests" / "results" / "m4"
+    env_used = ""
+    for marker, fname in [("M4_RESOURCES", "resources_summary.md"), ("M4_DNS", "dns_summary.md"),
+                          ("M4_POLICY", "policy_latency_summary.md")]:
+        f = m4 / fname
+        env, table = md_table_to_html(f.read_text(encoding="utf-8")) if f.exists() else ("", md_table_to_html("")[1])
+        env_used = env_used or env
+        if f.exists():
+            table += f'<p class="small">Số liệu gốc: <code>tests/results/m4/{fname.replace("_summary.md", "")}*.csv</code></p>'
+        text = text.replace(f"<!--{marker}-->", table)
+    text = text.replace("<!--M4_ENV-->", html.escape(env_used) or "[SINH VIÊN ĐO VÀ ĐIỀN]")
+    out = src.with_name(f"_render_{src.name}")
+    out.write_text(text, encoding="utf-8")
+    return out
+
+
 def main(names: list[str]) -> int:
     edge = find_edge()
     print("Edge:", edge or "không có — dùng reportlab dự phòng")
-    sources = sorted(SRC.glob("*.html"))
+    sources = sorted(x for x in SRC.glob("*.html") if not x.name.startswith("_"))
     if names:
         sources = [s for s in sources if s.stem in names]
     rc = 0
     for src in sources:
         dest = OUT / f"{src.stem}.pdf"
         print(f"- {src.name} → {dest.relative_to(ROOT)}")
-        if not (edge and edge_pdf(edge, src, dest)):
+        rendered = render_m4(src)
+        if not (edge and edge_pdf(edge, rendered, dest)):
             try:
-                reportlab_pdf(src, dest)
+                reportlab_pdf(rendered, dest)
                 print("  (đã dựng bằng reportlab dự phòng)")
             except Exception as exc:  # noqa: BLE001
                 print(f"  LỖI: {exc}")

@@ -15,6 +15,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import logging
+import logging.handlers
 import sys
 from pathlib import Path
 
@@ -23,7 +24,8 @@ def _setup_logging(data_dir: Path) -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s",
                         handlers=[logging.StreamHandler(sys.stdout),
-                                  logging.FileHandler(data_dir / "agent.log", encoding="utf-8")])
+                                  logging.handlers.RotatingFileHandler(data_dir / "agent.log", maxBytes=1_000_000, backupCount=3,
+                                                           encoding="utf-8")])
 
 
 def build_config(args, platform):
