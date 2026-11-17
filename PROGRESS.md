@@ -15,15 +15,17 @@ Cập nhật sau mỗi giai đoạn. Phiên mới: đọc `PROMPT_OGK.md` + tệ
 | 8 | F3 báo cáo | Xong | Test tích hợp 6 (xóa server + agent), PDF/CSV, lưu 90 ngày |
 | 9 | Chế độ service | Xong (mã) | `install_agent_service.bat`, `uninstall_agent.bat`, `tools/install_service.py`, `dns_config.ps1`, `browser_policy*.bat`; bước cần Admin → `docs/CHUA_KIEM_CHUNG.md` |
 | Cổng A | | **ĐẠT** (thẻ `cong-a`) | Bản sao sạch: `setup.bat` OK (không Node → dùng dist có sẵn), 77/77 test xanh trong bản sao; e2e tiến trình thật ĐẠT; TRACEABILITY đủ BB+NÊN; rà danh mục cấm sạch; README bản đầu. Ghi chú: `run_demo.bat` mở cửa sổ GUI chưa được bấm thử bằng tay (phiên người dùng đang khóa) — e2e chạy đúng các lệnh của run_server/run_agent_dev |
-| 10 | Tài liệu trọng tâm | Chưa | |
-| Cổng B | | Chưa | |
+| 10 | Tài liệu trọng tâm | Xong | M4 đo thật (`tests/results/m4/`); `BaoCaoKyThuatMang.pdf` (Edge, 12 trang, đã xem lại bố cục/dấu); `GIAO_THUC.md`, `PRIVACY.md` (124 cột/15 bảng), `PRIVACY_CHO_EM.md`, `THREATMODEL.md` (20 mối đe dọa + ASVS) — 2 subagent soạn, đã rà; sửa 15 lỗi mã do rà soát phát hiện (QĐ16) |
+| Cổng B | | **ĐẠT** (thẻ `cong-b`) | 90/90 test (61 unit + 29 tích hợp); e2e chạy lại ĐẠT (mở khóa 0,02 s) |
 | 11 | CÓ THÌ TỐT | Mã đã có phần lớn | F4.6 tạm nghỉ, F3.7 20-20-20, F1.7 nhiệm vụ, TOTP đã hiện thực; còn test riêng. F2.8 proxy HTTP chưa làm |
 | 12 | BaoCao, GiaiThichCode | Chưa | |
 | 13 | Nghiệm thu | Chưa | |
 
 ## Ghi chú kỹ thuật cho phiên sau
-- Chạy test: `set PYTHONUTF8=1` rồi `.venv\Scripts\python -m pytest` (77 test xanh lúc Cổng A: 60 unit + 17 tích hợp).
+- Chạy test: `set PYTHONUTF8=1` rồi `.venv\Scripts\python -m pytest` (90 test xanh lúc Cổng B: 61 unit + 29 tích hợp).
 - Build dashboard: `cd dashboard && ..\.tools\node\npm.cmd run build` — `dist/` được commit.
 - Chụp ảnh: `.venv\Scripts\python tools\screenshot_ui.py` (cần `pip install playwright`, dùng Edge có sẵn).
 - `localhost` trên Windows phân giải ::1 trước → agent kết nối IPv4 trước (`sync/pinning.py::connect_tcp`).
 - WebSocket: để thư viện `websockets` tự làm TLS rồi `check_pin(ws.socket)` trước khi gửi token (cách tự bọc socket TLS từng bị treo bắt tay).
+- Edge KHÔNG ghi được PDF vào đường dẫn có ký tự tiếng Việt → `tools/build_docs.py` in ra thư mục tạm rồi chuyển về.
+- `python.exe` của venv trên Windows là trình khởi chạy; đo tài nguyên phải lấy tiến trình con (`measure_resources.real_process`).

@@ -27,6 +27,9 @@ from ..services import audit, device_service, event_service, policy_service, rep
 router = APIRouter(tags=["device"])
 
 # Sự cố hệ thống agent được phép báo (ghi vào nhật ký kiểm toán, không vào bảng events)
+# Sau bao nhiêu giây không có tin từ agent thì kiểm lại token/thiết bị trên WebSocket (đóng 4401 nếu bị gỡ).
+WS_RECHECK_SECONDS = 30.0
+
 INCIDENT_TYPES = {"clock_tamper", "agent_self_stop", "policy_rejected", "policy_expired",
                   "tray_missing", "admin_user_warning", "uninstall"}
 
@@ -228,7 +231,7 @@ async def device_ws(websocket: WebSocket):
             await websocket.send_json({"type": "command", "command": cmd})
         while True:
             try:
-                msg = await asyncio.wait_for(websocket.receive_json(), timeout=30)
+                msg = await asyncio.wait_for(websocket.receive_json(), timeout=WS_RECHECK_SECONDS)
             except asyncio.TimeoutError:
                 # Mỗi 30 giây không có tin: kiểm lại token/thiết bị — thiết bị bị gỡ hoặc token hết hạn thì đóng.
                 with new_session() as db:

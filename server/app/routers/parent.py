@@ -7,6 +7,7 @@ lọc theo parent_id của phiên (owned_child, owned_device, hoặc join với 
 from __future__ import annotations
 
 import datetime as dt
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
@@ -407,7 +408,10 @@ def delete_child(child_id: int, body: DeleteChildIn, request: Request, parent: P
     if not verify_password(body.password, parent.password_hash):
         raise HTTPException(403, "Mật khẩu không đúng.")
     for dev in device_service.child_devices(db, child.id):
-        ctx.hub.notify(dev.id, {"type": "command", "command": {"id": 0, "type": "wipe", "payload": {}}})
+        # Lệnh xóa cache gửi trực tiếp qua WebSocket (máy đang tắt sẽ không nhận được — hạn chế đã ghi trong
+        # PRIVACY.md 8.2). id âm, duy nhất, để agent không bỏ qua do trùng id.
+        ctx.hub.notify(dev.id, {"type": "command", "command": {"id": -int(time.time() * 1000), "type": "wipe",
+                                                               "payload": {}}})
         device_service.revoke_device(db, dev)
     db.delete(child)
     audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=None,

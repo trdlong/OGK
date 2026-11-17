@@ -76,6 +76,30 @@ def test_heartbeat_interval_follows_server(paired):
     _parent, _cid, agent = paired
     assert agent.sync.sync_once()
     assert agent.sync.interval == 60.0
+    base = {"server_time": time.time(), "commands": [], "policy_version": 0}
+    agent.on_heartbeat(dict(base, heartbeat_seconds=5), 0.0)
+    assert agent.sync.interval == 10.0          # chặn dưới 10 s
+    agent.on_heartbeat(dict(base, heartbeat_seconds=1000), 0.0)
+    assert agent.sync.interval == 300.0         # chặn trên 300 s
+
+
+def test_ws_closes_revoked_device_on_recheck(paired, live_server, certs_dir, monkeypatch):
+    """Thiết bị bị phụ huynh gỡ trong lúc đang nối WebSocket → lần kiểm lại kế tiếp đóng với mã 4401."""
+    from websockets.exceptions import ConnectionClosed
+    from websockets.sync.client import connect
+    from server.app.routers import device as device_router
+    monkeypatch.setattr(device_router, "WS_RECHECK_SECONDS", 1.0)
+    parent, _cid, agent = paired
+    ctx = ssl.create_default_context(cafile=str(certs_dir / "ca.crt"))
+    uri = f"wss://localhost:{live_server.port}/api/v1/device/ws"
+    with connect(uri, ssl=ctx, proxy=None, open_timeout=10) as ws:
+        ws.send(json.dumps({"type": "auth", "token": agent.api.access_token()}))
+        assert json.loads(ws.recv(timeout=5))["type"] == "hello"
+        assert parent.c.delete(f"/devices/{agent.store.get('device_id')}").status_code == 200
+        with pytest.raises(ConnectionClosed) as exc:
+            while True:
+                ws.recv(timeout=5)
+        assert exc.value.rcvd is not None and exc.value.rcvd.code == 4401
 
 
 def test_refresh_token_expires_after_90_days(client):
@@ -104,11 +128,12 @@ def test_ws_requires_auth_message_type(paired, live_server, certs_dir):
     _parent, _cid, agent = paired
     ctx = ssl.create_default_context(cafile=str(certs_dir / "ca.crt"))
     uri = f"wss://localhost:{live_server.port}/api/v1/device/ws"
+    from websockets.exceptions import ConnectionClosed
     with connect(uri, ssl=ctx, proxy=None, open_timeout=10) as ws:
         ws.send(json.dumps({"type": "hello", "token": agent.api.access_token()}))  # sai loại thông điệp
-        with pytest.raises(Exception):
+        with pytest.raises(ConnectionClosed) as exc:
             ws.recv(timeout=5)
-        assert ws.close_code in (4401, None) or True
+        assert exc.value.rcvd is not None and exc.value.rcvd.code == 4401
     with connect(uri, ssl=ctx, proxy=None, open_timeout=10) as ws:
         ws.send(json.dumps({"type": "auth", "token": agent.api.access_token()}))
         assert json.loads(ws.recv(timeout=5))["type"] == "hello"
