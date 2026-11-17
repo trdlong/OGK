@@ -110,6 +110,7 @@ export type PolicySettings = {
     block: string[];
     safesearch: boolean;
     school_portals: string[];
+    path_block?: string[];
   };
   offline: { expiry_days: number; mode: string };
   eye_break: { enabled: boolean; interval_min: number };

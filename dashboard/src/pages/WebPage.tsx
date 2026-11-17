@@ -55,6 +55,40 @@ function DomainList({ id, label, items, onChange, placeholder }: { id: string; l
   );
 }
 
+function PathList({ items, onChange }: { items: string[]; onChange: (v: string[]) => void }) {
+  const [value, setValue] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    const v = value.trim().toLowerCase().replace(/^https?:\/\//, "");
+    if (!/^[a-z0-9.-]+\.[a-z]{2,}\/[^\s]+$/.test(v)) return setErr("Nhập dạng ten-mien/duong-dan, ví dụ: vidu.test/tro-choi");
+    setErr(null);
+    if (!items.includes(v)) onChange([...items, v]);
+    setValue("");
+  };
+  return (
+    <div className="stack" style={{ gap: "var(--space-2)" }}>
+      <p className="small muted">Chỉ có tác dụng với trang HTTP thường khi bật proxy cục bộ của OGK (mặc định tắt). Trang HTTPS chỉ chặn được theo tên miền vì OGK không giải mã nội dung mã hóa.</p>
+      <form className="row" onSubmit={add}>
+        <label htmlFor="path-rule" className="sr-only">Thêm luật đường dẫn</label>
+        <input id="path-rule" className="input" style={{ flex: "1 1 180px", width: "auto" }} placeholder="vidu.test/tro-choi" value={value} onChange={(e) => setValue(e.target.value)} />
+        <Button type="submit" variant="secondary"><Icon name="plus" size={18} /> Thêm</Button>
+      </form>
+      {err && <span className="error-text" role="alert">{err}</span>}
+      {items.length > 0 && (
+        <div className="chips">
+          {items.map((d) => (
+            <span key={d} className="chip">
+              {d}
+              <button type="button" aria-label={`Xóa ${d}`} onClick={() => onChange(items.filter((x) => x !== d))}><Icon name="x" size={14} /></button>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function WebPage() {
   const { meta } = useApp();
   return (
@@ -102,6 +136,9 @@ export default function WebPage() {
                 label="Bắt buộc SafeSearch"
                 description="Google, Bing, DuckDuckGo luôn lọc kết quả; YouTube bật Chế độ hạn chế."
               />
+            </Card>
+            <Card title="Chặn theo đường dẫn (nâng cao, tùy chọn)">
+              <PathList items={draft.web.path_block ?? []} onChange={(v) => set((d) => (d.web.path_block = v))} />
             </Card>
             <Card title="Danh sách an toàn — không bao giờ bị chặn">
               <div className="alert alert-info" style={{ marginBottom: "var(--space-3)" }}>

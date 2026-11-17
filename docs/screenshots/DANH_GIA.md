@@ -62,3 +62,7 @@ Xem bằng mắt các ảnh tiêu biểu (`overview`, `time`, `web`, `audit`, `r
 ### Điểm còn để ý (không nghiêm trọng)
 - Ảnh toàn trang không thể hiện vị trí thật của thanh dính (thanh điều hướng dưới, thanh Lưu) — công cụ cố ý cho chúng đứng yên khi chụp. Hành vi dính khi cuộn **chưa được kiểm bằng ảnh**; sinh viên xem trực tiếp khi chạy demo trên điện thoại.
 - Cửa sổ Tray (customtkinter) không chụp được bằng Playwright — đã chạy thử từng cửa sổ không lỗi (`python -m ogk_agent.tray --demo-windows`), việc xem bằng mắt đưa vào `docs/CHUA_KIEM_CHUNG.md`.
+
+## Vòng 5 — sau Chặng C (109 ảnh)
+
+Màn hình mới: hộp thoại "Xóa hẳn hồ sơ trẻ" (`dialog_delete_child_*`), thẻ "Chặn theo đường dẫn (nâng cao, tùy chọn)" trên trang Website. Máy đo: **0 lỗi console, 0 yêu cầu ra ngoài, 0 cuộn ngang**. Xem bằng mắt `dialog_delete_child_360` và `web_768`: chữ đủ dấu, không tràn/đè, nút "Xóa hẳn" bị mờ cho tới khi gõ đúng tên và nhập mật khẩu.

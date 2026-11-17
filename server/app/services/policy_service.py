@@ -64,6 +64,7 @@ DEFAULT_SETTINGS: dict = {
         "block": [],
         "safesearch": True,
         "school_portals": [],
+        "path_block": [],
     },
     "offline": {"expiry_days": 7, "mode": "fail_closed_limited"},
     "eye_break": {"enabled": True, "interval_min": 20},

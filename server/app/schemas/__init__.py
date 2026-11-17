@@ -114,6 +114,25 @@ class WebIn(Strict):
     block: list[str] = Field(default_factory=list, max_length=500)
     safesearch: bool = True
     school_portals: list[str] = Field(default_factory=list, max_length=50)
+    # F2.8: chặn theo đường dẫn (chỉ có tác dụng với HTTP thường qua proxy tùy chọn), dạng "ten-mien/tien-to"
+    path_block: list[str] = Field(default_factory=list, max_length=200)
+
+    @field_validator("path_block")
+    @classmethod
+    def _paths(cls, values: list[str]) -> list[str]:
+        out: list[str] = []
+        for v in values:
+            raw = v.strip().lower()
+            for prefix in ("http://", "https://"):
+                if raw.startswith(prefix):
+                    raw = raw[len(prefix):]
+            domain, sep, path = raw.partition("/")
+            if not sep or not path:
+                raise ValueError(f"Luật đường dẫn cần dạng ten-mien/duong-dan: {v}")
+            item = normalize_domain_input(domain) + "/" + path.split("?")[0].split("#")[0].strip("/")
+            if item not in out:
+                out.append(item)
+        return out
 
     @field_validator("allow", "block", "school_portals")
     @classmethod

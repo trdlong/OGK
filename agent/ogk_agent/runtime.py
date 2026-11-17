@@ -113,6 +113,7 @@ class AgentRuntime:
         self.dns_proxy: DnsProxy | None = None
         self.blockpage: BlockPageServer | None = None
         self.local_api: LocalApiServer | None = None
+        self.http_proxy = None
         self.dns_error: str | None = None
         self.dns_port_active: int | None = None
 
@@ -569,6 +570,14 @@ class AgentRuntime:
                     self.dns_proxy = None
                     self.dns_error = str(exc)
                     log.error("%s", exc)
+            if self.cfg.enable_http_proxy:  # F2.8 — tùy chọn, mặc định tắt
+                from .dns.http_proxy import HttpFilterProxy
+                try:
+                    self.http_proxy = HttpFilterProxy(self.matcher, lambda: self.policy.body.get("web", {}).get(
+                        "path_block", []), self.cfg.http_proxy_port, on_blocked=self.on_domain_blocked)
+                    self.http_proxy.start()
+                except OSError as exc:
+                    log.error("Không mở được proxy HTTP tùy chọn: %s", exc)
             try:
                 self.blockpage = BlockPageServer(self.cfg.block_port, self.block_reason)
                 self.blockpage.start()
@@ -630,7 +639,7 @@ class AgentRuntime:
         self._save_enforcer()
         self.sync.stop()
         self.ws.stop()
-        for comp in (self.dns_proxy, self.blockpage, self.local_api):
+        for comp in (self.dns_proxy, self.blockpage, self.local_api, self.http_proxy):
             if comp is not None:
                 try:
                     comp.stop()

@@ -39,7 +39,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F1.4 | BB | `core/enforcer.py` (10/5/1, ân hạn 60 s), `tray/windows/warning.py` | U:`test_warnings_then_grace_then_lock`, `test_grace_is_60_seconds`, `test_bonus_cancels_grace_and_rearms_warnings`; e2e | ✔ |
 | F1.5 | BB | `core/clock_guard.py` | U:`test_clock_rollback_3h_does_not_increase_quota`, `test_clock_rollback_same_day_quota_unchanged`, `test_clock_rollback_across_restart_detected`, `test_server_time_corrects_wall_drift` | ✔ (thật ⚙ 5.7) |
 | F1.6 | NÊN | `Timekeeper.group_used`, `runtime.group_exhausted`, `AppController` (chặn khi hết ngân sách), `DomainMatcher` (games=budget), trang Ứng dụng | U:`test_group_budget_independent_counters`, `test_category_rules_and_games_budget`; I:`test_08` (kịch bản hết ngân sách) | ✔ |
-| F1.7 | CTT | `models.Task`, `routers/parent.py::create_task/decide_task`, `routers/child.py::report_task`, trang Nhiệm vụ | ⏳ test riêng (Chặng C) | Mã ✔ |
+| F1.7 | CTT | `models.Task`, `routers/parent.py::create_task/decide_task` (duyệt → lệnh `add_time`), `routers/child.py::report_task`, trang Nhiệm vụ (phụ huynh + trẻ) | I:`test_f17_task_reward_full_flow` | ✔ |
 
 ## 4. F2 — Lọc ứng dụng và website
 
@@ -52,7 +52,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F2.5 | BB | `dns/safesearch.py`, `DnsResolver.handle` (A của tên đích) | U:`test_safesearch_mapping`; I:`test_tcp_and_safesearch_and_aaaa` | ✔ (`nslookup` thật ⚙ 2.5) |
 | F2.6 | NÊN | `dns/doh.py` (16 điểm cuối + canary), `tools/browser_policy.bat` / `browser_policy_remove.bat` | U:`test_doh_canary_and_endpoints_nxdomain` | ✔ / chính sách trình duyệt ⚙ 3.3 |
 | F2.7 | NÊN | `tools/dns_config.ps1 -Set` (tường lửa chặn 853 + 53 tới DNS công cộng), tài khoản chuẩn | CHUA_KIEM_CHUNG 3.1–3.2 | ⚙ |
-| F2.8 | CTT | — | — | ⏳ (Chặng C) |
+| F2.8 | CTT | `agent/ogk_agent/dns/http_proxy.py::HttpFilterProxy` (tùy chọn, mặc định tắt, `--http-proxy`): HTTP lọc theo đường dẫn `web.path_block`; HTTPS chỉ theo tên máy trong CONNECT, chuyển nguyên byte, không MITM; thẻ "Chặn theo đường dẫn" trên trang Website | I:`test_http_proxy.py` (5 test) | ✔ |
 
 ## 5. F3 — Ghi nhận và báo cáo
 
@@ -64,7 +64,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F3.4 | BB | `jobs/retention.py::purge_expired` (90 ngày), `services/wipe_service.py` (giữ nhật ký kiểm toán), `runtime.handle_command("wipe")`, `Settings.tsx::WipeCard` (2 bước + mật khẩu), xóa hẳn hồ sơ `parent.py::delete_child` | U:`test_retention_purges_older_than_90_days`; I:`test_6_wipe_server_and_agent`, `test_wipe_keeps_audit_and_clears_unsent_child_text`, `test_delete_child_profile_requires_name_and_password` | ✔ |
 | F3.5 | BB | `docs/PRIVACY.md` (một dòng cho mỗi cột của 15 bảng — đã đối chiếu `Base.metadata`); bỏ cột không dùng `sessions.reauth_at` | U:`test_event_schema_has_exactly_seven_data_columns` | ✔ |
 | F3.6 | NÊN | `services/report_export.py::report_csv/report_pdf` (BOM, Be Vietnam Pro) | I:`test_reports_shared_csv_pdf` | ✔ |
-| F3.7 | CTT | `runtime._eye_break`, `policy.eye_break`, công tắc trên trang Thời gian | ⏳ test riêng (Chặng C) | Mã ✔ |
+| F3.7 | CTT | `runtime._eye_break`, `policy.eye_break`, công tắc trên trang Thời gian, thông báo Tray | I:`test_f37_eye_break_reminder_and_toggle` | ✔ |
 
 ## 6. F4 — Agent, bảng điều khiển, cấu hình từ xa
 

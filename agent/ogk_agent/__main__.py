@@ -43,6 +43,8 @@ def build_config(args, platform):
         cfg.ca_file = str(Path(args.ca_file).resolve())
     if args.upstream:
         cfg.upstream_dns = args.upstream.split(",")
+    if getattr(args, "http_proxy", False):
+        cfg.enable_http_proxy = True
     if not cfg.pin_sha256:
         raise SystemExit("Chưa cấu hình pin chứng chỉ máy chủ. Dùng --pin-file certs\\server_pin.txt")
     cfg.save()
@@ -123,6 +125,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dns-port", type=int)
     ap.add_argument("--upstream", help="DNS thượng nguồn, phân tách bằng dấu phẩy")
     ap.add_argument("--no-tray-launch", action="store_true")
+    ap.add_argument("--http-proxy", action="store_true", help="bật proxy HTTP tùy chọn 127.0.0.1:8899 (F2.8)")
     ap.add_argument("--device-name", default="Máy tính của con")
     args = ap.parse_args(argv)
 
