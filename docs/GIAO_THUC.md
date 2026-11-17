@@ -645,6 +645,7 @@ Chỉ trả số đếm, không trả dữ liệu cá nhân của trẻ hay sự
 | `web.allow[]` / `web.block[]` | ≤ 500 tên miền mỗi danh sách, đã chuẩn hóa | `[]` | Danh sách riêng của phụ huynh |
 | `web.safesearch` | bool | `true` | Bắt buộc SafeSearch / YouTube Restricted qua DNS (F2.5) |
 | `web.school_portals[]` | ≤ 50 tên miền | `[]` | Cổng trường học, được hợp nhất vào danh sách luôn mở (NT6) |
+| `web.path_block[]` | ≤ 200 luật dạng `ten-mien/tien-to` (chuẩn hóa: bỏ `http(s)://`, query, `#`; 422 nếu thiếu đường dẫn) | `[]` | F2.8 — chặn theo đường dẫn, CHỈ có tác dụng với HTTP thường khi agent bật proxy tùy chọn (`--http-proxy`, 127.0.0.1:8899, mặc định tắt). HTTPS qua proxy chỉ lọc theo tên máy trong `CONNECT`, không giải mã (`agent/ogk_agent/dns/http_proxy.py`; test `tests/integration/test_http_proxy.py`) |
 | `offline.expiry_days` | int 1–60 | 7 | N ngày mất kết nối trước khi chính sách "hết hạn" (P5) |
 | `offline.mode` | `fail_closed_limited` \| `fail_open` | `fail_closed_limited` | Hành vi khi hết hạn (P5, QĐ5) |
 | `eye_break.enabled` | bool | `true` | Nhắc nghỉ mắt |
@@ -1087,3 +1088,12 @@ Thay đổi mới khác được phản ánh trong tài liệu: endpoint `POST /
 | 15 | `POST /children/{id}/delete` gửi lệnh `wipe` chỉ qua WS với `id = 0`, không lưu DB: thiết bị đang ngoại tuyến không nhận được lệnh xóa cache (khi bật lại nó chỉ nhận `401` vì đã bị thu hồi, dữ liệu cục bộ còn lại đến khi gỡ agent). Ngoài ra agent khử trùng lệnh theo `id`, nên nếu cùng một agent nhận lệnh `id = 0` lần thứ hai (ví dụ ghép đôi cho hồ sơ khác rồi hồ sơ đó cũng bị xóa) thì lần sau sẽ bị bỏ qua | Thấp | `parent.delete_child`, `runtime.handle_command` |
 | 16 | Kiểm lại định kỳ trên WS chỉ chạy khi 30 giây **không có** thông điệp từ agent; agent hiện chỉ gửi `ack` khi có lệnh nên điều kiện này gần như luôn xảy ra, nhưng về lý thuyết một luồng `ack`/`ping` liên tục dưới 30 giây sẽ làm hoãn việc kiểm lại | Thông tin | `device.device_ws` |
 | 17 | Ghép đôi lại cùng máy chỉ thu hồi thiết bị cũ **của cùng trẻ**; cùng máy ghép cho trẻ khác vẫn để lại bản ghi cũ ở trẻ kia (phụ huynh gỡ thủ công) | Thông tin | `device_service.enroll` |
+
+
+## Phụ lục — Bổ sung sau Chặng C (F2.8)
+
+- Trường mới trong chính sách: `web.path_block` (xem bảng trường của phong bì chính sách). Chính sách cũ không có trường này vẫn hợp lệ (mặc định `[]`).
+- Proxy HTTP/HTTPS cục bộ **tùy chọn, mặc định tắt** — không phải một API của server mà là một dịch vụ cục bộ của agent tại `127.0.0.1:8899`, bật bằng `python -m ogk_agent run --http-proxy …`. Trình duyệt phải được cấu hình dùng proxy này.
+  - `GET http://host/duong-dan` → tra `DomainMatcher` (như DNS) rồi `web.path_block`; bị chặn → `403` kèm trang giải thích; được phép → chuyển tiếp với `Connection: close`.
+  - `CONNECT host:443` → chỉ xét tên máy; bị chặn → `403`; được phép → `200 Connection Established` và nối ống hai chiều, **không giải mã TLS**.
+  - Không ghi URL/đường dẫn; khi chặn chỉ báo tên miền cấp hai (sự kiện `blocked_domain`).

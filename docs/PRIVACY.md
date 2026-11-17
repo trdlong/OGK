@@ -162,7 +162,7 @@ Phụ huynh thấy việc đồng ý của mình qua dòng `consent.given` trong
 | `id` | Rõ | Khóa chính; cũng là `policy_id` trong sự kiện (giải thích "luật nào đã chặn") | Mọi phiên bản được giữ đến khi phụ huynh xóa hồ sơ trẻ (mục 8.2) (không thuộc tác vụ 90 ngày; "xóa toàn bộ" **giữ** chính sách để máy vẫn được bảo vệ) | Nội bộ |
 | `child_id` | Rõ | Chính sách của trẻ nào | Như trên | Nội bộ |
 | `version` | Rõ | Số phiên bản tăng dần; agent từ chối phiên bản cũ hơn (chống phát lại) | Như trên | PH, Agent |
-| `body_json` | Rõ | Nội dung luật: quota, lịch, nhóm ứng dụng, danh sách cho phép/chặn, `rule_owner` (tên hiển thị phụ huynh), danh sách NT6, bảng phân loại. Là **luật**, không phải dữ liệu sử dụng của trẻ; phải rõ để agent kiểm chữ ký | Như trên | PH, Trẻ (bản tóm tắt "Luật của em"), Agent |
+| `body_json` | Rõ | Nội dung luật: quota, lịch, nhóm ứng dụng, danh sách cho phép/chặn, luật chặn theo đường dẫn do phụ huynh đặt (`web.path_block`, F2.8 — không phải lịch sử truy cập), `rule_owner` (tên hiển thị phụ huynh), danh sách NT6, bảng phân loại. Là **luật**, không phải dữ liệu sử dụng của trẻ; phải rõ để agent kiểm chữ ký | Như trên | PH, Trẻ (bản tóm tắt "Luật của em"), Agent |
 | `signature` | Rõ (chữ ký Ed25519) | Agent kiểm toàn vẹn; sai chữ ký thì từ chối | Như trên | Agent |
 | `created_at` | Rõ | Thời điểm phát hành | Như trên | Nội bộ |
 | `created_by` | Rõ | Phụ huynh đã phát hành phiên bản này. Hiện chỉ lưu; người thay đổi được hiển thị qua `audit_log` | Như trên | Nội bộ |

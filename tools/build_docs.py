@@ -106,10 +106,17 @@ def md_table_to_html(md: str) -> tuple[str, str]:
 
 
 def render_m4(src: Path) -> Path:
-    """Chèn bảng kết quả đo thật (tests/results/m4/*_summary.md) vào bản sao HTML trước khi in PDF."""
+    """Chuẩn bị bản HTML để in: ghép các phần `<!--INCLUDE:ten_tep.html-->` (lấy nội dung trong <body>) và chèn
+    bảng kết quả đo thật (tests/results/m4/*_summary.md) vào chỗ đánh dấu M4."""
     text = src.read_text(encoding="utf-8")
+    for m in re.finditer(r"<!--INCLUDE:([\w.\-]+)-->", text):
+        part = (src.parent / m.group(1)).read_text(encoding="utf-8")
+        body = re.search(r"<body[^>]*>([\s\S]*)</body>", part)
+        text = text.replace(m.group(0), body.group(1) if body else part)
     if "<!--M4_" not in text:
-        return src
+        out = src.with_name(f"_render_{src.name}")
+        out.write_text(text, encoding="utf-8")
+        return out
     m4 = ROOT / "tests" / "results" / "m4"
     env_used = ""
     for marker, fname in [("M4_RESOURCES", "resources_summary.md"), ("M4_DNS", "dns_summary.md"),
