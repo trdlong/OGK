@@ -123,3 +123,9 @@ Hai lượt rà soát tài liệu (giao thức; quyền riêng tư + STRIDE) đ�
 ## QĐ15. Phát hiện khóa phiên ở chế độ dev
 
 Ở chế độ dev, Tray chạy cùng phiên người dùng và báo "phiên có đang khóa không" mỗi 5 giây; agent tin báo cáo của Tray khi Tray còn sống. Ở chế độ service, agent kết hợp báo cáo của Tray, thông báo `SERVICE_CONTROL_SESSIONCHANGE` và truy vấn `WTSQuerySessionInformation`. Ghi chú kiểm chứng: lần chạy `tools/e2e_demo_check.py` đầu tiên diễn ra lúc phiên Windows thật **đang khóa** (người dùng rời máy) — agent đã KHÔNG đếm giờ nên quota 3 phút không hết sau 5,5 phút (`tests/results/e2e_demo_lan1_phien_khoa.txt`), đúng yêu cầu F1.3.
+
+## QĐ17. Màn hình khóa ở chế độ dev là cửa sổ "giả lập máy của trẻ"
+
+Phát hiện khi người dùng chạy thử `run_demo.bat`: ở chế độ dev, phụ huynh và "máy của trẻ" là **cùng một máy**, nên bấm "Khóa ngay" làm lớp phủ toàn màn hình che luôn dashboard — người demo không mở khóa được (phải dừng tiến trình). Quyết định: chế độ dev hiện màn hình khóa thành cửa sổ lớn có nhãn "giả lập máy của trẻ", di chuyển/thu nhỏ/đóng được (đóng thì không bật lại cho tới khi trạng thái khóa thay đổi). Chế độ service (máy thật của trẻ) giữ lớp phủ toàn màn hình, luôn trên cùng, tự mở lại và dự phòng `WTSDisconnectSession`. Biến môi trường `OGK_TRAY_FULLSCREEN=1` buộc toàn màn hình ở chế độ dev để quay video. Mã: `tray/windows/lock.py::LockOverlay(demo=…)`, `tray/tray_app.py::_apply_status`.
+
+Cùng lúc sửa: chỉ cho một Tray chạy mỗi phiên (mutex `Local\OGK_Tray`), `stop_demo.bat` dọn mọi tiến trình OGK còn sót của thư mục, thêm `trust_lab_ca.bat` để bỏ cảnh báo chứng chỉ.

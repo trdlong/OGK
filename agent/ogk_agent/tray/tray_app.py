@@ -118,6 +118,7 @@ class TrayApp:
         self.status: dict = {"state": "unpaired", "paired": False}
         self.last_note = 0
         self.lock_overlay: LockOverlay | None = None
+        self.lock_dismissed: str | None = None  # chế độ dev: người demo đã đóng cửa sổ khóa giả lập
         self.grace_window: GraceWindow | None = None
         self.pair_window: PairWindow | None = None
         self.icon = pystray.Icon("OGK", make_icon(STATE_COLORS["unpaired"]), "OGK", menu=self._menu())
@@ -229,15 +230,26 @@ class TrayApp:
         for n in s.get("notifications", []):
             self.last_note = max(self.last_note, n["id"])
             self._handle_note(n)
-        # Lớp phủ khóa: hiện khi đang khóa, tự mở lại nếu bị đóng
+        # Lớp phủ khóa: hiện khi đang khóa, tự mở lại nếu bị đóng.
+        # Chế độ dev (một máy vừa là "máy phụ huynh" vừa là "máy của trẻ"): cửa sổ giả lập, đóng thì không bật lại
+        # cho tới khi trạng thái khóa thay đổi — để người demo vào được dashboard. OGK_TRAY_FULLSCREEN=1 để quay video.
+        demo = s.get("mode") == "dev" and os.environ.get("OGK_TRAY_FULLSCREEN") != "1"
+        lock_key = f"{s.get('state')}:{s.get('reason')}"
         if s.get("state") == "locked":
-            if self.lock_overlay is None or not self.lock_overlay.visible():
+            dismissed = demo and self.lock_dismissed == lock_key
+            # demo: chỉ mở lại khi cửa sổ thật sự bị hủy (thu nhỏ thì để yên); máy thật: mở lại nếu bị che/đóng
+            gone = self.lock_overlay is None or not (
+                self.lock_overlay.win.winfo_exists() if demo else self.lock_overlay.visible())
+            if not dismissed and gone:
                 self.lock_overlay = LockOverlay(self.root, s.get("reason", ""), s.get("reason_text", ""),
                                                 s.get("rule_owner", "Bố mẹ"), s.get("emergency_numbers", []),
-                                                self.open_more_time)
-        elif self.lock_overlay is not None:
-            self.lock_overlay.close()
-            self.lock_overlay = None
+                                                self.open_more_time, demo=demo,
+                                                on_dismiss=lambda: setattr(self, "lock_dismissed", lock_key))
+        else:
+            self.lock_dismissed = None
+            if self.lock_overlay is not None:
+                self.lock_overlay.close()
+                self.lock_overlay = None
         if s.get("state") == "grace":
             if self.grace_window is None or not self.grace_window.win.winfo_exists():
                 self.grace_window = GraceWindow(self.root, lambda: self.status.get("grace_left", 0),

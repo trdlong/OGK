@@ -38,6 +38,7 @@ def demo_windows(seconds: float = 1.5) -> int:
         ("response", lambda: ResponseWindow(root, True, "Mẹ cho thêm 15 phút, làm bài xong rồi nghỉ nhé!", "more_time")),
         ("about", lambda: AboutWindow(root, noop)),
         ("pair", lambda: PairWindow(root, lambda c: (False, "Mã không đúng"))),
+        ("lock_demo", lambda: LockOverlay(root, "parent", "Bố mẹ vừa tạm khóa máy.", "Mẹ", emergency, noop, demo=True)),
         ("lock", lambda: LockOverlay(root, "quota", "Hôm nay em đã dùng máy đủ rồi. Hẹn gặp lại ngày mai!", "Mẹ",
                                      emergency, noop)),
     ]

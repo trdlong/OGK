@@ -10,7 +10,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import big_button, body_label, mascot, title_label
+from .common import big_button, body_label, mascot, title_label  # noqa: F401
 
 WHEN_TEXT = {
     "quota": "Em dùng lại được vào ngày mai.",
@@ -20,15 +20,41 @@ WHEN_TEXT = {
 
 
 class LockOverlay:
-    def __init__(self, master, reason: str, reason_text: str, owner: str, emergency: list, on_more_time):
+    """Màn hình khóa.
+
+    demo=False (máy thật của trẻ, chế độ service): phủ toàn màn hình, luôn trên cùng.
+    demo=True (chế độ dev — phụ huynh và "máy của trẻ" là CÙNG một máy): hiện thành cửa sổ lớn có nhãn
+    "giả lập máy của trẻ", di chuyển/đóng được, để người demo vẫn chuyển sang dashboard mở khóa hoặc duyệt yêu cầu.
+    Phủ toàn màn hình ở chế độ dev sẽ khóa luôn màn hình của người demo (không vào được dashboard).
+    """
+
+    def __init__(self, master, reason: str, reason_text: str, owner: str, emergency: list, on_more_time,
+                 demo: bool = False, on_dismiss=None):
         self.win = ctk.CTkToplevel(master)
-        self.win.title("OGK — Máy đang tạm nghỉ")
         self.win.configure(fg_color=theme.CREAM)
-        self.win.attributes("-fullscreen", True)
-        self.win.attributes("-topmost", True)
-        self.win.protocol("WM_DELETE_WINDOW", lambda: None)  # nút X không đóng; Alt+F4/Task Manager vẫn được
+        if demo:
+            self.win.title("OGK — Màn hình khóa (giả lập máy của trẻ — chế độ demo)")
+            self.win.geometry("820x760")
+            self.win.attributes("-topmost", False)
+            self.win.after(50, self.win.lift)
+
+            def dismiss():
+                if on_dismiss:
+                    on_dismiss()
+                self.close()
+            self.win.protocol("WM_DELETE_WINDOW", dismiss)
+            banner = ctk.CTkFrame(self.win, fg_color=theme.SUN_SOFT, corner_radius=0)
+            banner.pack(fill="x")
+            body_label(banner, "CHẾ ĐỘ DEMO TRÊN MỘT MÁY — trên máy thật của trẻ, màn hình này phủ toàn màn hình. "
+                               "Mở dashboard (https://localhost:8443) để Mở khóa hoặc duyệt “Xin thêm giờ”.",
+                       size=13).pack(padx=16, pady=8)
+        else:
+            self.win.title("OGK — Máy đang tạm nghỉ")
+            self.win.attributes("-fullscreen", True)
+            self.win.attributes("-topmost", True)
+            self.win.protocol("WM_DELETE_WINDOW", lambda: None)  # nút X không đóng; Alt+F4/Task Manager vẫn được
         wrap = ctk.CTkFrame(self.win, fg_color=theme.SURFACE, corner_radius=28)
-        wrap.place(relx=0.5, rely=0.5, anchor="center")
+        wrap.place(relx=0.5, rely=0.55 if demo else 0.5, anchor="center")
         inner = ctk.CTkFrame(wrap, fg_color=theme.SURFACE)
         inner.pack(padx=48, pady=36)
         mascot(inner, "sleep", 120, bg=theme.SURFACE).pack()

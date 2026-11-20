@@ -46,6 +46,8 @@ OGK **chỉ ghi**: tên ứng dụng, tên miền cấp hai, thời lượng, th
 6. Trên màn hình khóa bấm **Xin bố mẹ thêm giờ**.
 7. Dashboard → **Yêu cầu của con** → **Đồng ý**, nhập lời nhắn → máy mở khóa trong vài giây và hiện lời nhắn cho trẻ.
 
+> **Demo trên một máy:** ở chế độ dev, "máy của trẻ" chính là máy bạn đang dùng. Vì vậy màn hình khóa hiện thành **cửa sổ "giả lập máy của trẻ"** (đóng/thu nhỏ được) thay vì phủ toàn màn hình — để bạn vẫn chuyển sang dashboard bấm **Mở khóa** hoặc duyệt **Xin thêm giờ**. Trên máy thật của trẻ (chế độ service) màn hình khóa phủ toàn màn hình. Muốn quay video với màn hình khóa toàn màn hình ở chế độ dev: chạy `set OGK_TRAY_FULLSCREEN=1` rồi `run_tray.bat` (thoát bằng cách bấm Mở khóa trên dashboard từ điện thoại, hoặc Ctrl+Alt+Del → Task Manager → kết thúc `pythonw.exe`, rồi `stop_demo.bat`).
+>
 > Kiểm tra tự động cùng luồng này (không cần bấm chuột): `.venv\Scripts\python tools\e2e_demo_check.py` → kết quả ở `tests/results/e2e_demo.txt`.
 
 Dừng demo: **`stop_demo.bat`**.
