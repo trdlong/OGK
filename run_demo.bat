@@ -19,6 +19,9 @@ if not exist ".venv\ogk_setup_ok.txt" (
   )
 )
 
+echo [0/4] Don cac tien trinh demo con sot tu lan truoc ...
+".venv\Scripts\python.exe" tools\stop_demo.py >nul 2>nul
+
 echo [1/4] Mo OGK-Server ...
 start "OGK Server" cmd /k "%~dp0run_server.bat"
 
@@ -41,8 +44,9 @@ echo ==========================================================
 echo  OGK DANG CHAY
 echo  Dashboard : https://localhost:8443
 echo  Tai khoan demo : demo@ogk.lab  /  OgkDemo@2026
-echo  (Trinh duyet canh bao chung chi tu ky: xem README muc
-echo   "Tin cay CA phong lab", hoac bam Nang cao - Tiep tuc.)
+echo  Trinh duyet canh bao "not private" vi chung chi tu ky:
+echo   - bam Nang cao/Advanced - Tiep tuc, HOAC
+echo   - chay trust_lab_ca.bat MOT LAN de het canh bao (go: untrust_lab_ca.bat)
 echo.
 echo  Ghep doi agent: tren dashboard vao "Tre va thiet bi",
 echo  tao ma ghep doi roi nhap vao cua so "OGK Agent (dev)".

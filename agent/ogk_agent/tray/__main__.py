@@ -72,6 +72,24 @@ def demo_windows(seconds: float = 1.5) -> int:
     return 1 if errors else 0
 
 
+_MUTEX = None
+
+
+def acquire_single_instance() -> bool:
+    """Chỉ cho MỘT Tray chạy trong mỗi phiên Windows (mutex có tên "Local\\OGK_Tray").
+
+    Nếu đã có Tray (ví dụ còn sót từ lần demo trước, hoặc agent vừa mở lại Tray), bản mới thoát ngay để trẻ
+    không thấy hai biểu tượng và hai cửa sổ trùng nhau. Mutex tự giải phóng khi tiến trình kết thúc.
+    """
+    global _MUTEX
+    import ctypes
+    ERROR_ALREADY_EXISTS = 183
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    _MUTEX = kernel32.CreateMutexW(None, False, "Local\\OGK_Tray")
+    return bool(_MUTEX) and kernel32.GetLastError() != ERROR_ALREADY_EXISTS
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="OGK Tray UI")
     ap.add_argument("--data-dir", default=".devdata")
@@ -89,6 +107,9 @@ def main() -> None:
         (data_dir / "tray.pid").write_text(str(os.getpid()))  # cho stop_demo.bat (chế độ dev)
     except OSError:
         pass  # chế độ service: thư mục ProgramData chỉ SYSTEM/Admin ghi được
+    if not acquire_single_instance():
+        logging.info("Tray OGK đã chạy trong phiên này — thoát để không hiện hai biểu tượng/cửa sổ.")
+        return
     TrayApp(data_dir).run()
 
 

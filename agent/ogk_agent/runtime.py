@@ -563,13 +563,14 @@ class AgentRuntime:
                     self.dns_port_active = port
                     self.dns_error = None
                     if port != self.cfg.dns_port:
-                        log.warning("Cổng DNS %s bận, dùng cổng dự phòng %s (kiểm tra: nslookup -port=%s olm.vn 127.0.0.1)",
-                                    self.cfg.dns_port, port, port)
+                        log.warning("Cổng DNS %s bận (thường do dịch vụ mDNS của Windows), dùng cổng dự phòng %s. "
+                                    "Kiểm tra: .venv\\Scripts\\python tools\\dns_dev_check.py", self.cfg.dns_port, port)
                     break
                 except (RuntimeError, OSError) as exc:
                     self.dns_proxy = None
                     self.dns_error = str(exc)
-                    log.error("%s", exc)
+                    if port == ports[-1]:
+                        log.error("%s", exc)  # mọi cổng đều bận mới là lỗi thật
             if self.cfg.enable_http_proxy:  # F2.8 — tùy chọn, mặc định tắt
                 from .dns.http_proxy import HttpFilterProxy
                 try:

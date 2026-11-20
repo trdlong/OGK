@@ -59,7 +59,8 @@ Dừng demo: **`stop_demo.bat`**.
 | `run_server.bat` / `run_agent_dev.bat` / `run_tray.bat` | Chạy riêng từng thành phần | Không |
 | `run_tests.bat` | Chạy toàn bộ pytest, lưu kết quả vào `tests/results/` | Không |
 | `build_docs.bat` | Dựng lại PDF/DOCX trong `docs/` | Không |
-| `stop_demo.bat` | Dừng các tiến trình demo | Không |
+| `stop_demo.bat` | Dừng mọi tiến trình demo OGK của thư mục này (kể cả tiến trình còn sót từ lần trước) | Không |
+| `trust_lab_ca.bat` / `untrust_lab_ca.bat` | Tin cậy / gỡ CA phòng lab cho tài khoản hiện tại (hết cảnh báo "not private") | Không |
 | `install_agent_service.bat` | Cài agent làm Windows Service trên máy của trẻ (xem `agent/HUONG_DAN_CAI_DICH_VU.md`) | **Có** |
 | `uninstall_agent.bat` | Gỡ hợp pháp (cần mật khẩu phụ huynh), khôi phục DNS | **Có** |
 
@@ -67,7 +68,8 @@ Dừng demo: **`stop_demo.bat`**.
 
 `setup.bat` sinh một CA tự ký riêng cho máy này tại `certs\ca.crt` (khóa riêng `certs\ca.key` **không bao giờ** được chia sẻ hay commit).
 
-- **Tin cậy (chỉ tài khoản hiện tại, không cần Admin):** nhấp đúp `certs\ca.crt` → *Install Certificate* → *Current User* → *Place all certificates in the following store* → **Trusted Root Certification Authorities** → Finish. Đóng hẳn trình duyệt rồi mở lại.
+- **Cách nhanh nhất:** nhấp đúp **`trust_lab_ca.bat`** (một lần, không cần Admin; Windows hỏi xác nhận → Yes), đóng hết cửa sổ trình duyệt rồi mở lại. Gỡ: **`untrust_lab_ca.bat`**.
+- **Hoặc làm tay (chỉ tài khoản hiện tại, không cần Admin):** nhấp đúp `certs\ca.crt` → *Install Certificate* → *Current User* → *Place all certificates in the following store* → **Trusted Root Certification Authorities** → Finish. Đóng hẳn trình duyệt rồi mở lại.
 - **Điện thoại trong cùng mạng:** chứng chỉ máy chủ có sẵn IP LAN của máy. Mở `https://<IP-LAN>:8443`, chấp nhận cảnh báo (hoặc cài `ca.crt` vào điện thoại).
 - **Gỡ sau khi demo:** `certmgr.msc` → *Trusted Root Certification Authorities → Certificates* → xóa mục **OGK Lab CA**.
 
@@ -93,7 +95,8 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | Lỗi khi `pip install` | Kiểm tra mạng/proxy rồi chạy lại `setup.bat` |
 | Cổng 8443 đang bị chiếm | `netstat -ano | findstr :8443` → dừng tiến trình đó, hoặc đổi `OGK_PORT` trong `.env` |
 | Agent báo "Không mở được cổng DNS 5353" | Bình thường trên Windows 10/11: cổng 5353 thuộc dịch vụ mDNS. Agent tự chuyển sang cổng **15353**; kiểm tra bằng `.venv\Scripts\python tools\dns_dev_check.py` (mong đợi `www.facebook.com -> 127.0.0.1`) |
-| Trình duyệt báo chứng chỉ không tin cậy | Xem mục 4 |
+| Trình duyệt báo "Your connection is not private" | Bình thường với chứng chỉ tự ký: bấm *Advanced → Proceed*, hoặc chạy `trust_lab_ca.bat` một lần (mục 4) |
+| Hiện hai cửa sổ "Nhập mã ghép đôi" / hai biểu tượng | Do tiến trình Tray cũ còn sót: chạy `stop_demo.bat` rồi `run_demo.bat` (bản mới tự dọn và chỉ cho một Tray chạy) |
 | Agent báo "Pin không khớp" | Chứng chỉ máy chủ đã được sinh lại. Chạy lại `run_agent_dev.bat` (đọc `certs\server_pin.txt` mới); với bản service phải chép `certs\server_pin.txt` mới và ghép đôi lại |
 | Biểu tượng khay không hiện | Chạy `run_tray.bat`. Agent tự thử mở lại Tray sau 15 giây; nếu 60 giây vẫn không có biểu tượng, agent **tự dừng** (thiết kế chống lạm dụng F5.9) |
 | Dashboard trống/ lỗi 503 | Chưa có bản build: cài Node.js LTS rồi chạy lại `setup.bat` |
