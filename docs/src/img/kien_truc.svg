@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="770" viewBox="0 0 1200 770">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f5e63"/></marker></defs>
+<rect width="1200" height="770" fill="#ffffff"/>
+<rect x="20" y="20" width="520" height="730" rx="16" fill="#fbf6ec" stroke="#e3d9c6" stroke-width="2"/>
+<text x="36" y="50" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="bold" fill="#1f2a2e" text-anchor="start">MÁY CỦA TRẺ (Windows 10/11, tài khoản chuẩn)</text>
+<rect x="36" y="66" width="488" height="432" rx="12" fill="#ffffff" stroke="#0f5e63" stroke-width="2.5"/>
+<text x="50" y="94" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f5e63" text-anchor="start">OGK-Agent — Windows Service (LocalSystem)</text>
+<text x="50" y="114" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="start" font-style="italic">chế độ dev: tiến trình console trong phiên người dùng</text>
+<rect x="50" y="128" width="228" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="62" y="152" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Policy Enforcer</text>
+<text x="62" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">quota, lịch 7×48, cảnh báo,</text>
+<text x="62" y="188" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">ân hạn 60 s, khóa máy</text>
+<rect x="290" y="128" width="222" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="302" y="152" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Timekeeper + Clock Guard</text>
+<text x="302" y="172" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">đồng hồ đơn điệu,</text>
+<text x="302" y="188" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">chống chỉnh giờ (120 s)</text>
+<rect x="50" y="212" width="228" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="62" y="236" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">App Controller</text>
+<text x="62" y="256" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">psutil quét 2 s,</text>
+<text x="62" y="272" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">tên tiến trình + SHA-256</text>
+<rect x="290" y="212" width="222" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="302" y="236" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">DNS Proxy (UDP + TCP)</text>
+<text x="302" y="256" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">127.0.0.1:53</text>
+<text x="302" y="272" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">(dev: 5353, dự phòng 15353)</text>
+<rect x="50" y="296" width="228" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="62" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Đồng bộ (sync/)</text>
+<text x="62" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">heartbeat 60 s · WSS lệnh khẩn</text>
+<text x="62" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">hàng đợi ngoại tuyến</text>
+<rect x="290" y="296" width="222" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="302" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Kho cục bộ</text>
+<text x="302" y="340" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">agent.db (SQLite)</text>
+<text x="302" y="356" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">token.bin (DPAPI)</text>
+<rect x="50" y="380" width="462" height="104" rx="10" fill="#e3f1ef" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="62" y="404" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">API cục bộ 127.0.0.1:47913 (ipc/local_api.py)</text>
+<text x="62" y="424" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">token sinh mới mỗi lần khởi động (X-OGK-Token)</text>
+<text x="62" y="440" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">chỉ thao tác ở mức quyền của trẻ: xem trạng thái, xin thêm giờ,</text>
+<text x="62" y="456" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">báo chặn nhầm, nhịp biểu tượng — không nới lỏng được luật</text>
+<line x1="280" y1="500" x2="280" y2="566" stroke="#0f5e63" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="292" y="530" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0f5e63" text-anchor="start">HTTP 127.0.0.1 + token cục bộ</text>
+<text x="292" y="548" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#0f5e63" text-anchor="start">Tray gửi nhịp mỗi 5 s (F5.9)</text>
+<rect x="36" y="568" width="488" height="104" rx="10" fill="#fff4d6" stroke="#c99a1e" stroke-width="1.5"/>
+<text x="48" y="592" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Tray UI (quyền của trẻ) — pystray + customtkinter</text>
+<text x="48" y="612" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">biểu tượng khay LUÔN hiện + thông báo khi khởi động (NT1)</text>
+<text x="48" y="628" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">thời gian còn lại, Xin thêm giờ, Em nghĩ bị chặn nhầm</text>
+<text x="48" y="644" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">cửa sổ cảnh báo, giải thích chặn, màn hình khóa (111–115)</text>
+<rect x="36" y="684" width="488" height="52" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="48" y="708" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0b4a4e" text-anchor="start">Trình duyệt của trẻ → stub resolver Windows → DNS Proxy</text>
+<text x="48" y="728" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">bị chặn → 127.0.0.1 + thông báo Tray có lý do, ai đặt luật (NT4)</text>
+<line x1="524" y1="200" x2="680" y2="200" stroke="#0f5e63" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="602" y="224" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0f5e63" text-anchor="middle">HTTPS + WSS</text>
+<text x="602" y="240" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#0f5e63" text-anchor="middle">TLS ≥ 1.2, ghim SPKI</text>
+<text x="602" y="256" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#0f5e63" text-anchor="middle">heartbeat 60 s</text>
+<text x="602" y="272" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#0f5e63" text-anchor="middle">lệnh khẩn &lt; 5 s</text>
+<rect x="680" y="30" width="500" height="345" rx="12" fill="#ffffff" stroke="#0f5e63" stroke-width="2.5"/>
+<text x="696" y="58" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f5e63" text-anchor="start">OGK-Server — FastAPI + Uvicorn (TLS)</text>
+<text x="696" y="78" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="start" font-style="italic">https://localhost:8443 · API /api/v1 · OpenAPI</text>
+<rect x="695" y="92" width="230" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="707" y="116" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">routers/</text>
+<text x="707" y="136" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">auth · parent · device · child</text>
+<text x="707" y="152" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">WebSocket /device/ws</text>
+<rect x="935" y="92" width="230" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="947" y="116" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">services/</text>
+<text x="947" y="136" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">chính sách, ghép đôi, sự kiện,</text>
+<text x="947" y="152" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">báo cáo, xóa dữ liệu, WS hub</text>
+<rect x="695" y="176" width="230" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="707" y="200" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">security/</text>
+<text x="707" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">Argon2id · phiên · CSRF</text>
+<text x="707" y="236" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">AES-256-GCM · Ed25519</text>
+<rect x="935" y="176" width="230" height="74" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="947" y="200" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">jobs/retention.py</text>
+<text x="947" y="220" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">tự xóa dữ liệu quá 90 ngày</text>
+<text x="947" y="236" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">(khởi động + mỗi 6 giờ)</text>
+<rect x="695" y="260" width="470" height="100" rx="10" fill="#e3f1ef" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="707" y="284" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">SQLite (WAL) + SQLAlchemy + Alembic</text>
+<text x="707" y="304" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">15 bảng: parents, children, devices, consents, policies,</text>
+<text x="707" y="320" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">events (7 trường), daily_usage, child_requests, audit_log…</text>
+<text x="707" y="336" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">trường nhạy cảm mã hóa AES-GCM, token chỉ lưu SHA-256</text>
+<line x1="930" y1="377" x2="930" y2="466" stroke="#0f5e63" stroke-width="2" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text x="942" y="412" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0f5e63" text-anchor="start">HTTPS · cookie phiên HttpOnly,</text>
+<text x="942" y="430" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#0f5e63" text-anchor="start">Secure, SameSite=Lax + CSRF</text>
+<rect x="680" y="468" width="500" height="206" rx="12" fill="#e3f1ef" stroke="#0f5e63" stroke-width="2.5"/>
+<text x="696" y="496" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="bold" fill="#0f5e63" text-anchor="start">Dashboard — React + Vite + TypeScript</text>
+<text x="696" y="516" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="start" font-style="italic">bản build tĩnh dashboard/dist do server phục vụ (không CDN)</text>
+<rect x="695" y="530" width="230" height="130" rx="10" fill="#ffffff" stroke="#0f5e63" stroke-width="1.5"/>
+<text x="707" y="554" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Phụ huynh (parent)</text>
+<text x="707" y="574" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">tổng quan, khóa ngay/+15 phút</text>
+<text x="707" y="590" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">quota, lịch 7×48, ứng dụng,</text>
+<text x="707" y="606" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">website, yêu cầu của con,</text>
+<text x="707" y="622" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">báo cáo, nhật ký, cài đặt</text>
+<rect x="935" y="530" width="230" height="130" rx="10" fill="#fff4d6" stroke="#c99a1e" stroke-width="1.5"/>
+<text x="947" y="554" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#0b4a4e" text-anchor="start">Trang của trẻ (child-view)</text>
+<text x="947" y="574" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">Hôm nay em đã dùng gì</text>
+<text x="947" y="590" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">Luật của em và ai đã đổi</text>
+<text x="947" y="606" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">OGK ghi nhận gì về em</text>
+<text x="947" y="622" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">nhiệm vụ thưởng giờ</text>
+<rect x="680" y="694" width="500" height="52" rx="10" fill="#f4eee2" stroke="#8a9a9f" stroke-width="1.5"/>
+<text x="692" y="718" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#0b4a4e" text-anchor="start">DNS thượng nguồn (mặc định 1.1.1.1, 8.8.8.8)</text>
+<text x="692" y="738" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">chỉ nhận truy vấn tên miền được phép, không kèm định danh trẻ</text>
+<line x1="540" y1="718" x2="680" y2="718" stroke="#0f5e63" stroke-width="2" marker-end="url(#ah)"/>
+<text x="610" y="708" font-family="Segoe UI, Arial, sans-serif" font-size="11" font-weight="normal" fill="#55646a" text-anchor="middle">truy vấn được phép</text>
+</svg>
