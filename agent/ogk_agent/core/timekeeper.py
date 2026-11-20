@@ -79,7 +79,3 @@ class Timekeeper:
         if budget_sec is None:
             return None
         return budget_sec - self.group_used.get(group, 0.0)
-
-    def reset_today(self) -> None:
-        """Dùng khi phụ huynh xóa toàn bộ dữ liệu: xóa lịch sử, nhưng KHÔNG cho thêm giờ hôm nay."""
-        self.persist()

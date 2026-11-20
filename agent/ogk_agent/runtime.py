@@ -599,14 +599,11 @@ class AgentRuntime:
     def _app_loop(self) -> None:
         while not self._stop.is_set():
             try:
-                if self.paired and self.collecting_or_enforcing():
+                if self.paired:  # việc chặn/ghi thật do enforcement_enabled và collecting() quyết định
                     self._running_groups = self.apps.scan_once(self.clock.trusted_now())
             except Exception:
                 log.exception("Lỗi khi quét ứng dụng")
             self._stop.wait(self.cfg.app_scan_seconds)
-
-    def collecting_or_enforcing(self) -> bool:
-        return True
 
     def run(self, network: bool = True) -> int:
         """Chạy đến khi stop() hoặc tự dừng (F5.9). Trả về mã thoát (3 = tự dừng vì không có biểu tượng)."""

@@ -38,7 +38,7 @@ def find_edge() -> Path | None:
 def edge_pdf(edge: Path, src: Path, dest: Path) -> bool:
     """In HTML → PDF bằng Edge không giao diện.
 
-    Edge KHÔNG ghi được tệp PDF vào đường dẫn có ký tự tiếng Việt (ví dụ "C:\HỌC TẬP\…"): lệnh trả mã 0
+    Edge KHÔNG ghi được tệp PDF vào đường dẫn có ký tự tiếng Việt (ví dụ "C:/HỌC TẬP/…"): lệnh trả mã 0
     nhưng không tạo tệp. Vì vậy in ra thư mục tạm (đường dẫn ASCII) rồi chuyển về docs/.
     """
     tmpdir = Path(tempfile.mkdtemp(prefix="ogk_pdf_"))
