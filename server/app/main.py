@@ -135,11 +135,25 @@ def _mount_dashboard(app: FastAPI, dist: Path) -> None:
         return JSONResponse({"detail": "Chưa có bản build dashboard. Chạy setup.bat."}, status_code=503)
 
 
+class _ProactorResetFilter(logging.Filter):
+    """Ẩn traceback 'ConnectionResetError [WinError 10054]' của asyncio trên Windows.
+
+    Vì sao: vòng lặp Proactor của Windows in cả traceback mỗi khi máy khách đóng TLS đột ngột (agent đóng kết nối
+    sau mỗi yêu cầu, trình duyệt đóng tab). Đây không phải lỗi của server nhưng làm cửa sổ demo trông như hỏng.
+    Chỉ bỏ đúng loại này; mọi lỗi khác vẫn được ghi.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        exc = record.exc_info[1] if record.exc_info else None
+        return not (isinstance(exc, ConnectionResetError) and "_call_connection_lost" in record.getMessage())
+
+
 def run() -> None:
     """Chạy Uvicorn với TLS. Python ≥3.10 mặc định chỉ cho TLS ≥ 1.2 với PROTOCOL_TLS_SERVER."""
     import uvicorn
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
+    logging.getLogger("asyncio").addFilter(_ProactorResetFilter())
     settings = get_settings()
     if not settings.cert_file.exists():
         raise SystemExit("Chưa có chứng chỉ TLS. Hãy chạy setup.bat (tools/gen_certs.py).")

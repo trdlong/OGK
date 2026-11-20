@@ -13,7 +13,7 @@ import logging
 import threading
 import time
 
-from .api_client import ApiClient, ApiError, OfflineError
+from .api_client import ApiClient, ApiError, DeviceRevoked, OfflineError
 from .offline_queue import flush_queue
 from .pinning import PinMismatch
 
@@ -45,6 +45,8 @@ class SyncLoop(threading.Thread):
         """Một nhịp đồng bộ. Trả True nếu thành công."""
         try:
             flush_queue(self.store, self.api)
+            if not self.api.paired:  # WebSocket vừa phát hiện thiết bị bị gỡ trong lúc gửi hàng đợi
+                return False
             t0 = time.monotonic()
             res = self.api.heartbeat(self.handler.heartbeat_payload())
             rtt = time.monotonic() - t0
@@ -56,6 +58,9 @@ class SyncLoop(threading.Thread):
         except PinMismatch as exc:
             log.error("TỪ CHỐI KẾT NỐI: %s", exc)
             self.handler.on_sync_error("pin_mismatch", str(exc))
+        except DeviceRevoked as exc:
+            log.warning("Thiết bị đã bị gỡ khỏi OGK: %s", exc.detail)
+            self.handler.on_revoked(exc.detail)
         except ApiError as exc:
             log.warning("Server từ chối heartbeat: %s", exc)
             self.handler.on_sync_error("api", str(exc))

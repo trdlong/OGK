@@ -223,6 +223,37 @@ class AgentRuntime:
             self.notify("warning", "Không kết nối được máy chủ",
                         "Chứng chỉ máy chủ không đúng. OGK từ chối kết nối để bảo vệ em.")
 
+    def on_revoked(self, detail: str = "") -> None:
+        """F5.4: server khẳng định thiết bị đã bị gỡ/thu hồi → quay về trạng thái "chưa ghép đôi".
+
+        Vì sao không thử lại mãi: refresh token đã bị server vô hiệu, thử lại không bao giờ thành công, còn máy
+        thì kẹt ở trạng thái "đã ghép đôi" mà không đồng bộ được. Bố mẹ gỡ thiết bị nghĩa là thôi quản lý máy này,
+        nên OGK ngừng áp luật, bỏ khóa, xóa token + khóa công khai + hàng đợi sự kiện chưa gửi (không còn nơi nhận —
+        tối thiểu hóa dữ liệu), rồi Tray hiện lại cửa sổ nhập mã để ghép đôi lại nếu cần.
+        Chỉ gọi khi có phản hồi 401 thật từ server đã kiểm pin, nên máy chủ giả không thể gây ra.
+        """
+        with self._lock:
+            if not self.api.paired:
+                return  # luồng heartbeat và WebSocket có thể cùng phát hiện — chỉ xử lý một lần
+            log.warning("Thiết bị đã bị gỡ khỏi OGK (%s) — quay về trạng thái chưa ghép đôi. "
+                        "Muốn ghép lại: tạo mã mới trên dashboard rồi nhập ở cửa sổ OGK của Tray.", detail)
+            self.api.forget_tokens()
+            for key in ("device_id", "child_id", "policy_pubkey", "policy_envelope", "uninstall_verifier",
+                        "processed_cmds", "enforcer", "pending_incidents", "last_sync_ts"):
+                self.store.delete(key)
+            self.store.forget_pairing_data()
+            self._processed_cmds = set()
+            self._pending_acks = []
+            self._sent_incidents = []
+            self.policy = default_unpaired_policy()
+            self.matcher.update_policy(self.policy)
+            self.resolver.cache.clear()
+            self.enforcer = Enforcer()
+            self.status = Decision("unpaired")
+        self.notify("info", "Đã ngắt kết nối với bố mẹ",
+                    "Bố mẹ đã gỡ máy này khỏi OGK. OGK không áp luật nữa cho đến khi được ghép đôi lại.")
+        self._wake.set()
+
     def on_policy_update(self, version: int) -> None:
         if version > self.policy.version:
             self.fetch_policy()

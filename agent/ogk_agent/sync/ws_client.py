@@ -15,7 +15,7 @@ import threading
 
 from websockets.sync.client import connect
 
-from .api_client import ApiClient
+from .api_client import ApiClient, DeviceRevoked
 from .pinning import check_pin, connect_tcp
 
 log = logging.getLogger("ogk.ws")
@@ -85,6 +85,8 @@ class WsClient(threading.Thread):
                 if "4401" in str(exc):
                     try:
                         self.api.refresh()
+                    except DeviceRevoked as rev:  # thiết bị đã bị gỡ → về "chưa ghép đôi", thôi nối lại
+                        self.handler.on_revoked(rev.detail)
                     except Exception:
                         pass
             finally:

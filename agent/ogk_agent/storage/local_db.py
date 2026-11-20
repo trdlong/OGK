@@ -99,6 +99,16 @@ class LocalStore:
             for key in ("requests_cache", "pending_requests"):
                 self._conn.execute("DELETE FROM kv WHERE key=?", (key,))
 
+    def forget_pairing_data(self) -> None:
+        """Thiết bị bị gỡ (F5.4): bỏ sự kiện chưa gửi và bộ nhớ yêu cầu — không còn server nào nhận chúng.
+
+        Giữ bộ đếm giờ hôm nay để ghép đôi lại trong ngày không "được tặng" thêm giờ.
+        """
+        with self._lock:
+            self._conn.execute("DELETE FROM event_queue")
+            for key in ("requests_cache", "pending_requests"):
+                self._conn.execute("DELETE FROM kv WHERE key=?", (key,))
+
     def close(self) -> None:
         with self._lock:
             self._conn.close()

@@ -2,6 +2,8 @@
 
 - Dùng http.client của thư viện chuẩn (đủ đơn giản để giải thích từng dòng) + PinnedHTTPSConnection.
 - Access token hết hạn (401) → tự gọi refresh một lần rồi thử lại.
+- Refresh cũng bị 401 → server khẳng định thiết bị đã bị gỡ/thu hồi (hoặc refresh token hết hạn 90 ngày):
+  ném DeviceRevoked để runtime quay về trạng thái "chưa ghép đôi" thay vì thử lại mãi (F5.4).
 - Token lưu bằng DPAPI qua SecretStore (F5.5).
 """
 from __future__ import annotations
@@ -19,6 +21,13 @@ class ApiError(Exception):
         super().__init__(f"{status}: {detail}")
         self.status = status
         self.detail = detail
+
+
+class DeviceRevoked(ApiError):
+    """Server từ chối refresh token: thiết bị đã bị bố mẹ gỡ, bị thu hồi, hoặc token quá 90 ngày.
+
+    Chỉ ném khi có phản hồi 401 thật từ server đã kiểm pin → không thể bị máy chủ giả mạo gây ra.
+    """
 
 
 class OfflineError(Exception):
@@ -104,9 +113,16 @@ class ApiClient:
         return res
 
     def refresh(self) -> None:
-        res = self._raw("POST", "/device/token/refresh",
-                        {"device_id": self._tokens["device_id"], "refresh_token": self._tokens["refresh_token"]},
-                        auth=False)
+        tokens = self._tokens
+        if not tokens.get("refresh_token") or not tokens.get("device_id"):
+            raise DeviceRevoked(401, "Chưa ghép đôi hoặc đã bị gỡ khỏi OGK.")
+        try:
+            res = self._raw("POST", "/device/token/refresh",
+                            {"device_id": tokens["device_id"], "refresh_token": tokens["refresh_token"]}, auth=False)
+        except ApiError as exc:
+            if exc.status == 401:
+                raise DeviceRevoked(exc.status, exc.detail) from exc
+            raise
         self._store_tokens(access_token=res["access_token"], refresh_token=res["refresh_token"],
                            access_expires=time.time() + res["expires_in"])
 

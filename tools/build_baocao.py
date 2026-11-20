@@ -1238,7 +1238,7 @@ def ch_A0_testing(r: Report) -> None:
         ["`PROGRESS.md` (GĐ11, sau Chặng C)", "61", "36", "0",
          "97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP; tệp trong `tests/results/` chưa được chạy lại sau mốc này"],
     ], widths=[4.4, 1.8, 2.4, 1.6, 5.8], caption="Số lượng test (chỉ ghi số có trong tệp kết quả/tiến độ)", size=10)
-    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 97 test và tự chụp ảnh màn hình "
+    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 98 test và tự chụp ảnh màn hình "
            f"kết quả {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp — đã vượt.")
     r.p("Unit test phủ đủ danh sách bắt buộc: khớp tên miền và tên miền con; NT6 thắng luật chặn; ánh xạ SafeSearch; canary DoH "
         "NXDOMAIN; rút miền cấp hai; ma trận 7×48 ở ranh giới nửa giờ và qua nửa đêm; quota ngày thường/cuối tuần; không đếm khi "
