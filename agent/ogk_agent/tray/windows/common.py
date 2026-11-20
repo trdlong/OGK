@@ -38,6 +38,45 @@ def big_button(parent, text: str, command, kind: str = "primary"):
                          font=(theme.BODY_FONT, 16, "bold"))
 
 
+def choice_buttons(parent, values: list[str], initial: str, command=None) -> ctk.CTkSegmentedButton:
+    """Nhóm nút chọn một (dạng viên thuốc, cao 44px) thay cho nút tròn radio nhỏ khó bấm với trẻ."""
+    seg = ctk.CTkSegmentedButton(parent, values=values, height=44, corner_radius=14, command=command,
+                                 font=(theme.BODY_FONT, 16, "bold"), fg_color=theme.TEAL_SOFT,
+                                 # nút đang chọn màu vàng + chữ mực: tương phản tốt mà chỉ cần một màu chữ
+                                 selected_color=theme.SUN, selected_hover_color="#E0AE2E",
+                                 unselected_color=theme.SURFACE, unselected_hover_color=theme.TEAL_SOFT,
+                                 text_color=theme.INK)
+    seg.set(initial)
+    return seg
+
+
+def run_async(win, fn, on_done, poll_ms: int = 100) -> None:
+    """Chạy fn() ở luồng nền (gọi agent có thể mất vài giây) rồi gọi on_done(kết quả) trên luồng Tk.
+
+    Vì sao: gọi thẳng trên luồng giao diện làm cửa sổ "đơ" trong lúc chờ và trẻ bấm gửi nhiều lần.
+    Tk không an toàn đa luồng nên luồng nền chỉ ghi kết quả; luồng Tk tự hỏi lại bằng after().
+    """
+    import threading
+    box: dict = {}
+
+    def work():
+        try:
+            box["res"] = fn()
+        except Exception as exc:  # noqa: BLE001 — mọi lỗi đều phải báo lại cho trẻ, không để cửa sổ treo
+            box["res"] = {"ok": False, "detail": str(exc)}
+
+    def check():
+        if not win.winfo_exists():
+            return
+        if "res" in box:
+            on_done(box["res"])
+        else:
+            win.after(poll_ms, check)
+
+    threading.Thread(target=work, daemon=True, name="tray-send").start()
+    win.after(poll_ms, check)
+
+
 def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.CREAM) -> tk.Canvas:
     """Mặt trời tròn tự vẽ (không dùng ảnh tải về, không nhân vật có bản quyền)."""
     c = tk.Canvas(parent, width=size, height=size, bg=bg, highlightthickness=0)

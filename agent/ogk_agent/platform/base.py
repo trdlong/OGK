@@ -19,10 +19,45 @@ log = logging.getLogger("ogk.platform")
 WTS_CURRENT_SERVER_HANDLE = 0
 WTSSessionInfoEx = 25
 WTS_SESSIONSTATE_LOCK = 0
+WTS_SESSIONSTATE_UNLOCK = 1
+
+
+class WTSINFOEX_LEVEL1_W(ctypes.Structure):
+    """Bố cục đúng của WTSINFOEX_LEVEL1_W (wtsapi32.h). Khai báo đủ trường chỉ để ctypes tính đúng vị trí và
+    căn lề; OGK CHỈ đọc SessionFlags (khóa/chưa khóa), không đọc tên người dùng hay thông tin nào khác."""
+    _fields_ = [("SessionId", wintypes.ULONG), ("SessionState", ctypes.c_int), ("SessionFlags", wintypes.LONG),
+                ("WinStationName", wintypes.WCHAR * 33), ("UserName", wintypes.WCHAR * 21),
+                ("DomainName", wintypes.WCHAR * 18), ("LogonTime", wintypes.LARGE_INTEGER),
+                ("ConnectTime", wintypes.LARGE_INTEGER), ("DisconnectTime", wintypes.LARGE_INTEGER),
+                ("LastInputTime", wintypes.LARGE_INTEGER), ("CurrentTime", wintypes.LARGE_INTEGER),
+                ("IncomingBytes", wintypes.DWORD), ("OutgoingBytes", wintypes.DWORD),
+                ("IncomingFrames", wintypes.DWORD), ("OutgoingFrames", wintypes.DWORD),
+                ("IncomingCompressedBytes", wintypes.DWORD), ("OutgoingCompressedBytes", wintypes.DWORD)]
+
+
+class WTSINFOEXW(ctypes.Structure):
+    # Vì sao không đọc thẳng mảng int: phần Data căn lề 8 byte (có LARGE_INTEGER) nên sau Level có 4 byte đệm.
+    # Bản cũ đọc nhầm SessionState (0 = đang hoạt động) thành SessionFlags (0 = đã khóa) → luôn báo "đã khóa"
+    # và OGK không đếm giờ khi trẻ đang dùng máy.
+    _fields_ = [("Level", wintypes.DWORD), ("Data", WTSINFOEX_LEVEL1_W)]
+
+
+def parse_session_info(buf: bytes, session_id: int) -> bool | None:
+    """Đọc cờ khóa từ bộ đệm WTSINFOEXW thô. True = đã khóa, False = chưa khóa, None = không xác định."""
+    if len(buf) < ctypes.sizeof(WTSINFOEXW):
+        return None
+    info = WTSINFOEXW.from_buffer_copy(buf[:ctypes.sizeof(WTSINFOEXW)])
+    if info.Level != 1 or info.Data.SessionId != session_id:
+        return None
+    if info.Data.SessionFlags == WTS_SESSIONSTATE_LOCK:
+        return True
+    if info.Data.SessionFlags == WTS_SESSIONSTATE_UNLOCK:
+        return False
+    return None  # WTS_SESSIONSTATE_UNKNOWN (-1)
 
 
 def query_session_locked(session_id: int) -> bool | None:
-    """Phiên Windows có đang bị khóa (màn hình Win+L) không — qua WTSQuerySessionInformation.
+    """Phiên Windows có đang bị khóa (màn hình Win+L) không — qua WTSQuerySessionInformation(WTSSessionInfoEx).
 
     Chỉ đọc cờ trạng thái phiên; không đọc gì về nội dung màn hình. Trả None nếu không xác định được.
     """
@@ -35,15 +70,7 @@ def query_session_locked(session_id: int) -> bool | None:
         if not ok or not buf:
             return None
         try:
-            ints = ctypes.cast(buf, ctypes.POINTER(ctypes.c_int32))
-            level, flags = ints[0], ints[3]  # WTSINFOEXW: Level, SessionId, SessionState, SessionFlags…
-            if level != 1:
-                return None
-            if flags == WTS_SESSIONSTATE_LOCK:
-                return True
-            if flags == 1:
-                return False
-            return None
+            return parse_session_info(ctypes.string_at(buf, size.value), session_id)
         finally:
             wtsapi.WTSFreeMemory(buf)
     except (OSError, AttributeError):

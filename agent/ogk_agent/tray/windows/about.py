@@ -8,7 +8,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import base_window, big_button, body_label, mascot, title_label
+from .common import base_window, big_button, body_label, mascot, run_async, title_label
 
 
 class AboutWindow:
@@ -53,16 +53,36 @@ class PairWindow:
         title_label(f, "Nhập mã ghép đôi", size=22).pack(anchor="w")
         body_label(f, "Bố mẹ tạo mã 8 ký tự trên trang quản lý OGK (mục Trẻ và thiết bị).", size=14).pack(
             anchor="w", pady=(4, 10))
-        self.code = ctk.CTkEntry(f, height=52, font=(theme.TITLE_FONT, 26, "bold"), justify="center")
+        self.code = ctk.CTkEntry(f, height=52, font=(theme.TITLE_FONT, 26, "bold"), justify="center",
+                                 placeholder_text="ABCD2345")
         self.code.pack(fill="x")
+        self.code.focus_set()
         self.msg = body_label(f, "", size=14, color=theme.CORAL)
         self.msg.pack(anchor="w", pady=6)
-        big_button(f, "Ghép đôi", self._pair).pack(fill="x")
+        self.btn = big_button(f, "Ghép đôi", self._pair)
+        self.btn.pack(fill="x")
+        self.win.bind("<Return>", lambda _e: self._pair())
+        self.busy = False
 
     def _pair(self):
-        ok, msg = self.do_pair(self.code.get().strip())
-        self.msg.configure(text=msg, text_color=theme.GREEN if ok else theme.CORAL)
+        code = self.code.get().strip().replace(" ", "").replace("-", "").upper()
+        if self.busy:
+            return
+        if len(code) != 8:
+            self.msg.configure(text="Mã gồm đúng 8 ký tự, em xem lại nhé.", text_color="#A9483A")
+            return
+        self.busy = True
+        self.btn.configure(state="disabled", text="Đang ghép đôi…")
+        self.msg.configure(text="")
+        run_async(self.win, lambda: self.do_pair(code), self._paired)
+
+    def _paired(self, res):
+        ok, msg = res if isinstance(res, tuple) else (False, str(res.get("detail", "Chưa ghép đôi được.")))
+        self.busy = False
+        self.btn.configure(state="normal", text="Ghép đôi")
+        self.msg.configure(text=msg, text_color=theme.GREEN if ok else "#A9483A")
         if ok:
+            self.btn.configure(state="disabled")
             self.win.after(1500, self.close)
 
     def close(self):

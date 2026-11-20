@@ -50,5 +50,5 @@ def fmt_minutes(seconds: int | None) -> str:
         return "—"
     m = max(0, int(seconds)) // 60
     if m >= 60:
-        return f"{m // 60} giờ {m % 60} phút"
+        return f"{m // 60} giờ" + (f" {m % 60} phút" if m % 60 else "")
     return f"{m} phút"

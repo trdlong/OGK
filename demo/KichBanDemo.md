@@ -18,10 +18,10 @@
 | 10. Chặn ứng dụng đổi tên | 5:20–5:45 | Ứng dụng → chặn notepad.exe kèm SHA-256 → chạy bản sao đã đổi tên `game.exe` → bị đóng + cửa sổ giải thích | "Nhận diện bằng mã băm SHA-256 nên đổi tên tệp không qua mặt được." | F2.1, F2.2 |
 | 11. Báo cáo & minh bạch hai chiều | 5:45–6:20 | Báo cáo (biểu đồ, top 10, xuất PDF) → trang "Hôm nay em đã dùng gì" và "Luật của em và ai đã đổi" | "Con xem cùng bộ số liệu với bố mẹ và xem được ai đổi luật, lúc nào." | F3.2, F3.3, NT5, F4.4 |
 | 12. Quyền riêng tư | 6:20–6:45 | Cài đặt → Xóa toàn bộ dữ liệu của con tôi (2 bước) → trạng thái chờ thiết bị xác nhận | "Dữ liệu tự xóa sau 90 ngày; bố mẹ xóa được ngay, trên cả máy chủ lẫn máy của con." | F3.4 |
-| 13. Kết | 6:45–7:00 | `run_tests.bat` xanh (98 test) | "Toàn bộ kiểm thử tự động chạy không cần Internet, không cần quyền Admin." | Mục 10 |
+| 13. Kết | 6:45–7:00 | `run_tests.bat` xanh (102 test) | "Toàn bộ kiểm thử tự động chạy không cần Internet, không cần quyền Admin." | Mục 10 |
 
 **Lưu ý khi quay:**
-- Quay trên MỘT máy (chế độ dev): màn hình khóa là cửa sổ "giả lập máy của trẻ". Muốn cảnh 7 có màn hình khóa phủ toàn màn hình như máy thật, đặt `OGK_TRAY_FULLSCREEN=1` trước khi chạy Tray và dùng **điện thoại** mở dashboard để mở khóa (vì màn hình máy tính bị che).
+- Quay trên MỘT máy (chế độ dev): cửa sổ **"Màn hình của em" (giả lập máy của trẻ)** tự mở ở mép phải màn hình — đặt trình duyệt dashboard bên trái, cửa sổ này bên phải để người xem thấy cả hai phía (thời gian còn lại, khóa, yêu cầu và câu trả lời cập nhật mỗi giây). Màn hình khóa cũng là cửa sổ "giả lập máy của trẻ". Muốn cảnh 7 có màn hình khóa phủ toàn màn hình như máy thật, đặt `OGK_TRAY_FULLSCREEN=1` trước khi chạy Tray và dùng **điện thoại** mở dashboard để mở khóa (vì màn hình máy tính bị che).
 - Không để lộ mật khẩu thật, email cá nhân; dùng tài khoản demo.
 - Nếu trình duyệt cảnh báo chứng chỉ, tin cậy CA phòng lab trước (README mục 4) để video gọn.
 - Chế độ dev dùng DNS cổng 5353/15353: để demo cảnh 9 trên trình duyệt thật cần chế độ service (DNS card mạng về 127.0.0.1). Nếu chỉ có chế độ dev, quay `tools\dns_dev_check.py` thay thế và nói rõ.

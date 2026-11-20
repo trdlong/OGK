@@ -1238,7 +1238,7 @@ def ch_A0_testing(r: Report) -> None:
         ["`PROGRESS.md` (GĐ11, sau Chặng C)", "61", "36", "0",
          "97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP; tệp trong `tests/results/` chưa được chạy lại sau mốc này"],
     ], widths=[4.4, 1.8, 2.4, 1.6, 5.8], caption="Số lượng test (chỉ ghi số có trong tệp kết quả/tiến độ)", size=10)
-    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 98 test và tự chụp ảnh màn hình "
+    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 102 test và tự chụp ảnh màn hình "
            f"kết quả {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp — đã vượt.")
     r.p("Unit test phủ đủ danh sách bắt buộc: khớp tên miền và tên miền con; NT6 thắng luật chặn; ánh xạ SafeSearch; canary DoH "
         "NXDOMAIN; rút miền cấp hai; ma trận 7×48 ở ranh giới nửa giờ và qua nửa đêm; quota ngày thường/cuối tuần; không đếm khi "
@@ -1295,8 +1295,10 @@ def ch_A0_testing(r: Report) -> None:
         "giây** (yêu cầu < 5 giây); trẻ thấy lời nhắn phản hồi.",
         f"Kết luận của công cụ: **{'ĐẠT' if ok else 'CHƯA ĐẠT'}** cả 5 tiêu chí.",
     ])
-    r.p("Lần chạy đầu tiên (`tests/results/e2e_demo_lan1_phien_khoa.txt`) diễn ra khi phiên Windows thật **đang khóa**: agent đã "
-        "không đếm giờ nên quota 3 phút không hết sau 5,5 phút — đúng yêu cầu F1.3 (QĐ15).")
+    r.p("Lần chạy đầu tiên (`tests/results/e2e_demo_lan1_phien_khoa.txt`) không đếm giờ nên quota 3 phút không hết sau 5,5 phút. "
+        "Khi đó nhóm cho rằng do phiên Windows đang khóa; sau đó phát hiện hàm đọc cờ khóa phiên luôn báo “đã khóa” do đọc sai "
+        "bố cục cấu trúc WTSINFOEXW (QĐ19, đã sửa và có test), nên kết quả lần đầu **không** chứng minh được F1.3. Phần "
+        "“đang dùng thì có đếm” đã kiểm chứng thật ở chế độ dev; phần Win+L → không đếm còn chờ kiểm (CHUA_KIEM_CHUNG 5.5).")
     r.h2("10.5. Số đo hiệu năng M4 (chế độ dev)")
     for fname, cap in (("resources_summary.md", "CPU và RAM của OGK-Agent"),
                        ("dns_summary.md", "Độ trễ phân giải DNS có và không có agent"),

@@ -7,6 +7,8 @@
   (GetLastInputInfo — CHỈ là thời điểm thao tác cuối, không đọc phím), phiên có bị khóa không,
   lớp phủ khóa có đang hiện không.
 - Mỗi giây hỏi trạng thái và thông báo mới để mở cửa sổ phù hợp (cảnh báo, ân hạn, khóa, chặn, phản hồi).
+- "Màn hình của em" (windows/home.py): trang chính của trẻ. Chế độ dev tự mở ở mép phải màn hình để demo cạnh
+  dashboard; máy thật mở bằng cách nhấp biểu tượng hoặc menu khay.
 Không có chức năng chụp màn hình, đọc tiêu đề cửa sổ hay bắt phím nào trong gói này.
 """
 from __future__ import annotations
@@ -31,6 +33,7 @@ from ..platform.base import query_session_locked
 from . import theme
 from .windows.about import AboutWindow, PairWindow
 from .windows.block import BlockWindow
+from .windows.home import ChildHomeWindow
 from .windows.lock import LockOverlay
 from .windows.request import MoreTimeWindow, ResponseWindow, WrongBlockWindow
 from .windows.warning import GraceWindow, WarningWindow
@@ -121,6 +124,12 @@ class TrayApp:
         self.lock_dismissed: str | None = None  # chế độ dev: người demo đã đóng cửa sổ khóa giả lập
         self.grace_window: GraceWindow | None = None
         self.pair_window: PairWindow | None = None
+        self.home: ChildHomeWindow | None = None
+        # Mỗi loại cửa sổ chỉ mở MỘT bản: bấm lại thì đưa cửa sổ đang mở lên trước, không chồng nhiều cửa sổ
+        self.more_time_win: MoreTimeWindow | None = None
+        self.wrong_block_win: WrongBlockWindow | None = None
+        self.about_win: AboutWindow | None = None
+        self.home_auto_opened = False
         self.icon = pystray.Icon("OGK", make_icon(STATE_COLORS["unpaired"]), "OGK", menu=self._menu())
         self._stop = threading.Event()
 
@@ -128,17 +137,27 @@ class TrayApp:
     def _menu(self):
         item = pystray.MenuItem
         return pystray.Menu(
+            item("Mở màn hình của em", lambda: self.ui(self.open_home), default=True),  # nhấp biểu tượng = mở
             item(lambda _i: self._remaining_text(), None, enabled=False),
             item(lambda _i: self.status.get("state_text", "OGK"), None, enabled=False),
             pystray.Menu.SEPARATOR,
-            item("Xin thêm giờ…", lambda: self.ui(self.open_more_time)),
-            item("Em nghĩ trang này bị chặn nhầm…", lambda: self.ui(lambda: self.open_wrong_block(""))),
+            # Ẩn mục chưa dùng được: chưa ghép đôi thì chưa có bố mẹ để gửi/xem; bố mẹ tạm tắt thì không cần xin giờ
+            item("Xin thêm giờ…", lambda: self.ui(self.open_more_time), visible=lambda _i: self._can_ask_time()),
+            item("Em nghĩ trang này bị chặn nhầm…", lambda: self.ui(lambda: self.open_wrong_block("")),
+                 visible=lambda _i: bool(self.status.get("paired"))),
             pystray.Menu.SEPARATOR,
-            item("Hôm nay em đã dùng gì", lambda: self.open_child_web("today")),
-            item("Luật của em và ai đã đổi", lambda: self.open_child_web("rules")),
-            item("Ứng dụng này ghi nhận gì về em", lambda: self.open_child_web("privacy")),
+            item("Hôm nay em đã dùng gì", lambda: self.open_child_web("today"),
+                 visible=lambda _i: bool(self.status.get("paired"))),
+            item("Luật của em và ai đã đổi", lambda: self.open_child_web("rules"),
+                 visible=lambda _i: bool(self.status.get("paired"))),
+            item("Ứng dụng này ghi nhận gì về em", lambda: self.open_child_web("privacy"),
+                 visible=lambda _i: bool(self.status.get("paired"))),
             item("Giới thiệu OGK", lambda: self.ui(self.open_about)),
         )
+
+    def _can_ask_time(self) -> bool:
+        s = self.status
+        return bool(s.get("paired")) and not s.get("pause_until") and s.get("state") not in ("paused", "offline")
 
     def _remaining_text(self) -> str:
         s = self.status
@@ -156,26 +175,47 @@ class TrayApp:
         self.root.after(0, fn)
 
     # ---------- hành động ----------
+    AGENT_DOWN = {"ok": False, "detail": "OGK chưa sẵn sàng, em thử lại sau ít phút nhé."}
+
     def send_more_time(self, minutes: int, reason: str) -> dict:
+        # Chạy ở luồng nền (windows/common.run_async). Agent không chạy thì báo thật, không giả "đã gửi".
         try:
-            return self.client.call("POST", "/requests/more-time", {"minutes": minutes, "reason": reason})
+            return self.client.call("POST", "/requests/more-time", {"minutes": minutes, "reason": reason}, timeout=15)
         except ConnectionError:
-            return {"queued": True}
+            return self.AGENT_DOWN
 
     def send_wrong_block(self, domain: str, reason: str) -> dict:
         try:
-            return self.client.call("POST", "/requests/wrong-block", {"domain": domain, "reason": reason})
+            return self.client.call("POST", "/requests/wrong-block", {"domain": domain, "reason": reason}, timeout=15)
         except ConnectionError:
-            return {"queued": True}
+            return self.AGENT_DOWN
 
     def open_more_time(self):
-        MoreTimeWindow(self.root, self.send_more_time, self.status.get("requests", []))
+        if self.more_time_win is not None and self.more_time_win.exists():
+            self.more_time_win.show()
+            return
+        self.more_time_win = MoreTimeWindow(self.root, self.send_more_time, self.status.get("requests", []))
 
     def open_wrong_block(self, domain: str):
-        WrongBlockWindow(self.root, self.send_wrong_block, domain)
+        if self.wrong_block_win is not None and self.wrong_block_win.exists():
+            self.wrong_block_win.show()
+            return
+        self.wrong_block_win = WrongBlockWindow(self.root, self.send_wrong_block, domain)
+
+    def open_home(self):
+        if self.home is None or not self.home.exists():
+            self.home = ChildHomeWindow(self.root, demo=self.status.get("mode") == "dev",
+                                        on_more_time=self.open_more_time,
+                                        on_wrong_block=lambda: self.open_wrong_block(""),
+                                        on_web=self.open_child_web, on_pair=self.open_pair)
+        self.home.update(self.status)
+        self.home.show()
 
     def open_about(self):
-        AboutWindow(self.root, lambda: self.open_child_web("privacy"))
+        if self.about_win is not None and self.about_win.win.winfo_exists():
+            self.about_win.win.lift()
+            return
+        self.about_win = AboutWindow(self.root, lambda: self.open_child_web("privacy"))
 
     def open_child_web(self, page: str):
         try:
@@ -219,11 +259,24 @@ class TrayApp:
                 self._apply_status(s)
         except ConnectionError:
             self.status = dict(self.status, state="offline", state_text="Đang chờ OGK-Agent khởi động…")
+        if self.home is not None and self.home.exists():
+            self.home.update(self.status)
         self.icon.icon = make_icon(STATE_COLORS.get(self.status.get("state"), theme.TEAL))
         self.icon.title = f"OGK — {self._remaining_text()}"
         self.root.after(1000, self.poll)
 
+    def open_pair(self):
+        if self.pair_window is None or not self.pair_window.win.winfo_exists():
+            self.pair_window = PairWindow(self.root, self.do_pair)
+        else:
+            self.pair_window.win.deiconify()
+            self.pair_window.win.lift()
+
     def _apply_status(self, s: dict):
+        # Chế độ dev: tự mở "Màn hình của em" một lần để người demo đặt cạnh dashboard của bố mẹ
+        if s.get("mode") == "dev" and not self.home_auto_opened:
+            self.home_auto_opened = True
+            self.open_home()
         if not s.get("paired"):
             if self.pair_window is None or not self.pair_window.win.winfo_exists():
                 self.pair_window = PairWindow(self.root, self.do_pair)

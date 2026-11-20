@@ -70,7 +70,7 @@ Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan*
 | 5.2 | Khi đang khóa, Alt+F4 lớp phủ | Lớp phủ mở lại trong ~1 giây; nếu Tray bị kết thúc trong lúc khóa thì dịch vụ gọi `WTSDisconnectSession` (màn hình về trang đăng nhập) và lặp lại mỗi 5 giây | `runtime._lock_fallback` |
 | 5.3 | Ctrl+Alt+Del, Win+L khi đang khóa | Vẫn hoạt động bình thường (OGK không chặn phím hệ thống) | |
 | 5.4 | Đặt lịch khóa ô hiện tại | Máy khóa trong ≤ 5 giây | `enforcer.py` |
-| 5.5 | Win+L 2 phút rồi mở lại | `used_today` trên dashboard không tăng trong 2 phút đó | `platform/base.py::query_session_locked`, `SvcOtherEx` |
+| 5.5 | Win+L 2 phút rồi mở lại (làm được cả ở chế độ dev) | `used_today` trên dashboard không tăng trong 2 phút đó. Chiều ngược lại (đang dùng → có đếm) đã kiểm chứng thật ở chế độ dev ngày 20/11 sau khi sửa lỗi đọc cờ khóa (QĐ19) | `platform/base.py::query_session_locked`, `SvcOtherEx` |
 | 5.6 | Không chạm chuột/phím 6 phút | Bộ đếm dừng sau phút thứ 5 | `tray_app.idle_seconds`, `timekeeper.is_active` |
 | 5.7 | Bằng Admin lùi đồng hồ hệ thống 3 giờ | Thời gian còn lại không tăng; dashboard → Nhật ký có `incident.clock_tamper`. Lưu ý: tài khoản chuẩn mặc định **không** có quyền đổi giờ hệ thống | `core/clock_guard.py` |
 | 5.8 | `taskkill /F` tiến trình python của dịch vụ | Dịch vụ khởi động lại sau 60 giây; bộ đếm mất tối đa 10 giây | Recovery Options, `timekeeper.persist` |

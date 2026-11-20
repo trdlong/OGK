@@ -16,6 +16,7 @@ def demo_windows(seconds: float = 1.5) -> int:
     from . import theme
     from .windows.about import AboutWindow, PairWindow
     from .windows.block import BlockWindow
+    from .windows.home import ChildHomeWindow
     from .windows.lock import LockOverlay
     from .windows.request import MoreTimeWindow, ResponseWindow, WrongBlockWindow
     from .windows.warning import GraceWindow, WarningWindow
@@ -26,14 +27,34 @@ def demo_windows(seconds: float = 1.5) -> int:
     noop = lambda *a, **k: {"ok": True}  # noqa: E731
     emergency = [["111", "Tổng đài bảo vệ trẻ em"], ["112", "Cứu nạn"], ["113", "Công an"], ["114", "Cứu hỏa"],
                  ["115", "Cấp cứu"]]
+    reqs = [{"id": 2, "kind": "more_time", "minutes": 15, "status": "approved",
+             "response_message": "Mẹ cho thêm 15 phút, làm bài xong rồi nghỉ nhé!"},
+            {"id": 1, "kind": "wrong_block", "subject": "scratch.mit.edu", "status": "pending"}]
+    base = {"paired": True, "online": True, "mode": "dev", "rule_owner": "Mẹ", "policy_version": 3, "quota_min": 120,
+            "used_sec": 2700, "remaining_sec": 4500, "games_remaining_sec": 1200, "requests": reqs}
+
+    def home(**over):
+        w = ChildHomeWindow(root, demo=True, on_more_time=noop, on_wrong_block=noop, on_web=noop)
+        w.update(base | over)
+        return w
+
     factories = [
+        ("home_active", lambda: home(state="active", state_text="Đang dùng máy")),
+        ("home_grace", lambda: home(state="grace", state_text="Sắp hết giờ — em lưu bài nhé", grace_left=42)),
+        ("home_locked", lambda: home(state="locked", state_text="Máy đang tạm nghỉ", reason_text="Bố mẹ vừa tạm khóa máy.")),
+        ("home_unpaired", lambda: home(state="unpaired", state_text="Chưa ghép đôi với bố mẹ", paired=False, requests=[])),
         ("warning", lambda: WarningWindow(root, 5, noop)),
         ("grace", lambda: GraceWindow(root, lambda: 42, noop)),
         ("block_app", lambda: BlockWindow(root, "blocked_app", "game.exe",
                                           "Trò chơi này đang tạm nghỉ. Bố mẹ đã đặt luật: chỉ chơi game sau 5 giờ chiều.", noop)),
         ("block_domain", lambda: BlockWindow(root, "blocked_domain", "tiktok.com",
                                              "Trang thuộc nhóm “Mạng xã hội”. Mẹ đã đặt luật chặn nhóm này.", noop)),
-        ("more_time", lambda: MoreTimeWindow(root, noop, [{"status": "approved", "response_message": "Mẹ đồng ý nhé!"}])),
+        ("more_time", lambda: MoreTimeWindow(root, noop, [{"kind": "more_time", "status": "approved",
+                                                           "response_message": "Mẹ đồng ý nhé!"}])),
+        ("more_time_waiting", lambda: MoreTimeWindow(root, noop, [{"kind": "more_time", "minutes": 15,
+                                                                   "status": "pending"}])),
+        ("home_waiting", lambda: home(state="active", state_text="Đang dùng máy",
+                                      requests=[{"id": 3, "kind": "more_time", "minutes": 30, "status": "pending"}])),
         ("wrong_block", lambda: WrongBlockWindow(root, noop, "scratch.mit.edu")),
         ("response", lambda: ResponseWindow(root, True, "Mẹ cho thêm 15 phút, làm bài xong rồi nghỉ nhé!", "more_time")),
         ("about", lambda: AboutWindow(root, noop)),

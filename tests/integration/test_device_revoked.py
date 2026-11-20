@@ -33,6 +33,9 @@ def test_removed_device_returns_to_unpaired_and_can_repair(live_server, certs_di
         assert agent.store.queue_size() == 0
         assert any(n["title"] == "Đã ngắt kết nối với bố mẹ" for n in agent.notifications)
         agent.on_revoked("lần hai")  # heartbeat và WebSocket cùng phát hiện: lần sau không làm gì
+        # Chưa ghép đôi: xin thêm giờ bị báo lỗi ngay (Tray hiện cho trẻ), không âm thầm xếp hàng gửi mãi
+        res = agent.request_more_time(15, "Em đang làm dở bài tập")
+        assert res["ok"] is False and not agent.store.get("pending_requests")
 
         # Ghép đôi lại bằng mã mới
         agent.pair(parent.pairing_code(cid))

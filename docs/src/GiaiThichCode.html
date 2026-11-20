@@ -122,7 +122,7 @@
 <tr><td>Trang giải thích</td><td>8081</td><td>80</td></tr>
 <tr><td>Khóa máy</td><td>Lớp phủ toàn màn hình của Tray</td><td>Lớp phủ + nếu lớp phủ không hiện thì <code>WTSDisconnectSession</code> mỗi 5 giây (<code>runtime._lock_fallback</code>)</td></tr>
 <tr><td>Mở Tray</td><td>Tiến trình con</td><td><code>CreateProcessAsUser</code> vào phiên người dùng (<code>windows_impl.launch_tray</code>)</td></tr>
-<tr><td>Đã kiểm chứng?</td><td>Có — 98 test + e2e tiến trình thật</td><td>Mã có, <b>chưa chạy thật</b> (cần Admin) — <code>docs/CHUA_KIEM_CHUNG.md</code></td></tr>
+<tr><td>Đã kiểm chứng?</td><td>Có — 102 test + e2e tiến trình thật</td><td>Mã có, <b>chưa chạy thật</b> (cần Admin) — <code>docs/CHUA_KIEM_CHUNG.md</code></td></tr>
 </table>
 
 <h3>1.3. Một ngày của hệ thống (kể bằng lời)</h3>
@@ -362,7 +362,7 @@
 <tr><td>data/test_domains.csv · data/simulated_blocked_domains.csv · data/README.md</td><td>50 tên miền (20 giáo dục, 10 giải trí, 8 MXH, 7 trò chơi, 5 DoH) · 10 miền mô phỏng trung tính · cách đếm chỉ tiêu</td></tr>
 <tr><td>results/</td><td>Kết quả chạy thật: <code>e2e_demo.txt</code>, <code>m4/*_summary.md</code>, <code>domain_filter_results.csv</code>, <code>pytest_output.txt</code></td></tr>
 </table>
-<p class="small">Tổng số hàm test hiện có: 98 (61 unit + 37 tích hợp — đếm bằng <code>grep "def test_"</code>). Tệp <code>tests/results/pytest_output.txt</code> đang lưu lần chạy ở Cổng B (90 passed, trước khi thêm test GĐ11); chạy lại <code>run_tests.bat</code> trước khi nộp để cập nhật.</p>
+<p class="small">Tổng số hàm test hiện có: 102 (65 unit + 37 tích hợp — đếm bằng <code>grep "def test_"</code>). Tệp <code>tests/results/pytest_output.txt</code> đang lưu lần chạy ở Cổng B (90 passed, trước khi thêm test GĐ11); chạy lại <code>run_tests.bat</code> trước khi nộp để cập nhật.</p>
 
 <!-- ============================================================ 3 -->
 <h2 class="pb">3. Giải thích từng module</h2>
@@ -828,13 +828,13 @@ Server <code>services/event_service.py::ingest_events</code>: idem_key đã có 
 <h3>7.6. LO6 — Kiểm thử, đo đạc và hạn chế</h3>
 
 <h4>46. Có bao nhiêu test? Unit khác tích hợp ở đâu?</h4>
-<p>98 hàm test: 61 unit (một hàm/lớp, đồng hồ giả, không mạng) + 37 tích hợp (server Uvicorn TLS thật + agent dev thật trong cùng tiến trình test, DNS thượng nguồn giả lập). Không test nào cần Internet hay quyền Admin. Lần chạy lưu trong <code>tests/results/pytest_output.txt</code> là ở Cổng B (90 passed); [SINH VIÊN chạy lại <code>run_tests.bat</code> và chụp màn hình].</p>
+<p>102 hàm test: 65 unit (một hàm/lớp, đồng hồ giả, không mạng) + 37 tích hợp (server Uvicorn TLS thật + agent dev thật trong cùng tiến trình test, DNS thượng nguồn giả lập). Không test nào cần Internet hay quyền Admin. Lần chạy lưu trong <code>tests/results/pytest_output.txt</code> là ở Cổng B (90 passed); [SINH VIÊN chạy lại <code>run_tests.bat</code> và chụp màn hình].</p>
 
 <h4>47. Làm sao test đếm giờ “một giờ” mà không phải chờ một giờ?</h4>
 <p>Tiêm đồng hồ giả: <code>AgentRuntime</code>, <code>ClockGuard</code>, <code>Timekeeper</code> nhận hàm <code>wall</code>/<code>mono</code> làm tham số; test dùng <code>FakeClock</code> trong <code>tests/unit/test_time_rules.py</code> để tua nhanh. Đây là lý do Enforcer không gọi hệ điều hành.</p>
 
 <h4>48. ★ Cái gì đã kiểm chứng thật, cái gì cần Admin chưa chạy?</h4>
-<p><b>Đã chạy thật:</b> 98 test; e2e bằng tiến trình thật chế độ dev (<code>tests/results/e2e_demo.txt</code>: quota 3 phút → cảnh báo → ân hạn → khóa → xin giờ → duyệt, mở khóa 0,02 s); đo M4 chế độ dev; DNS dev với DNS thật (<code>dns_dev_check.txt</code>); 109 ảnh giao diện, 0 lỗi console, 0 yêu cầu ra ngoài. Phát hiện thật: lần e2e đầu chạy khi phiên Windows đang khóa → agent không đếm giờ (đúng F1.3, <code>e2e_demo_lan1_phien_khoa.txt</code>). <b>Chưa chạy (cần Admin, <code>docs/CHUA_KIEM_CHUNG.md</code>):</b> cài dịch vụ và SCM Recovery, ACL thật, DNS cổng 53 + <code>nslookup</code>, cấu hình DNS card mạng và tường lửa, chính sách trình duyệt tắt DoH, Tray mở từ service bằng <code>CreateProcessAsUser</code>, <code>WTSDisconnectSession</code>, khóa thật/đếm giờ thật 60 phút, chặn ứng dụng thật, script gỡ cài đặt, xem bằng mắt 10 cửa sổ Tray.</p>
+<p><b>Đã chạy thật:</b> 102 test; e2e bằng tiến trình thật chế độ dev (<code>tests/results/e2e_demo.txt</code>: quota 3 phút → cảnh báo → ân hạn → khóa → xin giờ → duyệt, mở khóa 0,02 s); đo M4 chế độ dev; DNS dev với DNS thật (<code>dns_dev_check.txt</code>); 109 ảnh giao diện, 0 lỗi console, 0 yêu cầu ra ngoài. Đính chính: lần e2e đầu không đếm giờ (<code>e2e_demo_lan1_phien_khoa.txt</code>) từng được giải thích là do phiên Windows đang khóa, nhưng sau đó phát hiện <code>query_session_locked</code> luôn báo "đã khóa" do đọc sai bố cục <code>WTSINFOEXW</code> (QĐ19, đã sửa, có test) — kết quả đó không chứng minh được F1.3. <b>Chưa chạy (cần Admin, <code>docs/CHUA_KIEM_CHUNG.md</code>):</b> cài dịch vụ và SCM Recovery, ACL thật, DNS cổng 53 + <code>nslookup</code>, cấu hình DNS card mạng và tường lửa, chính sách trình duyệt tắt DoH, Tray mở từ service bằng <code>CreateProcessAsUser</code>, <code>WTSDisconnectSession</code>, khóa thật/đếm giờ thật 60 phút, chặn ứng dụng thật, script gỡ cài đặt, xem bằng mắt 10 cửa sổ Tray.</p>
 
 <h4>49. ★ Giới hạn lớn nhất của giải pháp là gì?</h4>
 <p>(1) Lọc theo tên miền: không lọc đường dẫn, HTTPS bị chặn hiện lỗi chứng chỉ; (2) vượt được bằng IP thẳng, VPN dạng tiện ích, DoH tới máy chủ lạ, USB khởi động; (3) hiệu lực phụ thuộc tài khoản trẻ <b>không phải Admin</b>; (4) chế độ service chưa kiểm chứng thật; (5) quota tính theo máy, không theo người; (6) rate limit trong bộ nhớ một tiến trình; khóa ký chính sách lưu PEM không mã hóa, chưa xoay vòng khóa; TOTP dùng lại được trong cửa sổ hiệu lực; (7) tiến trình quyền trẻ đọc được <code>tray_token</code> và có thể giả nhịp Tray; (8) bảng phân loại ~210 mục do AI sinh, cần rà. Đều ghi trong QĐ16, THREATMODEL “Rủi ro còn lại”.</p>

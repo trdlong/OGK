@@ -323,15 +323,26 @@ class AgentRuntime:
         return self._send_request({"kind": "wrong_block", "minutes": 0, "subject": sld, "reason": reason[:200]})
 
     def _send_request(self, req: dict) -> dict:
+        """Gửi yêu cầu của trẻ. Mất mạng/server lỗi → xếp hàng gửi sau. Server từ chối nội dung (4xx) → báo lại
+        cho trẻ ngay, không xếp hàng (gửi lại mãi cũng bị từ chối, trẻ lại tưởng đã gửi được)."""
+        if not self.paired:
+            return {"ok": False, "detail": "Máy chưa ghép đôi với bố mẹ nên chưa gửi được."}
         try:
             res = self.api.create_request(**req)
             self._update_request_cache(res)
             return {"ok": True, "queued": False, "request": res}
-        except (OfflineError, ApiError):
-            pending = self.store.get("pending_requests", [])
-            pending.append(req)
-            self.store.set("pending_requests", pending[-20:])
-            return {"ok": True, "queued": True}
+        except ApiError as exc:
+            if 400 <= exc.status < 500 and exc.status != 401:
+                return {"ok": False, "detail": exc.detail}
+            return self._queue_request(req)
+        except OfflineError:
+            return self._queue_request(req)
+
+    def _queue_request(self, req: dict) -> dict:
+        pending = self.store.get("pending_requests", [])
+        pending.append(req)
+        self.store.set("pending_requests", pending[-20:])
+        return {"ok": True, "queued": True}
 
     def _retry_pending_requests(self) -> None:
         pending = self.store.get("pending_requests", [])
@@ -341,7 +352,10 @@ class AgentRuntime:
         for req in pending:
             try:
                 self._update_request_cache(self.api.create_request(**req))
-            except (OfflineError, ApiError):
+            except ApiError as exc:
+                if not (400 <= exc.status < 500 and exc.status != 401):
+                    left.append(req)  # 4xx: server từ chối nội dung → bỏ, không thử lại mãi
+            except OfflineError:
                 left.append(req)
         self.store.set("pending_requests", left)
 
