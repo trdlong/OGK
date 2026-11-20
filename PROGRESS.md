@@ -18,8 +18,8 @@ Cập nhật sau mỗi giai đoạn. Phiên mới: đọc `PROMPT_OGK.md` + tệ
 | 10 | Tài liệu trọng tâm | Xong | M4 đo thật (`tests/results/m4/`); `BaoCaoKyThuatMang.pdf` (Edge, 12 trang, đã xem lại bố cục/dấu); `GIAO_THUC.md`, `PRIVACY.md` (124 cột/15 bảng), `PRIVACY_CHO_EM.md`, `THREATMODEL.md` (20 mối đe dọa + ASVS) — 2 subagent soạn, đã rà; sửa 15 lỗi mã do rà soát phát hiện (QĐ16) |
 | Cổng B | | **ĐẠT** (thẻ `cong-b`) | 90/90 test (61 unit + 29 tích hợp); e2e chạy lại ĐẠT (mở khóa 0,02 s) |
 | 11 | CÓ THÌ TỐT | Xong | F4.6 tạm nghỉ (test), F3.7 20-20-20 (test), F1.7 thưởng giờ (test đủ luồng), F2.8 proxy HTTP tùy chọn mặc định tắt (5 test), TOTP (test). Chụp lại ảnh: 109 ảnh, 0 lỗi. 97/97 test |
-| 12 | BaoCao, GiaiThichCode | Chưa | |
-| 13 | Nghiệm thu | Chưa | |
+| 12 | BaoCao, GiaiThichCode | Xong | `BaoCao.docx` 32 trang (Word), `GiaiThichCode.pdf` 97 trang, `AI_USAGE.md`, `demo/KichBanDemo.md`; tài liệu Chặng B cập nhật cho F2.8. 4 subagent soạn (bị dừng vì giới hạn sử dụng 2 lần, tiếp tục được), phiên chính rà và dựng. Bỏ 2 đoạn mã chết do rà soát phát hiện |
+| 13 | Nghiệm thu | Xong (thẻ `nghiem-thu`) | Mục 14: (1) bản sao sạch `setup.bat` + e2e tiến trình thật ĐẠT (mở khóa 0,04 s); (2) 97/97 test; (3) TRACEABILITY 58/58 mã có dòng, không còn ⏳; (4) rà danh mục cấm sạch; (5) PRIVACY khớp 124 cột/15 bảng; (6) categories ≥ 200, không tên miền người lớn; (7) không commit bí mật; (8) 12 tệp .bat ASCII + CRLF; (9) 109 ảnh, 0 lỗi console, 0 yêu cầu ra ngoài, 0 cuộn ngang; (10) CHUA_KIEM_CHUNG đủ lệnh + kết quả mong đợi. Ghi chú: `run_demo.bat` chưa được bấm bằng tay có Tray thật |
 
 ## Ghi chú kỹ thuật cho phiên sau
 - Chạy test: `set PYTHONUTF8=1` rồi `.venv\Scripts\python -m pytest` (90 test xanh lúc Cổng B: 61 unit + 29 tích hợp).

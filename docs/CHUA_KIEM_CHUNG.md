@@ -94,6 +94,13 @@ Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApp
 | 7.2 | Nhập đúng mật khẩu | Dịch vụ bị gỡ, `Get-DnsClientServerAddress` trở về như cũ, quy tắc tường lửa "OGK - …" biến mất, `chrome://policy` không còn DoH, `%ProgramData%\OGK` bị xóa; nhật ký có `device.uninstalled` |
 | 7.3 | Ngắt mạng rồi gỡ | Đối chiếu bản băm cục bộ; mật khẩu đúng vẫn gỡ được |
 
+## 7b. Proxy HTTP tùy chọn (F2.8, mặc định tắt)
+
+| # | Thao tác | Mong đợi | Tệp |
+|---|---|---|---|
+| 7b.1 | Chạy agent với `--http-proxy`; cấu hình trình duyệt dùng proxy `127.0.0.1:8899`; thêm luật `vidu.test/tro-choi` trên trang Website (dùng một trang HTTP thật trong phòng lab thay cho `vidu.test`) | Trang HTTP đúng tiền tố đường dẫn → trang 403 "Trang này đang tạm nghỉ"; đường dẫn khác vẫn mở | `agent/ogk_agent/dns/http_proxy.py` |
+| 7b.2 | Mở `https://www.facebook.com` qua proxy | 403 ngay ở bước CONNECT (theo tên máy); trang HTTPS được phép mở bình thường — chứng chỉ vẫn là chứng chỉ thật của trang (OGK không giải mã) | `HttpFilterProxy._tunnel` |
+
 ## 8. Phần xem bằng mắt (không chụp được tự động)
 
 - 10 cửa sổ Tray (customtkinter): chạy `python -m ogk_agent.tray --demo-windows --seconds 4` (đặt `PYTHONPATH=agent`). Đã chạy thử **không lỗi** trong phiên phát triển, nhưng **chưa ai nhìn** — kiểm tra: chữ tiếng Việt đủ dấu (phông Nunito/Be Vietnam Pro nạp riêng), không tràn chữ, nút đủ lớn, giọng văn phù hợp học sinh tiểu học.
