@@ -1037,8 +1037,10 @@ def ch_70_ui(r: Report) -> None:
     r.bullets([
         "**Design token** trong `dashboard/src/styles/tokens.css`: màu, cỡ chữ, khoảng cách (bội số 4 px), bo góc, bóng đổ; component "
         "không viết màu cứng. Có chế độ tối.",
-        "**Bảng màu:** nền kem ấm `#FBF6EC`, chủ đạo xanh mòng két đậm `#0F5E63`, vàng nắng `#F6C343` cho phần của trẻ, san hô dịu "
-        "`#A9483A` cho \"bị chặn/hết giờ\" thay cho đỏ gắt, xanh lá dịu `#2B7551` cho \"được phép\".",
+        "**Bảng màu (QĐ21):** nền xám nhạt `#F0F2F5` + thẻ trắng, chủ đạo xanh dương `#0866FF` (chữ xanh dùng `#0055D4` cho đủ "
+        "tương phản), vàng nắng `#F7B928` cho phần của trẻ, đỏ `#C8102E` cho \"bị chặn/hết giờ\", xanh lá `#1A7430` cho \"được phép\". "
+        "Chế độ tối: nền `#18191A`, thẻ `#242526`. Nút chia bốn loại: chính (xanh đặc, mỗi vùng một nút), phụ (xám trung tính), "
+        "nhẹ (xanh nhạt) và nguy hiểm (đỏ nhạt, chữ đỏ). Phiên bản đầu dùng nền kem và xanh mòng két, được đổi theo góp ý của nhóm.",
         "**Chữ:** Be Vietnam Pro cho thân bài, Nunito (tròn, thân thiện) cho tiêu đề phần của trẻ; phông **đóng gói** qua "
         "`@fontsource` và `assets/fonts` (giấy phép OFL), không tải từ mạng (C3).",
         "**Thành phần dùng chung** (`components/ui.tsx`): Button, Card, Badge, Tabs, Modal, Toast, Switch, bảng phân trang, trạng "
@@ -1054,9 +1056,9 @@ def ch_70_ui(r: Report) -> None:
         "nhanh tràn khỏi thẻ ở 360 px, bảng nhật ký phải cuộn ngang trên điện thoại, màu huy hiệu \"bị chặn\" chỉ đạt 4,12 : 1). "
         "Vòng cuối: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360 px**.")
     r.table(["Cặp màu (tokens.css)", "Tỉ lệ tương phản"], [
-        ["Chữ chính / nền kem", "13,64 : 1"], ["Chữ phụ / nền kem", "5,70 : 1"], ["Chữ trắng / nút xanh mòng két", "7,50 : 1"],
-        ["Chữ trắng / nút san hô", "5,71 : 1"], ["San hô / nền san hô nhạt (sau khi sửa)", "4,80 : 1"],
-        ["Chế độ tối: chữ / nền", "15,23 : 1"],
+        ["Chữ chính / nền xám nhạt", "18,17 : 1"], ["Chữ phụ / nền xám nhạt", "5,05 : 1"], ["Chữ trắng / nút xanh", "4,82 : 1"],
+        ["Chữ xanh / nền xanh nhạt", "5,63 : 1"], ["Đỏ / nền đỏ nhạt (nút nguy hiểm, huy hiệu)", "4,99 : 1"],
+        ["Xanh lá / nền xanh lá nhạt", "5,12 : 1"], ["Chế độ tối: chữ / nền", "14,10 : 1"], ["Chế độ tối: chữ trắng / nút xanh", "4,78 : 1"],
     ], widths=[9, 5], caption="Tương phản tính theo công thức WCAG 2.1 (nguồn: docs/screenshots/DANH_GIA.md)", size=11)
     r.h2("7.3. Màn hình tiêu biểu")
     r.image(SHOTS / "reports_1280.png", "Báo cáo: thời lượng theo ngày, top 10 ứng dụng, top 10 tên miền, số lần bị chặn, "
@@ -1238,7 +1240,7 @@ def ch_A0_testing(r: Report) -> None:
         ["`PROGRESS.md` (GĐ11, sau Chặng C)", "61", "36", "0",
          "97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP; tệp trong `tests/results/` chưa được chạy lại sau mốc này"],
     ], widths=[4.4, 1.8, 2.4, 1.6, 5.8], caption="Số lượng test (chỉ ghi số có trong tệp kết quả/tiến độ)", size=10)
-    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 102 test và tự chụp ảnh màn hình "
+    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 103 test và tự chụp ảnh màn hình "
            f"kết quả {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp — đã vượt.")
     r.p("Unit test phủ đủ danh sách bắt buộc: khớp tên miền và tên miền con; NT6 thắng luật chặn; ánh xạ SafeSearch; canary DoH "
         "NXDOMAIN; rút miền cấp hai; ma trận 7×48 ở ranh giới nửa giờ và qua nửa đêm; quota ngày thường/cuối tuần; không đếm khi "

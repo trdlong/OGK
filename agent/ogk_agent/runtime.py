@@ -57,6 +57,17 @@ LOCK_REASON_TEXT = {
     "parent": "Bố mẹ vừa tạm khóa máy.",
 }
 
+WEEKDAY_TEXT = ["thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ Nhật"]
+
+
+def when_text(at: dt.datetime, now: dt.datetime) -> str:
+    """'15:00', '6:00 ngày mai', '7:30 thứ Bảy' — câu ngắn trẻ đọc được."""
+    hhmm = f"{at.hour}:{at.minute:02d}"
+    days = (at.date() - now.date()).days
+    if days <= 0:
+        return hhmm
+    return f"{hhmm} ngày mai" if days == 1 else f"{hhmm} {WEEKDAY_TEXT[at.weekday()]}"
+
 
 class AgentRuntime:
     def __init__(self, cfg: AgentConfig, platform: Platform, *, wall=time.time, mono=time.monotonic,
@@ -569,6 +580,21 @@ class AgentRuntime:
             self._last_disconnect = now_mono
             self.platform.disconnect_session()
 
+    def unlock_text(self, reason: str) -> str:
+        """Khi nào máy mở lại — hiện trên màn hình khóa (F1.4: trẻ biết khi nào dùng lại được, không đoán)."""
+        now = self.local_now()
+        if reason == "parent":
+            return "Em dùng lại được khi bố mẹ mở khóa."
+        if reason == "schedule":
+            at = self.policy.next_schedule_open(now)
+            return f"Máy mở lại lúc {when_text(at, now)}." if at else "Em dùng lại được khi tới giờ bố mẹ cho phép."
+        if reason == "quota":
+            midnight = (now + dt.timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+            at = self.policy.next_schedule_open(midnight)
+            # Lịch cho dùng ngay từ 0:00 thì câu "Hẹn gặp lại ngày mai!" đã đủ, không thêm dòng thừa
+            return f"Máy mở lại lúc {when_text(at, now)}." if at and at > midnight else ""
+        return ""
+
     def status_dict(self, after: int = 0) -> dict:
         d = self.status
         quota_min = self.policy.quota_minutes(self.local_now())
@@ -581,6 +607,7 @@ class AgentRuntime:
             "state_text": "Luật đã hết hạn — OGK tạm ngừng kiểm soát" if d.reason == "expired_open"
             else STATE_TEXT.get(d.state, d.state),
             "reason": d.reason, "reason_text": LOCK_REASON_TEXT.get(d.reason, ""),
+            "unlock_text": self.unlock_text(d.reason) if d.state == "locked" else "",
             "remaining_sec": int(max(0, self.timekeeper.remaining_sec(quota_min))) if self.paired else None,
             "grace_left": int(d.grace_left), "quota_min": quota_min, "used_sec": int(self.timekeeper.used_sec),
             "games_remaining_sec": int(max(0, self.timekeeper.group_remaining_sec("games", games_budget)))

@@ -22,6 +22,7 @@ def demo_windows(seconds: float = 1.5) -> int:
     from .windows.warning import GraceWindow, WarningWindow
 
     theme.load_fonts()
+    ctk.set_appearance_mode("light")  # giống Tray thật (tray_app); thiếu dòng này ô nhập hiện màu tối khi Windows để chế độ tối
     root = ctk.CTk()
     root.withdraw()
     noop = lambda *a, **k: {"ok": True}  # noqa: E731
@@ -61,7 +62,7 @@ def demo_windows(seconds: float = 1.5) -> int:
         ("pair", lambda: PairWindow(root, lambda c: (False, "Mã không đúng"))),
         ("lock_demo", lambda: LockOverlay(root, "parent", "Bố mẹ vừa tạm khóa máy.", "Mẹ", emergency, noop, demo=True)),
         ("lock", lambda: LockOverlay(root, "quota", "Hôm nay em đã dùng máy đủ rồi. Hẹn gặp lại ngày mai!", "Mẹ",
-                                     emergency, noop)),
+                                     emergency, noop, unlock_text="Máy mở lại lúc 6:00 ngày mai.")),
     ]
     errors = []
     state = {"i": 0, "cur": None}

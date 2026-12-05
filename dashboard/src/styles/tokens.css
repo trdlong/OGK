@@ -1,35 +1,39 @@
 /* =========================================================================
    OGK Design Tokens (mục 8.1) — MỌI màu, cỡ chữ, khoảng cách, bo góc, bóng đổ
    đều lấy từ đây. Không viết màu cứng trong component.
-   Bảng màu: nền kem ấm, xanh mòng két đậm (chủ đạo), vàng nắng (phần của trẻ),
-   san hô dịu (bị chặn/hết giờ), xanh lá dịu (được phép). Có chế độ tối.
+   Bảng màu (QĐ21): nền xám nhạt + thẻ trắng, xanh dương #0866FF (chủ đạo, chữ trắng trên nút đạt
+   tương phản 4,8:1), vàng nắng (phần của trẻ), đỏ (bị chặn/hết giờ), xanh lá (được phép).
+   Chế độ tối: nền #18191A, thẻ #242526. --color-primary-ink dùng cho CHỮ xanh (đạt 4,5:1 trên nền nhạt).
    ========================================================================= */
 :root {
-  /* Màu — chế độ sáng */
-  --color-bg: #fbf6ec;
+  /* Màu — chế độ sáng (tông xanh dương, nền xám nhạt kiểu mạng xã hội quen thuộc — QĐ21) */
+  --color-bg: #f0f2f5;
   --color-surface: #ffffff;
-  --color-surface-2: #f4eee2;
-  --color-border: #e3d9c6;
-  --color-text: #1f2a2e;
-  --color-text-muted: #55646a;
-  --color-primary: #0f5e63;
-  --color-primary-hover: #0b4a4e;
-  --color-primary-soft: #e3f1ef;
+  --color-surface-2: #f0f2f5;
+  --color-border: #dadde1;
+  --color-text: #050505;
+  --color-text-muted: #65676b;
+  --color-primary: #0866ff;
+  --color-primary-hover: #0759db;
+  --color-primary-soft: #e7f0ff;
+  --color-primary-ink: #0055d4;
   --color-on-primary: #ffffff;
-  --color-sun: #f6c343;
-  --color-sun-soft: #fff4d6;
-  --color-sun-ink: #5f4500;
-  --color-coral: #a9483a;
-  --color-coral-soft: #fbe7e2;
+  --color-neutral-btn: #e4e6eb;
+  --color-neutral-btn-hover: #d8dadf;
+  --color-sun: #f7b928;
+  --color-sun-soft: #fff3d6;
+  --color-sun-ink: #6b4a00;
+  --color-coral: #c8102e;
+  --color-coral-soft: #fde7ea;
   --color-on-coral: #ffffff;
-  --color-green: #2b7551;
-  --color-green-soft: #e2f2e9;
-  --color-focus: #f6c343;
-  --color-overlay: rgba(31, 42, 46, 0.45);
-  --chart-1: #0f5e63;
-  --chart-2: #e0a92c;
-  --chart-3: #a9483a;
-  --chart-grid: #e8e0d0;
+  --color-green: #1a7430;
+  --color-green-soft: #e3f4e6;
+  --color-focus: #0866ff;
+  --color-overlay: rgba(0, 0, 0, 0.45);
+  --chart-1: #0866ff;
+  --chart-2: #f7b928;
+  --chart-3: #c8102e;
+  --chart-grid: #e4e6eb;
 
   /* Chữ */
   --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
@@ -55,12 +59,12 @@
   --space-12: 48px;
 
   /* Bo góc, bóng, kích thước chạm */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-xl: 24px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgba(31, 42, 46, 0.06), 0 1px 3px rgba(31, 42, 46, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.1);
   --shadow-md: 0 6px 20px rgba(31, 42, 46, 0.08);
   --shadow-lg: 0 16px 40px rgba(31, 42, 46, 0.16);
   --touch: 44px;
@@ -71,58 +75,68 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-bg: #12191b;
-    --color-surface: #1b2427;
-    --color-surface-2: #233034;
-    --color-border: #33444a;
-    --color-text: #eceeea;
-    --color-text-muted: #a9b6b4;
-    --color-primary: #5bbab4;
-    --color-primary-hover: #74c8c2;
-    --color-primary-soft: #1f3a3b;
-    --color-on-primary: #0b1f21;
-    --color-sun: #f6c343;
-    --color-sun-soft: #3a3220;
-    --color-sun-ink: #f6d47e;
-    --color-coral: #f0937f;
-    --color-coral-soft: #3d2622;
-    --color-on-coral: #2a0e08;
-    --color-green: #74cf9f;
-    --color-green-soft: #1d3428;
+    --color-bg: #18191a;
+    --color-surface: #242526;
+    --color-surface-2: #3a3b3c;
+    --color-border: #3e4042;
+    --color-text: #e4e6eb;
+    --color-text-muted: #b0b3b8;
+    --color-primary: #1a6fe0;
+    --color-primary-hover: #2d7ff0;
+    --color-primary-soft: #1d2b3f;
+    --color-primary-ink: #4d9bff;
+    --color-on-primary: #ffffff;
+    --color-neutral-btn: #3a3b3c;
+    --color-neutral-btn-hover: #4e4f50;
+    --color-sun: #f7b928;
+    --color-sun-soft: #3d2f12;
+    --color-sun-ink: #f7d27a;
+    --color-coral: #f7647b;
+    --color-coral-soft: #4a1c24;
+    --color-on-coral: #2b0a10;
+    --color-green: #45bd62;
+    --color-green-soft: #1f3a27;
+    --color-focus: #4d9bff;
     --color-overlay: rgba(0, 0, 0, 0.6);
-    --chart-1: #5bbab4;
-    --chart-2: #f6c343;
-    --chart-3: #f0937f;
-    --chart-grid: #2c3a3e;
+    --chart-1: #4d9bff;
+    --chart-2: #f7b928;
+    --chart-3: #f7647b;
+    --chart-grid: #3e4042;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
     --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
     --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
   }
 }
 
 :root[data-theme="dark"] {
-  --color-bg: #12191b;
-  --color-surface: #1b2427;
-  --color-surface-2: #233034;
-  --color-border: #33444a;
-  --color-text: #eceeea;
-  --color-text-muted: #a9b6b4;
-  --color-primary: #5bbab4;
-  --color-primary-hover: #74c8c2;
-  --color-primary-soft: #1f3a3b;
-  --color-on-primary: #0b1f21;
-  --color-sun: #f6c343;
-  --color-sun-soft: #3a3220;
-  --color-sun-ink: #f6d47e;
-  --color-coral: #f0937f;
-  --color-coral-soft: #3d2622;
-  --color-on-coral: #2a0e08;
-  --color-green: #74cf9f;
-  --color-green-soft: #1d3428;
+  --color-bg: #18191a;
+  --color-surface: #242526;
+  --color-surface-2: #3a3b3c;
+  --color-border: #3e4042;
+  --color-text: #e4e6eb;
+  --color-text-muted: #b0b3b8;
+  --color-primary: #1a6fe0;
+  --color-primary-hover: #2d7ff0;
+  --color-primary-soft: #1d2b3f;
+  --color-primary-ink: #4d9bff;
+  --color-on-primary: #ffffff;
+  --color-neutral-btn: #3a3b3c;
+  --color-neutral-btn-hover: #4e4f50;
+  --color-sun: #f7b928;
+  --color-sun-soft: #3d2f12;
+  --color-sun-ink: #f7d27a;
+  --color-coral: #f7647b;
+  --color-coral-soft: #4a1c24;
+  --color-on-coral: #2b0a10;
+  --color-green: #45bd62;
+  --color-green-soft: #1f3a27;
+  --color-focus: #4d9bff;
   --color-overlay: rgba(0, 0, 0, 0.6);
-  --chart-1: #5bbab4;
-  --chart-2: #f6c343;
-  --chart-3: #f0937f;
-  --chart-grid: #2c3a3e;
+  --chart-1: #4d9bff;
+  --chart-2: #f7b928;
+  --chart-3: #f7647b;
+  --chart-grid: #3e4042;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 6px 20px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.5);
 }

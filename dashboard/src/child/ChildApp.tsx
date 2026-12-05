@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api, Report, setCsrf } from "../api";
 import { Avatar, KidPicto, Mascot } from "../components/Illustrations";
 import { Button, ErrorState, LoadingState, useLoad, useToast } from "../components/ui";
-import { minutesText, shortDay } from "../format";
+import { appName, minutesText, shortDay } from "../format";
 import { navigate, Route } from "../router";
 import { useApp } from "../state";
 
@@ -14,6 +14,7 @@ type Me = {
   rule_owner: string;
   pause_until: string | null;
   today: { minutes_today: number; top_apps: { subject: string; minutes: number }[]; top_domains: { subject: string; minutes: number; count: number }[]; blocked: { total: number }; daily: { day: string; minutes: number }[] };
+  time: { quota_min: number; remaining_min: number; from_device: boolean };
   rules: { weekday_min: number; weekend_min: number; schedule: string[]; categories: Record<string, string>; games_budget_min: number | null; eye_break: boolean };
 };
 
@@ -107,7 +108,7 @@ function ChildShell({ path }: { path: string }) {
   );
 }
 
-function KidBars({ items, unit = "phút" }: { items: { subject: string; minutes: number; count?: number }[]; unit?: string }) {
+function KidBars({ items, unit = "phút", name = (s: string) => s }: { items: { subject: string; minutes: number; count?: number }[]; unit?: string; name?: (s: string) => string }) {
   if (!items.length) return <p>Hôm nay chưa có gì cả.</p>;
   const max = Math.max(...items.map((i) => i.minutes || 1), 1);
   return (
@@ -115,7 +116,7 @@ function KidBars({ items, unit = "phút" }: { items: { subject: string; minutes:
       {items.map((i) => (
         <div key={i.subject} className="kid-bar">
           <div className="label">
-            <span style={{ wordBreak: "break-word" }}>{i.subject}</span>
+            <span style={{ wordBreak: "break-word" }} title={i.subject}>{name(i.subject)}</span>
             <span className="num">{unit === "phút" ? minutesText(i.minutes) : `${i.count} lần`}</span>
           </div>
           <div className="track" aria-hidden>
@@ -135,14 +136,22 @@ function Today({ me }: { me: Me }) {
   return (
     <>
       <section className="card">
-        <h2>Hôm nay em đã dùng máy</h2>
-        <p className="kid-big num">{minutesText(t.minutes_today)}</p>
+        {/* Điều trẻ quan tâm nhất là còn bao lâu — đặt lên đầu, cùng con số với "Màn hình của em" trên máy */}
+        <h2>Hôm nay em còn</h2>
+        <p className="kid-big num">{me.pause_until ? "Không tính giờ" : minutesText(me.time.remaining_min)}</p>
+        <div className="track kid-quota" aria-hidden>
+          <div className="fill" style={{ width: `${Math.min(100, (t.minutes_today / Math.max(1, me.time.quota_min)) * 100)}%` }} />
+        </div>
+        <p>
+          Em đã dùng {minutesText(t.minutes_today)} trên {minutesText(me.time.quota_min)} hôm nay
+          {me.time.from_device && me.time.remaining_min + t.minutes_today > me.time.quota_min ? " (bố mẹ đã cho thêm giờ)" : ""}.
+        </p>
         <p>{t.blocked.total ? `Có ${t.blocked.total} lần OGK nhắc em một trang hoặc ứng dụng đang tạm nghỉ.` : "Hôm nay không có trang nào bị tạm nghỉ. Giỏi lắm!"}</p>
       </section>
       <div className="kid-cols">
         <section className="card">
           <h2>Ứng dụng em dùng</h2>
-          <KidBars items={t.top_apps} />
+          <KidBars items={t.top_apps} name={appName} />
         </section>
         <section className="card">
           <h2>Trang web em vào</h2>

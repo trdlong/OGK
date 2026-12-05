@@ -55,11 +55,16 @@ export const dayFmt = (v: string) => shortDay(v);
 export const weekFmt = (v: string) => `Tuần ${shortDay(v).slice(3)}`;
 
 export function TopList({ items, unit = "phút", empty }: { items: { subject: string; minutes: number; count: number }[]; unit?: string; empty: string }) {
-  if (!items.length) return <p className="muted small">{empty}</p>;
-  const max = Math.max(...items.map((i) => i.minutes || i.count), 1);
+  // Thanh dài theo ĐÚNG đơn vị đang hiển thị: trước đây mục "0 phút" lấy số lượt làm độ dài nên thanh của
+  // bash.exe (0 phút, nhiều lượt) dài gần bằng ứng dụng dùng 7 phút. Mục dưới 1 phút bị ẩn (tiến trình nền).
+  const byCount = unit === "lần";
+  const val = (i: { minutes: number; count: number }) => (byCount ? i.count : i.minutes);
+  const shown = items.filter((i) => val(i) >= 1);
+  if (!shown.length) return <p className="muted small">{items.length ? "Chưa có mục nào dùng từ 1 phút trở lên." : empty}</p>;
+  const max = Math.max(...shown.map(val), 1);
   return (
     <ol className="list top-list">
-      {items.map((it, idx) => (
+      {shown.map((it, idx) => (
         <li key={it.subject}>
           <div className="grow">
             <div className="row-between">
@@ -70,7 +75,7 @@ export function TopList({ items, unit = "phút", empty }: { items: { subject: st
                 {unit === "lần" ? `${it.count} lần` : minutesText(it.minutes)}
               </span>
             </div>
-            <div className="bar" style={{ width: `${Math.max(4, ((it.minutes || it.count) / max) * 100)}%` }} aria-hidden />
+            <div className="bar" style={{ width: `${Math.max(4, (val(it) / max) * 100)}%` }} aria-hidden />
           </div>
         </li>
       ))}

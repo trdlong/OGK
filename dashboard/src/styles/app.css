@@ -39,7 +39,7 @@ p {
   margin: 0;
 }
 a {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 button,
 input,
@@ -100,9 +100,9 @@ textarea {
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  backdrop-filter: blur(8px);
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
 }
 .brand {
   display: flex;
@@ -110,7 +110,7 @@ textarea {
   gap: var(--space-2);
   font-weight: 800;
   font-size: var(--text-lg);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -183,7 +183,7 @@ textarea {
 }
 .bottomnav a[aria-current="page"],
 .bottomnav button[aria-current="page"] {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 700;
 }
 .nav-icon {
@@ -279,11 +279,11 @@ textarea {
     font-weight: 500;
   }
   .sidebar a:hover {
-    background: var(--color-surface-2);
+    background: var(--color-neutral-btn);
   }
   .sidebar a[aria-current="page"] {
     background: var(--color-primary-soft);
-    color: var(--color-primary);
+    color: var(--color-primary-ink);
     font-weight: 700;
   }
   .sidebar .count {
@@ -322,17 +322,17 @@ textarea {
   gap: var(--space-2);
   min-height: var(--touch);
   padding: 0 var(--space-4);
-  border-radius: var(--radius-md);
-  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  border: 0;
   font-weight: 700;
-  font-size: var(--text-md);
+  font-size: var(--text-sm);
   cursor: pointer;
   text-decoration: none;
   transition: background var(--transition), border-color var(--transition), transform var(--transition);
   white-space: nowrap;
 }
 .btn:active {
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 .btn[disabled] {
   opacity: 0.55;
@@ -345,13 +345,21 @@ textarea {
 .btn-primary:hover:not([disabled]) {
   background: var(--color-primary-hover);
 }
+/* Nút phụ: nền xám trung tính, chữ thường — tách bạch với nút chính xanh (mỗi vùng chỉ một nút chính) */
 .btn-secondary {
-  background: var(--color-surface);
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--color-neutral-btn);
+  color: var(--color-text);
 }
 .btn-secondary:hover:not([disabled]) {
+  background: var(--color-neutral-btn-hover);
+}
+/* Nút nhẹ: nền xanh nhạt, chữ xanh — hành động khuyến khích nhưng không phải hành động chính */
+.btn-light {
   background: var(--color-primary-soft);
+  color: var(--color-primary-ink);
+}
+.btn-light:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--color-primary) 18%, var(--color-surface));
 }
 .btn-ghost {
   background: transparent;
@@ -360,16 +368,23 @@ textarea {
 .btn-ghost:hover:not([disabled]) {
   background: var(--color-surface-2);
 }
+/* Nút nguy hiểm: nền đỏ nhạt, chữ đỏ đậm — rõ là "cẩn thận" mà không gắt như nền đỏ đặc */
 .btn-danger {
-  background: var(--color-coral);
-  color: var(--color-on-coral);
+  background: var(--color-coral-soft);
+  color: var(--color-coral);
+}
+.btn-danger:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--color-coral) 22%, var(--color-surface));
 }
 .btn-sun {
   background: var(--color-sun);
   color: #3b2a00;
 }
+.btn-sun:hover:not([disabled]) {
+  background: color-mix(in srgb, var(--color-sun) 85%, #000);
+}
 .btn-sm {
-  min-height: 36px;
+  min-height: 34px;
   padding: 0 var(--space-3);
   font-size: var(--text-sm);
 }
@@ -394,7 +409,7 @@ textarea {
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   padding: var(--space-4);
   box-shadow: var(--shadow-sm);
   min-width: 0;
@@ -482,7 +497,7 @@ textarea {
 }
 .badge-info {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .dot {
   width: 8px;
@@ -514,7 +529,7 @@ textarea {
 }
 .tabs button[aria-selected="true"] {
   background: var(--color-surface);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   box-shadow: var(--shadow-sm);
 }
 
@@ -536,15 +551,16 @@ textarea {
 .textarea {
   min-height: var(--touch);
   width: 100%;
-  border-radius: var(--radius-md);
-  border: 1.5px solid var(--color-border);
-  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-2);
   padding: var(--space-2) var(--space-3);
 }
 .input:focus,
 .select:focus,
 .textarea:focus {
   border-color: var(--color-primary);
+  background: var(--color-surface);
   outline: none;
   box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
@@ -570,7 +586,7 @@ textarea {
 }
 .alert-info {
   background: var(--color-primary-soft);
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .alert-warn {
   background: var(--color-sun-soft);
@@ -844,7 +860,7 @@ table.table {
 .stat .value {
   font-size: var(--text-2xl);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 
 /* ---------- Mã ghép đôi ---------- */
@@ -854,7 +870,7 @@ table.table {
   letter-spacing: 0.12em;
   font-weight: 800;
   text-align: center;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   background: var(--color-primary-soft);
   border-radius: var(--radius-lg);
   padding: var(--space-4) var(--space-2);
@@ -1068,7 +1084,7 @@ details.data-table summary {
   min-height: var(--touch);
   display: flex;
   align-items: center;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-weight: 600;
   font-size: var(--text-sm);
 }
@@ -1089,7 +1105,7 @@ details.data-table summary {
   margin-bottom: var(--space-6);
 }
 .auth-hero h1 {
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
   font-family: var(--font-kid);
   margin-top: var(--space-2);
 }
@@ -1180,7 +1196,7 @@ details.data-table summary {
 .kid-big {
   font-size: var(--text-3xl);
   font-weight: 800;
-  color: var(--color-primary);
+  color: var(--color-primary-ink);
 }
 .kid-bars {
   display: flex;
@@ -1193,13 +1209,15 @@ details.data-table summary {
   gap: var(--space-2);
   font-weight: 700;
 }
-.kid-bar .track {
+.kid-bar .track,
+.kid-quota {
   height: 18px;
   border-radius: var(--radius-pill);
   background: var(--color-surface-2);
   overflow: hidden;
 }
-.kid-bar .fill {
+.kid-bar .fill,
+.kid-quota .fill {
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--color-sun);
@@ -1343,3 +1361,31 @@ details.data-table summary {
     color: var(--color-text-muted);
   }
 }
+
+/* ---------- Vòng 6: rà UI/UX trước demo ---------- */
+/* Thẻ trẻ ở Tổng quan dùng hết bề rộng (trước chỉ chiếm 2/3 cột ở 1280 px nên nút nhanh bị ép xuống dòng). */
+.child-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+/* Nút nhanh: không ngắt chữ giữa nhãn; thiếu chỗ thì cả nút xuống hàng và giãn đều. */
+.quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+.quick-actions .btn {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+/* Trang của trẻ: lời chào và hàng tab thẳng cột với nội dung (trước: tab sát mép trái, nội dung ở giữa). */
+.kid-top,
+.kid-nav {
+  padding-left: max(var(--space-4), calc((100% - 880px) / 2 + var(--space-4)));
+  padding-right: max(var(--space-4), calc((100% - 880px) / 2 + var(--space-4)));
+}
+.kid-quota {
+  margin: var(--space-2) 0 var(--space-3);
+}
+.kid-quota .fill {
+  background: var(--color-primary);
+}
+

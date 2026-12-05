@@ -37,3 +37,22 @@ export function slotLabel(i: number): string {
   const h = Math.floor(i / 2);
   return `${String(h).padStart(2, "0")}:${i % 2 ? "30" : "00"}`;
 }
+
+// Tên dễ đọc cho trẻ thay cho tên tệp (chrome.exe → Google Chrome). Chỉ đổi cách hiển thị; dữ liệu gốc giữ nguyên
+// và hiện khi rê chuột. Ứng dụng lạ: bỏ ".exe", viết hoa chữ đầu.
+const APP_NAMES: Record<string, string> = {
+  "chrome.exe": "Google Chrome", "msedge.exe": "Microsoft Edge", "firefox.exe": "Firefox", "brave.exe": "Brave",
+  "opera.exe": "Opera", "coccoc.exe": "Cốc Cốc", "minecraft.exe": "Minecraft", "minecraftlauncher.exe": "Minecraft",
+  "javaw.exe": "Minecraft (Java)", "scratch.exe": "Scratch", "scratch 3.exe": "Scratch", "geogebra.exe": "GeoGebra",
+  "winword.exe": "Word", "excel.exe": "Excel", "powerpnt.exe": "PowerPoint", "onenote.exe": "OneNote",
+  "notepad.exe": "Notepad", "mspaint.exe": "Paint", "zoom.exe": "Zoom", "ms-teams.exe": "Microsoft Teams",
+  "teams.exe": "Microsoft Teams", "explorer.exe": "File Explorer", "code.exe": "Visual Studio Code",
+  "robloxplayerbeta.exe": "Roblox", "steam.exe": "Steam", "vlc.exe": "VLC", "spotify.exe": "Spotify",
+};
+export function appName(exe: string): string {
+  const k = exe.toLowerCase();
+  if (APP_NAMES[k]) return APP_NAMES[k];
+  const base = exe.replace(/\.exe$/i, "");
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+

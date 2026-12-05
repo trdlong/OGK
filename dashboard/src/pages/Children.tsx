@@ -28,7 +28,7 @@ function Countdown({ until, onExpire }: { until: number; onExpire: () => void })
   const ss = String(left % 60).padStart(2, "0");
   return (
     <p className="num" style={{ textAlign: "center", fontWeight: 700 }} aria-live="off">
-      Mã hết hạn sau <span style={{ color: left < 60 ? "var(--color-coral)" : "var(--color-primary)" }}>{mm}:{ss}</span>
+      Mã hết hạn sau <span style={{ color: left < 60 ? "var(--color-coral)" : "var(--color-primary-ink)" }}>{mm}:{ss}</span>
     </p>
   );
 }
@@ -253,7 +253,7 @@ export default function ChildrenPage() {
                   </div>
                 </div>
                 <div className="row">
-                  <Button variant="secondary" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
+                  <Button variant="light" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
                   <Button variant="ghost" size="sm" onClick={() => setDeleting(c)} aria-label={`Xóa hồ sơ ${c.display_name}`}>
                     <Icon name="trash" size={18} />
                   </Button>

@@ -4,7 +4,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import base_window, big_button, body_label, mascot, title_label
+from .common import base_window, big_button, fit_height, mascot, title_label
 
 
 class WarningWindow:
@@ -12,22 +12,24 @@ class WarningWindow:
 
     def __init__(self, master, minutes: int, on_more_time):
         self.win = base_window(master, "OGK — Sắp hết giờ", 460, 340)
-        frame = ctk.CTkFrame(self.win, fg_color=theme.CREAM)
+        frame = ctk.CTkFrame(self.win, fg_color=theme.BG)
         frame.pack(fill="both", expand=True, padx=24, pady=20)
-        top = ctk.CTkFrame(frame, fg_color=theme.CREAM)
+        top = ctk.CTkFrame(frame, fg_color=theme.BG)
         top.pack(fill="x")
         mascot(top, "happy", 80).pack(side="left")
-        ctk.CTkLabel(top, text=f"{minutes}", text_color=theme.TEAL, font=(theme.TITLE_FONT, 64, "bold")).pack(
+        ctk.CTkLabel(top, text=f"{minutes}", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 64, "bold")).pack(
             side="left", padx=(16, 4))
-        ctk.CTkLabel(top, text="phút", text_color=theme.TEAL, font=(theme.TITLE_FONT, 22, "bold")).pack(
+        ctk.CTkLabel(top, text="phút", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 22, "bold")).pack(
             side="left", pady=(28, 0))
-        title_label(frame, f"Còn {minutes} phút nữa thôi.").pack(anchor="w", pady=(12, 0))
-        body_label(frame, "Em lưu bài lại nhé!").pack(anchor="w", pady=(4, 16))
-        row = ctk.CTkFrame(frame, fg_color=theme.CREAM)
+        ctk.CTkLabel(top, text="nữa thôi", text_color=theme.MUTED, font=(theme.BODY_FONT, 16)).pack(
+            side="left", padx=(8, 0), pady=(30, 0))
+        title_label(frame, "Em lưu bài lại nhé!").pack(anchor="w", pady=(12, 16))
+        row = ctk.CTkFrame(frame, fg_color=theme.BG)
         row.pack(fill="x")
         big_button(row, "Em biết rồi", self.close).pack(side="left", expand=True, fill="x", padx=(0, 8))
         big_button(row, "Xin thêm giờ", lambda: (self.close(), on_more_time()), "ghost").pack(
             side="left", expand=True, fill="x")
+        fit_height(self.win, 460)
         self.win.after(20000, self.close)
 
     def close(self):
@@ -46,11 +48,13 @@ class GraceWindow:
         inner = ctk.CTkFrame(frame, fg_color=theme.SUN_SOFT)
         inner.pack(fill="both", expand=True, padx=24, pady=20)
         title_label(inner, "Hôm nay em đã dùng máy đủ rồi.", size=22).pack(anchor="w")
-        body_label(inner, "Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau:").pack(anchor="w", pady=(6, 0))
-        self.count = ctk.CTkLabel(inner, text="60", text_color=theme.TEAL, font=(theme.TITLE_FONT, 84, "bold"))
+        ctk.CTkLabel(inner, text="Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau:", text_color=theme.INK,
+                     font=(theme.BODY_FONT, 16)).pack(anchor="w", pady=(6, 0))
+        self.count = ctk.CTkLabel(inner, text="60", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 84, "bold"))
         self.count.pack(pady=4)
-        body_label(inner, "giây", color=theme.MUTED).pack()
+        ctk.CTkLabel(inner, text="giây", text_color=theme.MUTED, font=(theme.BODY_FONT, 16)).pack()
         big_button(inner, "Xin bố mẹ thêm giờ", lambda: on_more_time(), "primary").pack(fill="x", pady=(12, 0))
+        fit_height(self.win, 480)
         self._tick()
 
     def _tick(self):

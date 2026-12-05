@@ -1,6 +1,6 @@
 """Tray UI — giao diện cho trẻ, chạy trong phiên người dùng với quyền của trẻ (mục 3, 8.3, NT1, NT3).
 
-- Biểu tượng khay LUÔN hiện khi agent chạy; màu theo trạng thái (xanh mòng két: bình thường, vàng:
+- Biểu tượng khay LUÔN hiện khi agent chạy; màu theo trạng thái (xanh dương: bình thường, vàng:
   sắp hết giờ, san hô: tạm nghỉ, xám: chưa ghép đôi/tạm tắt). Không có nút "Thoát" để tránh vô tình
   tắt; nếu tiến trình Tray bị tắt, agent sẽ mở lại (F5.9).
 - Mỗi 5 giây gửi "nhịp tim" cho agent: biểu tượng đang hiện, thời gian không thao tác
@@ -40,7 +40,7 @@ from .windows.warning import GraceWindow, WarningWindow
 
 log = logging.getLogger("ogk.tray")
 
-STATE_COLORS = {"active": theme.TEAL, "grace": theme.SUN, "locked": theme.CORAL, "paused": "#8A9A9E",
+STATE_COLORS = {"active": theme.PRIMARY, "grace": theme.SUN, "locked": theme.CORAL, "paused": "#8A9A9E",
                 "unpaired": "#8A9A9E", "offline": "#8A9A9E"}
 
 
@@ -261,7 +261,7 @@ class TrayApp:
             self.status = dict(self.status, state="offline", state_text="Đang chờ OGK-Agent khởi động…")
         if self.home is not None and self.home.exists():
             self.home.update(self.status)
-        self.icon.icon = make_icon(STATE_COLORS.get(self.status.get("state"), theme.TEAL))
+        self.icon.icon = make_icon(STATE_COLORS.get(self.status.get("state"), theme.PRIMARY))
         self.icon.title = f"OGK — {self._remaining_text()}"
         self.root.after(1000, self.poll)
 
@@ -297,7 +297,8 @@ class TrayApp:
                 self.lock_overlay = LockOverlay(self.root, s.get("reason", ""), s.get("reason_text", ""),
                                                 s.get("rule_owner", "Bố mẹ"), s.get("emergency_numbers", []),
                                                 self.open_more_time, demo=demo,
-                                                on_dismiss=lambda: setattr(self, "lock_dismissed", lock_key))
+                                                on_dismiss=lambda: setattr(self, "lock_dismissed", lock_key),
+                                                unlock_text=s.get("unlock_text"))
         else:
             self.lock_dismissed = None
             if self.lock_overlay is not None:

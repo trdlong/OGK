@@ -12,7 +12,8 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import base_window, big_button, body_label, choice_buttons, mascot, run_async, title_label
+from .common import (base_window, big_button, body_label, choice_buttons, fit_height, mascot, run_async,
+                     title_label)
 
 REASONS = ["Em đang làm dở bài tập", "Em muốn xem nốt video học", "Em đang nói chuyện với ông bà", "Lý do khác"]
 OTHER = REASONS[-1]
@@ -37,7 +38,7 @@ class _SendWindow:
         self.win.bind("<Escape>", lambda _e: self.close())
 
     def _error(self, text: str):
-        self.status.configure(text=text, text_color="#A9483A")
+        self.status.configure(text=text, text_color=theme.CORAL_INK)
 
     def _busy(self, busy: bool, label: str):
         self.sending = busy
@@ -50,11 +51,11 @@ class _SendWindow:
             return
         for w in self.win.winfo_children():
             w.destroy()
-        box = ctk.CTkFrame(self.win, fg_color=theme.TEAL_SOFT, corner_radius=0)
+        box = ctk.CTkFrame(self.win, fg_color=theme.PRIMARY_SOFT, corner_radius=0)
         box.pack(fill="both", expand=True)
-        inner = ctk.CTkFrame(box, fg_color=theme.TEAL_SOFT)
+        inner = ctk.CTkFrame(box, fg_color=theme.PRIMARY_SOFT)
         inner.place(relx=0.5, rely=0.5, anchor="center")
-        mascot(inner, "happy", 88, bg=theme.TEAL_SOFT).pack()
+        mascot(inner, "happy", 88, bg=theme.PRIMARY_SOFT).pack()
         title_label(inner, "Đã gửi cho bố mẹ!", size=24).pack(pady=(10, 4))
         body_label(inner, "Máy đang mất mạng — OGK sẽ tự gửi khi có mạng lại." if res.get("queued") else sent_text,
                    size=15).pack()
@@ -84,7 +85,7 @@ class MoreTimeWindow(_SendWindow):
         self.sending = False
         waiting = pending_more_time(recent)
         self.win = base_window(master, "OGK — Xin thêm giờ", 480, 260 if waiting else 330)
-        f = ctk.CTkFrame(self.win, fg_color=theme.CREAM)
+        f = ctk.CTkFrame(self.win, fg_color=theme.BG)
         f.pack(fill="both", expand=True, padx=24, pady=18)
         if waiting:
             title_label(f, "Em đã xin thêm giờ rồi.", size=22).pack(anchor="w")
@@ -92,31 +93,32 @@ class MoreTimeWindow(_SendWindow):
                           "Khi bố mẹ trả lời, OGK sẽ báo em ngay.", size=15).pack(anchor="w", pady=(8, 18))
             big_button(f, "Em biết rồi", self.close).pack(fill="x")
             self.win.bind("<Escape>", lambda _e: self.close())
+            fit_height(self.win, 480)
             return
         title_label(f, "Em muốn xin thêm bao lâu?").pack(anchor="w")
         self.minutes = choice_buttons(f, list(MINUTE_CHOICES), "15 phút")
         self.minutes.pack(fill="x", pady=(10, 14))
         body_label(f, "Vì sao em cần thêm giờ?").pack(anchor="w", pady=(0, 4))
         self.reason = ctk.CTkOptionMenu(f, values=REASONS, height=44, fg_color=theme.SURFACE, text_color=theme.INK,
-                                        button_color=theme.TEAL, button_hover_color="#0B4A4E",
+                                        button_color=theme.PRIMARY, button_hover_color=theme.PRIMARY_HOVER,
                                         dropdown_font=(theme.BODY_FONT, 15), font=(theme.BODY_FONT, 15),
                                         command=self._reason_changed)
         self.reason.pack(fill="x")
         self.note = ctk.CTkEntry(f, placeholder_text="Em viết lý do của em nhé", height=44,
                                  font=(theme.BODY_FONT, 15))
-        self.spacer = ctk.CTkFrame(f, fg_color=theme.CREAM, height=14)
+        self.spacer = ctk.CTkFrame(f, fg_color=theme.BG, height=14)
         self.spacer.pack(fill="x")
         self._build_send(f, self.LABEL)
+        fit_height(self.win, 480)
 
     def _reason_changed(self, value: str):
         # Ô viết thêm chỉ cần khi chọn "Lý do khác"
         if value == OTHER:
             self.note.pack(fill="x", pady=(8, 0), before=self.spacer)
-            self.win.geometry("480x385")
             self.note.focus_set()
         else:
             self.note.pack_forget()
-            self.win.geometry("480x330")
+        fit_height(self.win, 480)
 
     def _on_send(self):
         if self.sending:
@@ -142,7 +144,7 @@ class WrongBlockWindow(_SendWindow):
         self.send = send
         self.sending = False
         self.win = base_window(master, "OGK — Em nghĩ bị chặn nhầm", 480, 360)
-        f = ctk.CTkFrame(self.win, fg_color=theme.CREAM)
+        f = ctk.CTkFrame(self.win, fg_color=theme.BG)
         f.pack(fill="both", expand=True, padx=24, pady=18)
         title_label(f, "Em nghĩ trang này bị chặn nhầm?").pack(anchor="w")
         body_label(f, "Tên trang hoặc ứng dụng (ví dụ: olm.vn)").pack(anchor="w", pady=(10, 4))
@@ -155,6 +157,7 @@ class WrongBlockWindow(_SendWindow):
                                    font=(theme.BODY_FONT, 15))
         self.reason.pack(fill="x", pady=(0, 14))
         self._build_send(f, self.LABEL)
+        fit_height(self.win, 480)
         (self.reason if domain else self.domain).focus_set()
 
     def _on_send(self):
@@ -174,23 +177,25 @@ class ResponseWindow:
     """Hiện phản hồi của bố mẹ cho yêu cầu (NT3: mọi yêu cầu đều có phản hồi hiện lại cho trẻ)."""
 
     def __init__(self, master, approved: bool, message: str, kind: str):
-        self.win = base_window(master, "OGK — Bố mẹ đã trả lời", 460, 300 if message else 220)
-        f = ctk.CTkFrame(self.win, fg_color=theme.TEAL_SOFT if approved else theme.CORAL_SOFT, corner_radius=0)
+        self.win = base_window(master, "OGK — Bố mẹ đã trả lời", 460, 260)
+        f = ctk.CTkFrame(self.win, fg_color=theme.PRIMARY_SOFT if approved else theme.CORAL_SOFT, corner_radius=0)
         f.pack(fill="both", expand=True)
         inner = ctk.CTkFrame(f, fg_color="transparent")
         inner.pack(fill="both", expand=True, padx=24, pady=20)
         what = "xin thêm giờ" if kind == "more_time" else "báo chặn nhầm"
         title_label(inner, ("Bố mẹ đã đồng ý" if approved else "Bố mẹ chưa đồng ý") + f" yêu cầu {what} của em.",
-                    size=20).pack(anchor="w")
+                    size=20, wrap=400).pack(anchor="w")
         if message:
             box = ctk.CTkFrame(inner, fg_color=theme.SURFACE, corner_radius=14)
             box.pack(fill="x", pady=14)
-            body_label(box, f"“{message}”", size=17).pack(anchor="w", padx=14, pady=12)
+            # 460 − 2×24 (lề) − 2×14 (lề hộp) = 384 px: trước đây wraplength 420 nên lời nhắn bị cắt hai đầu
+            body_label(box, f"“{message}”", size=17, wrap=370).pack(anchor="w", padx=14, pady=12)
         else:
             ctk.CTkFrame(inner, fg_color="transparent", height=14).pack()
         big_button(inner, "Em biết rồi", self.close).pack(fill="x")
         self.win.bind("<Return>", lambda _e: self.close())
         self.win.bind("<Escape>", lambda _e: self.close())
+        fit_height(self.win, 460)
 
     def close(self):
         if self.win.winfo_exists():

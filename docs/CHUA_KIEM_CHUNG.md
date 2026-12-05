@@ -103,8 +103,8 @@ Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApp
 
 ## 8. Phần xem bằng mắt (không chụp được tự động)
 
-- 10 cửa sổ Tray (customtkinter): chạy `python -m ogk_agent.tray --demo-windows --seconds 4` (đặt `PYTHONPATH=agent`). Đã chạy thử **không lỗi** trong phiên phát triển, nhưng **chưa ai nhìn** — kiểm tra: chữ tiếng Việt đủ dấu (phông Nunito/Be Vietnam Pro nạp riêng), không tràn chữ, nút đủ lớn, giọng văn phù hợp học sinh tiểu học.
-- Biểu tượng khay đổi màu theo trạng thái (xanh mòng két / vàng / san hô / xám).
+- 10 cửa sổ Tray (customtkinter): chạy `python -m ogk_agent.tray --demo-windows --seconds 4` (đặt `PYTHONPATH=agent`). Đã chạy thử **không lỗi** và từ vòng 6 đã **chụp ảnh và xem bằng mắt** ở chế độ dev (`tools/screenshot_tray.py` → `docs/screenshots/tray/`, xem `docs/screenshots/DANH_GIA.md`); còn cần xem trên máy thật của trẻ ở độ phân giải/tỉ lệ DPI khác — kiểm tra: chữ tiếng Việt đủ dấu (phông Nunito/Be Vietnam Pro nạp riêng), không tràn chữ, nút đủ lớn, giọng văn phù hợp học sinh tiểu học.
+- Biểu tượng khay đổi màu theo trạng thái (xanh dương / vàng / đỏ / xám — bảng màu QĐ21).
 - Thanh điều hướng dưới và thanh Lưu dính đáy trên điện thoại thật khi cuộn (ảnh toàn trang không thể hiện được).
 
 ## 9. Việc sinh viên phải tự làm (không phải lỗi mã)

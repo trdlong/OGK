@@ -18,16 +18,16 @@ from .. import theme
 from .common import big_button, body_label, mascot, title_label
 
 STATE_STYLE = {  # trạng thái → (màu nền thẻ, màu chữ, tâm trạng mặt trời)
-    "active": (theme.TEAL_SOFT, theme.TEAL, "happy"),
+    "active": (theme.PRIMARY_SOFT, theme.PRIMARY, "happy"),
     "grace": (theme.SUN_SOFT, "#8A5A00", "oops"),
-    "locked": (theme.CORAL_SOFT, "#A9483A", "sleep"),
-    "paused": ("#EEF1F2", theme.MUTED, "happy"),
-    "unpaired": ("#EEF1F2", theme.MUTED, "happy"),
-    "offline": ("#EEF1F2", theme.MUTED, "happy"),
+    "locked": (theme.CORAL_SOFT, theme.CORAL_INK, "sleep"),
+    "paused": (theme.NEUTRAL, theme.MUTED, "happy"),
+    "unpaired": (theme.NEUTRAL, theme.MUTED, "happy"),
+    "offline": (theme.NEUTRAL, theme.MUTED, "happy"),
 }
 REQ_KIND = {"more_time": "Xin thêm {m} phút", "wrong_block": "Báo chặn nhầm {s}"}
 REQ_STATUS = {"pending": ("Đang chờ bố mẹ", theme.MUTED), "approved": ("Bố mẹ đồng ý", theme.GREEN),
-              "rejected": ("Bố mẹ chưa đồng ý", "#A9483A")}
+              "rejected": ("Bố mẹ chưa đồng ý", theme.CORAL_INK)}
 WIDTH, HEIGHT = 440, 720
 
 
@@ -35,7 +35,7 @@ class ChildHomeWindow:
     def __init__(self, master, *, demo: bool, on_more_time, on_wrong_block, on_web, on_pair=None):
         self.win = ctk.CTkToplevel(master)
         self.win.title("OGK — Màn hình của em" + (" (giả lập máy của trẻ)" if demo else ""))
-        self.win.configure(fg_color=theme.CREAM)
+        self.win.configure(fg_color=theme.BG)
         self.win.resizable(False, False)
         x = max(0, self.win.winfo_screenwidth() - WIDTH - 32)
         self.win.geometry(f"{WIDTH}x{HEIGHT}+{x}+40")
@@ -50,23 +50,23 @@ class ChildHomeWindow:
             ctk.CTkLabel(banner, text="GIẢ LẬP MÀN HÌNH MÁY CỦA TRẺ — chế độ demo trên một máy",
                          text_color=theme.INK, font=(theme.BODY_FONT, 12, "bold")).pack(padx=12, pady=6)
 
-        body = ctk.CTkFrame(self.win, fg_color=theme.CREAM)
+        body = ctk.CTkFrame(self.win, fg_color=theme.BG)
         body.pack(fill="both", expand=True, padx=20, pady=(12, 14))
 
-        head = ctk.CTkFrame(body, fg_color=theme.CREAM)
+        head = ctk.CTkFrame(body, fg_color=theme.BG)
         head.pack(fill="x")
-        self.mascot_holder = ctk.CTkFrame(head, fg_color=theme.CREAM, width=72, height=72)
+        self.mascot_holder = ctk.CTkFrame(head, fg_color=theme.BG, width=72, height=72)
         self.mascot_holder.pack(side="left")
-        names = ctk.CTkFrame(head, fg_color=theme.CREAM)
+        names = ctk.CTkFrame(head, fg_color=theme.BG)
         names.pack(side="left", padx=12, fill="x", expand=True)
         title_label(names, "Chào em!", size=24).pack(anchor="w")
         self.conn = body_label(names, "", size=13, color=theme.MUTED)
         self.conn.pack(anchor="w")
 
         # Thẻ trạng thái: thời gian còn lại + lý do
-        self.card = ctk.CTkFrame(body, fg_color=theme.TEAL_SOFT, corner_radius=20)
+        self.card = ctk.CTkFrame(body, fg_color=theme.PRIMARY_SOFT, corner_radius=20)
         self.card.pack(fill="x", pady=(12, 10))
-        self.state_lbl = ctk.CTkLabel(self.card, text="", font=(theme.BODY_FONT, 14, "bold"), text_color=theme.TEAL)
+        self.state_lbl = ctk.CTkLabel(self.card, text="", font=(theme.BODY_FONT, 14, "bold"), text_color=theme.PRIMARY)
         self.state_lbl.pack(anchor="w", padx=18, pady=(14, 0))
         self.big = ctk.CTkLabel(self.card, text="", font=(theme.TITLE_FONT, 34, "bold"), text_color=theme.INK)
         self.big.pack(anchor="w", padx=18)
@@ -74,25 +74,25 @@ class ChildHomeWindow:
                                 wraplength=WIDTH - 80, justify="left")
         self.sub.pack(anchor="w", padx=18)
         self.bar = ctk.CTkProgressBar(self.card, height=12, corner_radius=6, fg_color=theme.SURFACE,
-                                      progress_color=theme.TEAL)
+                                      progress_color=theme.PRIMARY)
         self.bar.pack(fill="x", padx=18, pady=(8, 4))
         self.owner = ctk.CTkLabel(self.card, text="", font=(theme.BODY_FONT, 12), text_color=theme.MUTED)
         self.owner.pack(anchor="w", padx=18, pady=(0, 12))
 
         # Khu nút: ẩn/hiện theo trạng thái trong _update_actions (chưa ghép đôi → ẩn hết; bố mẹ tạm tắt → ẩn
         # "Xin thêm giờ"; đang có yêu cầu chờ → nút đổi thành "Đang chờ bố mẹ trả lời" và không bấm được)
-        self.actions = ctk.CTkFrame(body, fg_color=theme.CREAM)
+        self.actions = ctk.CTkFrame(body, fg_color=theme.BG)
         self.actions.pack(fill="x")
         self.more_btn = big_button(self.actions, "Xin bố mẹ thêm giờ", on_more_time, "sun")
         self.more_btn.configure(text_color_disabled=theme.MUTED)
         self.wrong_btn = big_button(self.actions, "Em nghĩ trang này bị chặn nhầm", on_wrong_block, "ghost")
         self.pair_btn = big_button(self.actions, "Nhập mã ghép đôi", on_pair or (lambda: None))
-        self.links = ctk.CTkFrame(self.actions, fg_color=theme.CREAM)
+        self.links = ctk.CTkFrame(self.actions, fg_color=theme.BG)
         for text, page in (("Hôm nay em đã dùng gì", "today"), ("Luật của em và ai đã đổi", "rules"),
                            ("OGK ghi nhận gì về em", "privacy")):
             ctk.CTkButton(self.links, text="›  " + text, command=lambda p=page: on_web(p), height=36,
-                          corner_radius=10, fg_color="transparent", hover_color=theme.TEAL_SOFT,
-                          text_color=theme.TEAL, anchor="w", font=(theme.BODY_FONT, 14, "bold")).pack(fill="x")
+                          corner_radius=10, fg_color="transparent", hover_color=theme.PRIMARY_SOFT,
+                          text_color=theme.PRIMARY, anchor="w", font=(theme.BODY_FONT, 14, "bold")).pack(fill="x")
         self.req_title = body_label(self.actions, "Yêu cầu em đã gửi", size=14, color=theme.MUTED)
         self.req_box = ctk.CTkFrame(self.actions, fg_color=theme.SURFACE, corner_radius=14)
         self._actions_sig = None
@@ -121,7 +121,7 @@ class ChildHomeWindow:
         self._mood = mood
         for w in self.mascot_holder.winfo_children():
             w.destroy()
-        mascot(self.mascot_holder, mood, 72, bg=theme.CREAM).pack()
+        mascot(self.mascot_holder, mood, 72, bg=theme.BG).pack()
 
     def update(self, s: dict) -> None:
         """Vẽ lại theo trạng thái agent (gọi mỗi giây từ TrayApp.poll)."""
@@ -133,13 +133,13 @@ class ChildHomeWindow:
         self.bar.configure(progress_color=fg)
 
         if state == "offline":
-            self.conn.configure(text="Đang chờ OGK khởi động…")
+            self.conn.configure(text="Đang chờ OGK khởi động…", text_color=theme.MUTED)
         elif not s.get("paired"):
-            self.conn.configure(text="Máy chưa được ghép đôi với bố mẹ")
+            self.conn.configure(text="Máy chưa được ghép đôi với bố mẹ", text_color=theme.MUTED)
         elif s.get("online"):
-            self.conn.configure(text="● Đã kết nối với bố mẹ")
+            self.conn.configure(text="● Đã kết nối với bố mẹ", text_color=theme.GREEN)
         else:
-            self.conn.configure(text="○ Đang mất mạng — luật vẫn áp dụng như cũ")
+            self.conn.configure(text="● Đang mất mạng — luật vẫn áp dụng như cũ", text_color=theme.CORAL_INK)
 
         quota_sec = int(s.get("quota_min") or 0) * 60
         remaining = s.get("remaining_sec")
@@ -149,7 +149,8 @@ class ChildHomeWindow:
             self._bar(None)
         elif state == "locked":
             self.big.configure(text="Máy đang nghỉ")
-            self.sub.configure(text=s.get("reason_text") or "Em có thể xin bố mẹ thêm giờ.")
+            self.sub.configure(text=" ".join(t for t in (s.get("reason_text"), s.get("unlock_text")) if t)
+                               or "Em có thể xin bố mẹ thêm giờ.")
             self._bar(None)
         elif state == "grace":
             self.big.configure(text=f"{int(s.get('grace_left', 0))} giây")

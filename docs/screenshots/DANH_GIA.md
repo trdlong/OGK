@@ -48,16 +48,19 @@ Xem bằng mắt các ảnh tiêu biểu (`overview`, `time`, `web`, `audit`, `r
 
 ### Tương phản (tính bằng công thức độ chói tương đối WCAG 2.1 trên mã màu trong `tokens.css`)
 
+Bảng màu từ vòng 7 (QĐ21 — tông xanh dương). Bảng của các vòng 1–6 (nền kem, xanh mòng két) đã thay.
+
 | Cặp màu | Tỉ lệ |
 |---|---|
-| Chữ chính / nền kem | 13,64 : 1 |
-| Chữ phụ `#55646A` / nền kem | 5,70 : 1 |
-| Chữ trắng / nút xanh mòng két | 7,50 : 1 |
-| Chữ trắng / nút san hô | 5,71 : 1 |
-| San hô / nền san hô nhạt (huy hiệu “bị chặn”) | 4,80 : 1 — **vòng 4 phát hiện màu cũ `#B9503D` chỉ đạt 4,12 : 1, đã đổi sang `#A9483A`** |
-| Xanh lá / nền xanh lá nhạt | 4,81 : 1 |
-| Mực vàng / nền vàng nhạt | 8,20 : 1 |
-| Tối: chữ / nền | 15,23 : 1 · chữ phụ / bề mặt 7,56 : 1 · chữ trên nút chính 7,41 : 1 |
+| Chữ chính `#050505` / nền `#F0F2F5` | 18,17 : 1 |
+| Chữ phụ `#65676B` / nền `#F0F2F5` · / thẻ trắng | 5,05 : 1 · 5,67 : 1 |
+| Chữ trắng / nút chính `#0866FF` | 4,82 : 1 — `#1877F2` quen thuộc hơn nhưng chỉ đạt 4,24 : 1 nên không dùng |
+| Chữ xanh `#0055D4` / nền xanh nhạt `#E7F0FF` (mục menu đang chọn, nút nhẹ) | 5,63 : 1 |
+| Chữ / nút phụ xám `#E4E6EB` | 16,32 : 1 |
+| Đỏ `#C8102E` / nền đỏ nhạt (nút nguy hiểm, huy hiệu “bị chặn”) | 4,99 : 1 |
+| Xanh lá `#1A7430` / nền xanh lá nhạt | 5,12 : 1 — `#1E7E34` thử đầu chỉ đạt 4,49 : 1, đã đổi |
+| Mực vàng / nền vàng nhạt | 7,31 : 1 |
+| Tối: chữ / nền | 14,10 : 1 · chữ phụ / thẻ 7,30 : 1 · chữ trắng / nút `#1A6FE0` 4,78 : 1 · chữ xanh / thẻ 5,45 : 1 · đỏ / nền đỏ nhạt 4,76 : 1 |
 
 ### Điểm còn để ý (không nghiêm trọng)
 - Ảnh toàn trang không thể hiện vị trí thật của thanh dính (thanh điều hướng dưới, thanh Lưu) — công cụ cố ý cho chúng đứng yên khi chụp. Hành vi dính khi cuộn **chưa được kiểm bằng ảnh**; sinh viên xem trực tiếp khi chạy demo trên điện thoại.
@@ -66,3 +69,20 @@ Xem bằng mắt các ảnh tiêu biểu (`overview`, `time`, `web`, `audit`, `r
 ## Vòng 5 — sau Chặng C (109 ảnh)
 
 Màn hình mới: hộp thoại "Xóa hẳn hồ sơ trẻ" (`dialog_delete_child_*`), thẻ "Chặn theo đường dẫn (nâng cao, tùy chọn)" trên trang Website. Máy đo: **0 lỗi console, 0 yêu cầu ra ngoài, 0 cuộn ngang**. Xem bằng mắt `dialog_delete_child_360` và `web_768`: chữ đủ dấu, không tràn/đè, nút "Xóa hẳn" bị mờ cho tới khi gõ đúng tên và nhập mật khẩu.
+
+## Vòng 6 — rà UI/UX trước demo (109 ảnh dashboard + 17 ảnh cửa sổ Tray)
+
+Lần đầu chụp được cửa sổ Tray: `tools/screenshot_tray.py` → `docs/screenshots/tray/`. Máy đo dashboard: **0 lỗi console, 0 yêu cầu ra ngoài, 0 cuộn ngang**.
+
+| # | Mức | Màn hình | Lỗi tìm thấy | Cách sửa |
+|---|---|---|---|---|
+| 17 | **Nghiêm trọng (nội dung)** | `overview_*` | Thẻ trẻ vừa ghi "Đang dùng được" vừa ghi "Ngoại tuyến · 3 giờ trước" | Máy ngoại tuyến → "Máy đang tắt hoặc mất mạng" + "Lần cuối (…): …"; một máy thì không lặp huy hiệu "Ngoại tuyến" |
+| 18 | Trung bình | `overview_1280` | Hai thẻ chỉ chiếm 2/3 bề rộng, "Khóa ngay" xuống 2 dòng | Lưới `auto-fill minmax(340px)`, nút nhanh `nowrap` + co giãn |
+| 19 | Trung bình | `child_today_*` | Không có thời gian còn lại; tên ứng dụng là tên tệp `.exe`; tab lệch cột nội dung | "Hôm nay em còn" + thanh tiến độ; tên dễ đọc; tab thẳng cột 880 px |
+| 20 | **Nghiêm trọng (Tray)** | `tray/response` | Lời nhắn của bố mẹ bị cắt cả hai đầu | `wrap` theo bề rộng hộp (370) |
+| 21 | Trung bình | `tray/more_time`, `wrong_block`, `warning`, `block_*`, `pair`, `about` | Chiều cao cố định, thừa 40–100 px trống ở đáy | `fit_height` theo nội dung |
+| 22 | Trung bình | `tray/lock` | Tiêu đề căn trái trong thẻ căn giữa; hai câu cùng nói "ngày mai"; không biết mấy giờ mở lại | Căn giữa, `unlock_text` từ lịch ("Máy mở lại lúc 6:00 ngày mai.") |
+| 23 | Nhỏ | `tray/home_*` | Chấm "● Đã kết nối" không màu | Xanh khi kết nối, san hô khi mất mạng |
+| 24 | Nhỏ | `tray/warning`, `tray/pair` | "5 phút" lặp hai lần; chữ mờ "ABCD2345" trông như mã đã điền | Bỏ câu lặp; gợi ý "Ví dụ" bên dưới ô |
+
+Xem bằng mắt sau khi sửa: `overview_360/1280` (sáng/tối), `child_today_360/1280`, toàn bộ 17 ảnh `tray/`. Còn để vòng sau (ưu tiên 2): duyệt yêu cầu ngay trên thẻ Tổng quan, nút xóa hồ sơ trẻ chỉ có biểu tượng, mục "Yêu cầu của con" xuống dòng khi được chọn, bộ chọn trẻ ở thanh trên trên trang Tổng quan, lịch 7×48 một màu khó đọc.

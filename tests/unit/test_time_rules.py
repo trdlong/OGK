@@ -81,6 +81,24 @@ def test_schedule_across_midnight():
     assert p.schedule_allowed(dt.datetime(2026, 11, 23, 0, 30))
 
 
+def test_next_schedule_open_for_lock_screen():
+    # Ngày thường mở 6:00–21:00; Thứ Bảy, Chủ Nhật mở 8:00–21:00 (màn hình khóa nói "mở lại lúc mấy giờ")
+    from ogk_agent.runtime import when_text
+    wd = "0" * 12 + "1" * 30 + "0" * 6
+    we = "0" * 16 + "1" * 26 + "0" * 6
+    p = _policy(schedule=[wd] * 5 + [we] * 2)
+    fri_night = dt.datetime(2026, 11, 20, 22, 10)  # Thứ Sáu
+    at = p.next_schedule_open(fri_night)
+    assert at == dt.datetime(2026, 11, 21, 8, 0)
+    assert when_text(at, fri_night) == "8:00 ngày mai"
+    mon_early = dt.datetime(2026, 11, 16, 5, 40)
+    assert when_text(p.next_schedule_open(mon_early), mon_early) == "6:00"
+    assert p.next_schedule_open(dt.datetime(2026, 11, 16, 9, 0)) == dt.datetime(2026, 11, 16, 9, 0)
+    sat_night = dt.datetime(2026, 11, 21, 21, 30)
+    assert when_text(dt.datetime(2026, 11, 23, 6, 0), sat_night) == "6:00 thứ Hai"
+    assert _policy(schedule=["0" * 48] * 7).next_schedule_open(mon_early) is None
+
+
 def test_outside_schedule_locks_immediately():
     e = Enforcer()
     d = e.step(now=100.0, day="2026-11-16", remaining_quota=3000, schedule_ok=False, secs_to_schedule_block=0,

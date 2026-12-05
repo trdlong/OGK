@@ -67,6 +67,12 @@ def test_child_view_reads_only_own_data(app):
         kid.headers["X-CSRF-Token"] = r.json()["csrf_token"]
         me = kid.get("/api/v1/child/me").json()
         assert me["display_name"] == "Anh"
+        # "Hôm nay em còn": lấy số máy của trẻ vừa báo (đã gồm giờ bố mẹ cho thêm) — cùng con số trên Tray
+        hb = {"policy_version": 0, "state": "active", "used_today_sec": 600, "remaining_sec": 5400,
+              "day": "2026-11-22"}
+        assert kid.post("/api/v1/device/heartbeat", headers=h, json=hb).status_code == 200
+        t = kid.get("/api/v1/child/me").json()["time"]
+        assert t["from_device"] is True and t["remaining_min"] == 90 and t["quota_min"] > 0
         # child-view không gọi được API của phụ huynh
         assert kid.get(f"/api/v1/children/{c2}").status_code == 403
         assert kid.get("/api/v1/children").status_code == 403

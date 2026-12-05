@@ -101,7 +101,7 @@ function TotpCard() {
       ) : (
         <div className="stack">
           <p className="small muted">Thêm một lớp bảo vệ: kể cả khi lộ mật khẩu, người khác vẫn không đăng nhập được.</p>
-          <div><Button variant="secondary" onClick={start}>Bật xác thực hai yếu tố</Button></div>
+          <div><Button variant="light" onClick={start}>Bật xác thực hai yếu tố</Button></div>
         </div>
       )}
     </Card>

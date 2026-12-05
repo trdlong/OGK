@@ -21,7 +21,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | `server/` — FastAPI, mô hình dữ liệu, bảo mật, API | Sinh mã | Phiên chính viết | |
 | `agent/` — đếm giờ, chống chỉnh đồng hồ, DNS proxy, chặn ứng dụng, đồng bộ, Tray UI, dịch vụ Windows | Sinh mã | Chế độ service **chưa chạy thật** (cần Admin) | |
 | `dashboard/` — React + TypeScript, hệ thống thiết kế | Sinh mã | AI tự chụp 109 ảnh giao diện và sửa lỗi qua 5 vòng (`docs/screenshots/DANH_GIA.md`) | |
-| `tests/` — 102 test (unit + tích hợp) | Sinh mã | Chạy xanh trên máy phát triển và trên một bản sao sạch | |
+| `tests/` — 103 test (unit + tích hợp) | Sinh mã | Chạy xanh trên máy phát triển và trên một bản sao sạch | |
 | `tools/` — sinh chứng chỉ, đo M4, chụp ảnh, e2e, dựng tài liệu | Sinh mã | | |
 | `server/data/categories.csv` (≥ 200 mục) | Sinh dữ liệu | Phân loại theo hiểu biết của mô hình — cần rà lại | |
 | Các tệp `.bat`, `tools/dns_config.ps1` | Sinh mã | Phần cần Admin chưa chạy | |

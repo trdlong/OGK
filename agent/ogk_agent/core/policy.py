@@ -113,6 +113,22 @@ class Policy:
             nxt += dt.timedelta(minutes=30)
         return None
 
+    def next_schedule_open(self, local: dt.datetime, horizon_days: int = 7) -> dt.datetime | None:
+        """Thời điểm sớm nhất (từ `local`) được dùng máy theo lịch — để màn hình khóa nói "mở lại lúc mấy giờ".
+
+        Đang trong ô được phép → trả lại chính `local`. Không có ô nào trong `horizon_days` ngày → None.
+        """
+        if self.schedule_allowed(local):
+            return local
+        nxt = local.replace(second=0, microsecond=0)
+        nxt = nxt.replace(minute=30) if local.minute < 30 else (nxt.replace(minute=0) + dt.timedelta(hours=1))
+        end = local + dt.timedelta(days=horizon_days)
+        while nxt <= end:
+            if self.schedule_allowed(nxt):
+                return nxt
+            nxt += dt.timedelta(minutes=30)
+        return None
+
     # ---------- F1.6: ngân sách nhóm ----------
     def group_budget_sec(self, group: str) -> int | None:
         g = self.body.get("app_groups", {}).get(group)

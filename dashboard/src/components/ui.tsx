@@ -4,7 +4,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useId, us
 import { Mascot } from "./Illustrations";
 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger" | "sun";
+  variant?: "primary" | "secondary" | "light" | "ghost" | "danger" | "sun";
   size?: "md" | "sm";
   block?: boolean;
   loading?: boolean;

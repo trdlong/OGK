@@ -11,7 +11,7 @@ from .. import theme
 def base_window(master, title: str, width: int = 460, height: int = 360) -> ctk.CTkToplevel:
     win = ctk.CTkToplevel(master)
     win.title(title)
-    win.configure(fg_color=theme.CREAM)
+    win.configure(fg_color=theme.BG)
     win.geometry(f"{width}x{height}")
     win.resizable(False, False)
     win.attributes("-topmost", True)
@@ -19,32 +19,49 @@ def base_window(master, title: str, width: int = 460, height: int = 360) -> ctk.
     return win
 
 
-def title_label(parent, text: str, color: str = theme.TEAL, size: int = 24):
+def fit_height(win: ctk.CTkToplevel, width: int, min_height: int = 0) -> None:
+    """Đặt chiều cao cửa sổ vừa đúng nội dung (trước đây cố định → thừa một khoảng trống lớn ở đáy).
+
+    winfo_reqheight trả về điểm ảnh thật, còn geometry() của customtkinter nhận đơn vị trước khi nhân hệ số DPI
+    → chia lại cho hệ số để cửa sổ không cao quá trên màn hình 125–150%.
+    """
+    win.update_idletasks()
+    try:
+        scale = ctk.ScalingTracker.get_window_scaling(win)
+    except Exception:
+        scale = 1.0
+    h = max(min_height, int(win.winfo_reqheight() / (scale or 1.0)) + 2)
+    win.geometry(f"{width}x{h}")
+
+
+def title_label(parent, text: str, color: str = theme.PRIMARY, size: int = 24, wrap: int = 410,
+                justify: str = "left"):
+    # wrap phải NHỎ hơn bề rộng thật của khung chứa, nếu không chữ bị cắt mất hai đầu thay vì xuống dòng
     return ctk.CTkLabel(parent, text=text, text_color=color, font=(theme.TITLE_FONT, size, "bold"),
-                        wraplength=420, justify="left")
+                        wraplength=wrap, justify=justify)
 
 
-def body_label(parent, text: str, size: int = 16, color: str = theme.INK):
-    return ctk.CTkLabel(parent, text=text, text_color=color, font=(theme.BODY_FONT, size), wraplength=420,
-                        justify="left")
+def body_label(parent, text: str, size: int = 16, color: str = theme.INK, wrap: int = 410, justify: str = "left"):
+    return ctk.CTkLabel(parent, text=text, text_color=color, font=(theme.BODY_FONT, size), wraplength=wrap,
+                        justify=justify)
 
 
 def big_button(parent, text: str, command, kind: str = "primary"):
-    colors = {"primary": (theme.TEAL, "#0B4A4E", "#FFFFFF"), "sun": (theme.SUN, "#E0AE2E", theme.INK),
-              "ghost": (theme.SURFACE, theme.TEAL_SOFT, theme.TEAL)}[kind]
-    return ctk.CTkButton(parent, text=text, command=command, height=48, corner_radius=14,
+    # "ghost" = nút phụ nền xám trung tính, chữ mực (cùng kiểu nút phụ của dashboard, QĐ21)
+    colors = {"primary": (theme.PRIMARY, theme.PRIMARY_HOVER, "#FFFFFF"), "sun": (theme.SUN, theme.SUN_HOVER, theme.INK),
+              "ghost": (theme.NEUTRAL, theme.NEUTRAL_HOVER, theme.INK)}[kind]
+    return ctk.CTkButton(parent, text=text, command=command, height=48, corner_radius=10,
                          fg_color=colors[0], hover_color=colors[1], text_color=colors[2],
-                         border_width=2 if kind == "ghost" else 0, border_color=theme.TEAL,
-                         font=(theme.BODY_FONT, 16, "bold"))
+                         border_width=0, font=(theme.BODY_FONT, 16, "bold"))
 
 
 def choice_buttons(parent, values: list[str], initial: str, command=None) -> ctk.CTkSegmentedButton:
     """Nhóm nút chọn một (dạng viên thuốc, cao 44px) thay cho nút tròn radio nhỏ khó bấm với trẻ."""
-    seg = ctk.CTkSegmentedButton(parent, values=values, height=44, corner_radius=14, command=command,
-                                 font=(theme.BODY_FONT, 16, "bold"), fg_color=theme.TEAL_SOFT,
+    seg = ctk.CTkSegmentedButton(parent, values=values, height=44, corner_radius=10, command=command,
+                                 font=(theme.BODY_FONT, 16, "bold"), fg_color=theme.PRIMARY_SOFT,
                                  # nút đang chọn màu vàng + chữ mực: tương phản tốt mà chỉ cần một màu chữ
-                                 selected_color=theme.SUN, selected_hover_color="#E0AE2E",
-                                 unselected_color=theme.SURFACE, unselected_hover_color=theme.TEAL_SOFT,
+                                 selected_color=theme.SUN, selected_hover_color=theme.SUN_HOVER,
+                                 unselected_color=theme.SURFACE, unselected_hover_color=theme.PRIMARY_SOFT,
                                  text_color=theme.INK)
     seg.set(initial)
     return seg
@@ -77,7 +94,7 @@ def run_async(win, fn, on_done, poll_ms: int = 100) -> None:
     win.after(poll_ms, check)
 
 
-def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.CREAM) -> tk.Canvas:
+def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.BG) -> tk.Canvas:
     """Mặt trời tròn tự vẽ (không dùng ảnh tải về, không nhân vật có bản quyền)."""
     c = tk.Canvas(parent, width=size, height=size, bg=bg, highlightthickness=0)
     s = size / 96
@@ -86,7 +103,7 @@ def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.CREAM) -
     if mood == "sleep":
         c.create_line(30 * s, 42 * s, 42 * s, 42 * s, width=3 * s, fill=theme.INK, capstyle="round")
         c.create_line(54 * s, 42 * s, 66 * s, 42 * s, width=3 * s, fill=theme.INK, capstyle="round")
-        c.create_text(76 * s, 18 * s, text="z", font=(theme.TITLE_FONT, int(14 * s), "bold"), fill=theme.TEAL)
+        c.create_text(76 * s, 18 * s, text="z", font=(theme.TITLE_FONT, int(14 * s), "bold"), fill=theme.PRIMARY)
     else:
         c.create_oval(32 * s, 36 * s, 40 * s, 44 * s, fill=theme.INK, outline="")
         c.create_oval(56 * s, 36 * s, 64 * s, 44 * s, fill=theme.INK, outline="")

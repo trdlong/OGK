@@ -21,11 +21,12 @@ Cập nhật sau mỗi giai đoạn. Phiên mới: đọc `PROMPT_OGK.md` + tệ
 | 12 | BaoCao, GiaiThichCode | Xong | `BaoCao.docx` 32 trang (Word), `GiaiThichCode.pdf` 97 trang, `AI_USAGE.md`, `demo/KichBanDemo.md`; tài liệu Chặng B cập nhật cho F2.8. 4 subagent soạn (bị dừng vì giới hạn sử dụng 2 lần, tiếp tục được), phiên chính rà và dựng. Bỏ 2 đoạn mã chết do rà soát phát hiện |
 | 13 | Nghiệm thu | Xong (thẻ `nghiem-thu`) | Mục 14: (1) bản sao sạch `setup.bat` + e2e tiến trình thật ĐẠT (mở khóa 0,04 s); (2) 97/97 test; (3) TRACEABILITY 58/58 mã có dòng, không còn ⏳; (4) rà danh mục cấm sạch; (5) PRIVACY khớp 124 cột/15 bảng; (6) categories ≥ 200, không tên miền người lớn; (7) không commit bí mật; (8) 12 tệp .bat ASCII + CRLF; (9) 109 ảnh, 0 lỗi console, 0 yêu cầu ra ngoài, 0 cuộn ngang; (10) CHUA_KIEM_CHUNG đủ lệnh + kết quả mong đợi. Ghi chú: `run_demo.bat` chưa được bấm bằng tay có Tray thật |
 | Sau nghiệm thu | Sửa theo chạy thử của người dùng | Xong | QĐ17 (màn hình khóa dev là cửa sổ giả lập, một Tray, stop_demo dọn sạch, trust_lab_ca.bat); QĐ18 (thiết bị bị gỡ → agent về "chưa ghép đôi", ẩn traceback WinError 10054); QĐ19 ("Màn hình của em", logic nút của trẻ, sửa lỗi đọc cờ khóa phiên khiến không đếm giờ — đính chính QĐ15). 102/102 test |
+| Sau nghiệm thu | Rà UI/UX trước demo (vòng ảnh 6) | Xong | QĐ20: Tổng quan không còn tự mâu thuẫn khi máy ngoại tuyến, trang của trẻ có "Hôm nay em còn" + tên ứng dụng dễ đọc, cửa sổ Tray tự co theo nội dung, lời nhắn không bị cắt, màn khóa nói giờ mở lại; công cụ `tools/screenshot_tray.py`. 103/103 test |
 
 ## Ghi chú kỹ thuật cho phiên sau
 - Chạy test: `set PYTHONUTF8=1` rồi `.venv\Scripts\python -m pytest` (90 test xanh lúc Cổng B: 61 unit + 29 tích hợp).
 - Build dashboard: `cd dashboard && ..\.tools\node\npm.cmd run build` — `dist/` được commit.
-- Chụp ảnh: `.venv\Scripts\python tools\screenshot_ui.py` (cần `pip install playwright`, dùng Edge có sẵn).
+- Chụp ảnh: `.venv\Scripts\python tools\screenshot_ui.py` (cần `pip install playwright`, dùng Edge có sẵn); cửa sổ Tray: `.venv\Scripts\python tools\screenshot_tray.py` (Pillow, chụp vùng cửa sổ).
 - `localhost` trên Windows phân giải ::1 trước → agent kết nối IPv4 trước (`sync/pinning.py::connect_tcp`).
 - WebSocket: để thư viện `websockets` tự làm TLS rồi `check_pin(ws.socket)` trước khi gửi token (cách tự bọc socket TLS từng bị treo bắt tay).
 - Edge KHÔNG ghi được PDF vào đường dẫn có ký tự tiếng Việt → `tools/build_docs.py` in ra thư mục tạm rồi chuyển về.

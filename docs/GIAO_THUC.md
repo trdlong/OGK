@@ -194,7 +194,7 @@ Tất cả đường dẫn REST có tiền tố **`/api/v1`**. Cột "Xác thự
 | Phương thức | Đường dẫn | Xác thực | Mục đích | Mã YC |
 |---|---|---|---|---|
 | POST | `/child/login` | Mã dùng một lần trong thân (rate limit 20/phút/IP) | Tạo phiên `child-view` 2 giờ | NT5, F5.6 |
-| GET | `/child/me` | Phiên C | Tên, ảnh, người đặt luật, số liệu hôm nay, tóm tắt luật, tạm nghỉ | NT5, F3.3 |
+| GET | `/child/me` | Phiên C | Tên, ảnh, người đặt luật, số liệu hôm nay, `time` (hạn mức hôm nay, thời gian còn lại — ưu tiên số máy của trẻ báo trong 15 phút, `from_device`), tóm tắt luật, tạm nghỉ | NT5, F3.3 |
 | GET | `/child/report` | Phiên C | Cùng báo cáo 7 ngày phụ huynh xem | NT5, F3.3 |
 | GET | `/child/audit` | Phiên C | 50 thay đổi gần nhất, diễn đạt lại dễ hiểu (bỏ `login.*`) | NT5, F4.4 |
 | GET | `/child/requests` | Phiên C | 20 yêu cầu gần nhất và phản hồi | NT3 |
@@ -955,7 +955,7 @@ sequenceDiagram
 
 | Phương thức | Đường dẫn | Thân request | Phản hồi | Ghi chú |
 |---|---|---|---|---|
-| GET | `/status?after=<id>` | — | `status_dict`: `paired`, `state`, `state_text`, `reason`, `reason_text`, `remaining_sec`, `grace_left`, `quota_min`, `used_sec`, `games_remaining_sec`, `rule_owner`, `policy_version`, `pause_until`, `online`, `expired`, `dns_error`, `dns_port`, `emergency_numbers`, `notifications` (id > `after`), `last_notification_id`, `requests` (5 gần nhất), `server_url`, `mode` | Tray hỏi định kỳ để hiện thời gian còn lại và thông báo |
+| GET | `/status?after=<id>` | — | `status_dict`: `paired`, `state`, `state_text`, `reason`, `reason_text`, `unlock_text` (khi khóa: máy mở lại lúc nào), `remaining_sec`, `grace_left`, `quota_min`, `used_sec`, `games_remaining_sec`, `rule_owner`, `policy_version`, `pause_until`, `online`, `expired`, `dns_error`, `dns_port`, `emergency_numbers`, `notifications` (id > `after`), `last_notification_id`, `requests` (5 gần nhất), `server_url`, `mode` | Tray hỏi định kỳ để hiện thời gian còn lại và thông báo |
 | GET | `/requests` | — | `{"items": [...]}` (từ server, ngoại tuyến thì lấy cache) | Lịch sử yêu cầu |
 | POST | `/tray/beat` | `{"idle_sec": 12.5, "session_locked": false, "icon_visible": true, "overlay_visible": false, "pid": 10234}` | `{"ok": true}` | Nhịp sống của Tray (mỗi 5 giây — QĐ15); dùng cho F1.3 (không đếm khi khóa phiên/rảnh) và F5.9 (mất biểu tượng 15 giây → mở lại Tray, 60 giây → ngừng thu và tự dừng) |
 | POST | `/requests/more-time` | `{"minutes": 15, "reason": "Em đang làm dở bài tập"}` | `{"ok": true, "queued": false, "request": {...}}` hoặc `{"ok": true, "queued": true}` khi ngoại tuyến | Chỉ chấp nhận 15 hoặc 30 phút (khác → `400`) |

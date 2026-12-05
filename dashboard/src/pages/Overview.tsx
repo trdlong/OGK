@@ -1,5 +1,7 @@
 // Tổng quan: thẻ từng trẻ (đã dùng/hạn mức hôm nay, trạng thái thiết bị, yêu cầu đang chờ) + nút nhanh
 // Khóa ngay / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
+// Trạng thái chỉ khẳng định khi có máy đang trực tuyến; máy ngoại tuyến thì ghi rõ đó là trạng thái LẦN CUỐI
+// (trước đây thẻ vừa ghi "Đang dùng được" vừa ghi "Ngoại tuyến 3 giờ trước" — tự mâu thuẫn).
 import { useState } from "react";
 import { api, Child } from "../api";
 import { Avatar, Icon } from "../components/Illustrations";
@@ -44,8 +46,10 @@ function ChildCard({ child }: { child: Child }) {
   const toast = useToast();
   const { refreshChildren } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
-  const dev = child.devices[0];
-  const state = STATE_LABEL[dev?.state ?? "unpaired"] ?? STATE_LABEL.unknown;
+  const live = child.devices.find((d) => d.online);
+  const dev = live ?? [...child.devices].sort((a, b) => (b.last_seen ?? "").localeCompare(a.last_seen ?? ""))[0];
+  const known = STATE_LABEL[dev?.state ?? "unpaired"] ?? STATE_LABEL.unknown;
+  const state = !dev || live ? known : { text: "Máy đang tắt hoặc mất mạng", tone: "neutral" as const };
   const run = async (t: "lock" | "unlock" | "add_time") => {
     setBusy(t);
     await sendCommand(child.id, t, toast);
@@ -64,6 +68,11 @@ function ChildCard({ child }: { child: Child }) {
           <Badge tone={state.tone}>
             <span className="dot" aria-hidden /> {state.text}
           </Badge>
+          {dev && !live && dev.last_seen && (
+            <div className="small muted" style={{ marginTop: 4 }}>
+              Lần cuối ({relative(dev.last_seen)}): {known.text.toLowerCase()}
+            </div>
+          )}
         </div>
       </div>
       <div className="ring-wrap">
@@ -80,11 +89,14 @@ function ChildCard({ child }: { child: Child }) {
         ) : (
           child.devices.map((d) => (
             <div key={d.id} className="device-line">
-              <Badge tone={d.online ? "ok" : "neutral"}>
-                <span className="dot" aria-hidden /> {d.online ? "Trực tuyến" : "Ngoại tuyến"}
-              </Badge>
+              {/* Một máy ngoại tuyến: huy hiệu trên đầu thẻ đã nói rồi, không lặp lại "Ngoại tuyến" */}
+              {(d.online || child.devices.length > 1) && (
+                <Badge tone={d.online ? "ok" : "neutral"}>
+                  <span className="dot" aria-hidden /> {d.online ? "Trực tuyến" : "Ngoại tuyến"}
+                </Badge>
+              )}
               <span style={{ wordBreak: "break-word" }}>{d.name}</span>
-              <span className="muted">· thấy lần cuối {relative(d.last_seen)}</span>
+              {!d.online && <span className="muted">· {relative(d.last_seen)}</span>}
             </div>
           ))
         )}
@@ -95,7 +107,7 @@ function ChildCard({ child }: { child: Child }) {
         )}
       </div>
       {noDevice ? (
-        <Button variant="secondary" onClick={() => navigate("/children")}>
+        <Button variant="light" onClick={() => navigate("/children")}>
           <Icon name="plus" size={18} /> Ghép đôi máy tính
         </Button>
       ) : (
@@ -106,7 +118,7 @@ function ChildCard({ child }: { child: Child }) {
           <Button variant="secondary" onClick={() => run("unlock")} loading={busy === "unlock"} aria-label={`Mở khóa máy của ${child.display_name} đến hết hôm nay`}>
             <Icon name="unlock" size={18} /> Mở khóa
           </Button>
-          <Button variant="sun" onClick={() => run("add_time")} loading={busy === "add_time"} aria-label={`Cộng 15 phút cho ${child.display_name}`}>
+          <Button variant="primary" onClick={() => run("add_time")} loading={busy === "add_time"} aria-label={`Cộng 15 phút cho ${child.display_name}`}>
             +15 phút
           </Button>
         </div>
@@ -146,7 +158,7 @@ export default function Overview() {
           />
         </Card>
       ) : (
-        <div className="grid grid-3">
+        <div className="grid child-grid">
           {children.map((c) => (
             <ChildCard key={c.id} child={c} />
           ))}

@@ -8,17 +8,24 @@ from __future__ import annotations
 import ctypes
 from pathlib import Path
 
-CREAM = "#FBF6EC"
+# Cùng bảng màu với dashboard (dashboard/src/styles/tokens.css, QĐ21): nền xám nhạt, thẻ trắng, xanh dương
+# chủ đạo, nút phụ xám trung tính. Cửa sổ Tray chỉ có giao diện sáng (customtkinter vẽ màu cố định).
+BG = "#F0F2F5"
 SURFACE = "#FFFFFF"
-TEAL = "#0F5E63"
-TEAL_SOFT = "#E3F1EF"
-SUN = "#F6C343"
-SUN_SOFT = "#FFF4D6"
-CORAL = "#D9705C"
-CORAL_SOFT = "#FBE7E2"
-GREEN = "#4F9A72"
-INK = "#1F2A2E"
-MUTED = "#5B6B70"
+PRIMARY = "#0866FF"
+PRIMARY_HOVER = "#0759DB"
+PRIMARY_SOFT = "#E7F0FF"
+NEUTRAL = "#E4E6EB"
+NEUTRAL_HOVER = "#D8DADF"
+SUN = "#F7B928"
+SUN_HOVER = "#E0A61F"
+SUN_SOFT = "#FFF3D6"
+CORAL = "#E41E3F"
+CORAL_SOFT = "#FDE7EA"
+CORAL_INK = "#C8102E"
+GREEN = "#1A7430"
+INK = "#050505"
+MUTED = "#65676B"
 
 FONT_DIR = Path(__file__).resolve().parents[3] / "assets" / "fonts"
 TITLE_FONT = "Nunito"
