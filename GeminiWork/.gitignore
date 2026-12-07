@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+server/storage/
+.agent_state/
+dashboard/node_modules/
+dashboard/dist/
+certs/*.key
+certs/*.crt
+certs/*.txt
+*.db
+*.db-wal
+*.db-shm
