@@ -22,54 +22,109 @@ OGK **chỉ ghi**: tên ứng dụng, tên miền cấp hai, thời lượng, th
 - Node.js LTS là **không bắt buộc**: bản build dashboard đã có sẵn trong `dashboard/dist`. Nếu máy có Node (hoặc thư mục `.tools\node`), `setup.bat` sẽ build lại.
 - Không cần quyền Administrator cho chế độ demo.
 
-## 2. Cài và chạy demo (khoảng 10–15 phút)
+## 2. Cài đặt (làm một lần, khoảng 10 phút)
 
-1. Giải nén/clone thư mục dự án vào máy (nên dùng đường dẫn không quá dài).
-2. Nhấp đúp **`setup.bat`**. Script sẽ: kiểm tra Python → tạo `.venv` → cài thư viện → build dashboard (nếu có Node) → sinh chứng chỉ TLS phòng lab → sinh `.env` chứa khóa dữ liệu ngẫu nhiên → tạo CSDL → nạp **dữ liệu mẫu**. Chạy lại nhiều lần không hỏng.
-3. Nhấp đúp **`run_demo.bat`**. Ba thành phần mở trong các cửa sổ riêng (Server, Agent dev, biểu tượng khay) và trình duyệt mở `https://localhost:8443`.
-4. Trình duyệt cảnh báo chứng chỉ tự ký → xem mục 4, hoặc bấm *Nâng cao → Tiếp tục*.
-5. Đăng nhập bằng tài khoản demo:
+1. Giải nén hoặc clone thư mục dự án (nên để đường dẫn ngắn).
+2. Nhấp đúp **`setup.bat`**. Script tự làm hết: tạo môi trường Python, cài thư viện, sinh chứng chỉ, tạo cơ sở dữ liệu và nạp **dữ liệu mẫu**. Chạy lại nhiều lần cũng không hỏng.
+3. *(Nên làm)* Nhấp đúp **`tools\trust_lab_ca.bat`**, bấm **Yes** — trình duyệt sẽ không còn báo "kết nối không riêng tư" (xem mục 5).
 
-   | Email | Mật khẩu |
-   |---|---|
-   | `demo@ogk.lab` | `OgkDemo@2026` |
+Tài khoản phụ huynh để đăng nhập dashboard:
 
-   Dữ liệu mẫu gồm 1 phụ huynh, 2 trẻ, 2 thiết bị mẫu và 14 ngày sự kiện giả lập — tất cả gắn nhãn **"(dữ liệu mẫu)"**, không phải dữ liệu thật.
+| Email | Mật khẩu |
+|---|---|
+| `demo@ogk.lab` | `OgkDemo@2026` |
 
-### Luồng demo đầy đủ (đúng mục 14 của đề)
+> **Dữ liệu mẫu là gì?** Hai trẻ **"Na (dữ liệu mẫu)"** và **"Bin (dữ liệu mẫu)"** với 14 ngày số liệu giả, chỉ để biểu đồ không trống khi mới cài. Muốn thấy **số liệu thật** của máy đang demo, hãy **thêm một trẻ mới** và ghép đôi máy với trẻ đó (bước 1–3 ở mục 3.4).
 
-1. Dashboard → **Trẻ và thiết bị** → **Thêm trẻ**.
-2. **Tạo mã ghép đôi**: đọc nội dung đồng ý, tick đồng ý, nhập lại mật khẩu → mã 8 ký tự hiện to, đếm ngược 10 phút.
-3. Nhập mã vào cửa sổ **"OGK Agent (dev)"** (hoặc cửa sổ "Nhập mã ghép đôi" của biểu tượng khay).
-4. **Thời gian** → đặt hạn mức 3 phút → **Lưu**. Thông báo "Đã lưu — sẽ áp dụng trên máy của con trong vòng 1 phút", rồi "Máy của con đã nhận luật mới".
-5. Trên máy: cảnh báo còn 1 phút → hết giờ → cửa sổ đếm ngược 60 giây "Em lưu bài lại nhé" → **màn hình khóa** (có số khẩn cấp 111–115).
-6. Trên màn hình khóa bấm **Xin bố mẹ thêm giờ**.
-7. Dashboard → **Yêu cầu của con** → **Đồng ý**, nhập lời nhắn → máy mở khóa trong vài giây và hiện lời nhắn cho trẻ.
+## 3. Chạy demo — chọn MỘT trong ba cách
 
-> **Màn hình của trẻ:** ở chế độ dev, cửa sổ **"OGK — Màn hình của em (giả lập máy của trẻ)"** tự mở ở mép phải màn hình (mở lại bằng cách nhấp biểu tượng mặt trời ở khay). Đặt dashboard bên trái, cửa sổ này bên phải: bấm Khóa/Cộng giờ/Duyệt trên dashboard là bên trẻ đổi ngay; trẻ bấm "Xin bố mẹ thêm giờ" là dashboard hiện yêu cầu.
+| | Cách | Chạy tệp nào | Xem được gì |
+|---|---|---|---|
+| **A** | Một máy, cơ bản | `run_demo.bat` | Ghép đôi, đặt giờ, cảnh báo, khóa máy, xin thêm giờ, chặn ứng dụng, báo cáo. **Không** chặn được trang web thật trên trình duyệt |
+| **B** | Một máy + chặn web thật *(nên dùng)* | `demo_web.bat` → bấm **B** | Tất cả như A, **cộng** vào facebook.com bị chặn, báo cáo có các trang web đã vào |
+| **C** | Hai máy (máy bố mẹ + máy của con) | Xem mục 3.3 | Giống dùng thật nhất |
+
+Dừng demo (cả ba cách): **`stop_demo.bat`**.
+
+### 3.1. Cách A — một máy, cơ bản
+
+Nhấp đúp **`run_demo.bat`**. Sẽ mở:
+
+- cửa sổ **OGK Server** và **OGK Agent (dev)** (để chạy, không cần đụng vào);
+- **biểu tượng OGK** ở khay góc phải dưới;
+- cửa sổ **"Màn hình của em (giả lập máy của trẻ)"** ở mép phải — đây là thứ trẻ nhìn thấy;
+- trình duyệt mở dashboard `https://localhost:8443` — đây là phần của bố mẹ.
+
+Đặt dashboard bên trái, "Màn hình của em" bên phải: bấm Khóa / Cộng giờ / Duyệt ở dashboard là bên trẻ đổi ngay.
+
+> Vì sao cách A không chặn được web thật? Ở chế độ này bộ lọc DNS của OGK chạy ở cổng riêng (5353) để không phải đổi cài đặt mạng của máy, nên trình duyệt không đi qua nó. Kiểm tra bộ lọc vẫn chạy: `.venv\Scripts\python tools\dns_dev_check.py` (mong đợi `www.facebook.com -> 127.0.0.1`).
+
+### 3.2. Cách B — một máy + chặn web thật
+
+1. Nhấp đúp **`demo_web.bat`** → bấm **B** (Bật) → Windows hỏi quyền Administrator → **Yes**.
+   Script trỏ DNS của máy về OGK rồi tự mở mọi thứ như cách A.
+2. **Đóng hết trình duyệt rồi mở lại**, sau đó thử:
+   - `https://www.facebook.com` → không vào được, OGK hiện cửa sổ giải thích lý do và ai đặt luật;
+   - `https://olm.vn` → vào bình thường; vài phút sau trang này hiện trong **Báo cáo**.
+3. **Xong demo:** chạy lại **`demo_web.bat`** → bấm **T** (Tắt) để trả DNS về như cũ. (`stop_demo.bat` cũng tự trả DNS.)
+
+> ⚠️ Khi demo web đang bật mà agent đã tắt, máy sẽ không vào được mạng — chỉ cần chạy `demo_web.bat` → **T**.
+
+**Dùng điện thoại làm "máy của bố mẹ"** (giống thực tế hơn — laptop chỉ đóng vai máy của con):
+
+1. Điện thoại và laptop bắt **cùng một Wi-Fi**. Trên laptop chạy `ipconfig` để xem địa chỉ IPv4 (ví dụ `192.168.1.103`).
+2. Trên điện thoại mở `https://192.168.1.103:8443` → gặp cảnh báo chứng chỉ thì chọn *Hiển thị chi tiết → truy cập trang web này* → đăng nhập tài khoản demo.
+3. Đóng trình duyệt dashboard trên laptop (laptop giờ là máy của con; mọi ứng dụng mở trên laptop đều được tính là con đang dùng).
+
+### 3.3. Cách C — hai máy
+
+| Máy bố mẹ (chạy server) | Máy của con |
+|---|---|
+| 1. `setup.bat` | 1. Chép thư mục dự án sang, chạy `setup.bat` |
+| 2. `ipconfig` → lấy IP, ví dụ `192.168.1.10` | 2. Chép đè **`certs\server_pin.txt`** và **`certs\ca.crt`** từ máy bố mẹ sang (**không** chép tệp `.key`) |
+| 3. `.venv\Scripts\python tools\gen_certs.py --force --host 192.168.1.10` | 3. `run_agent_dev.bat --server https://192.168.1.10:8443` rồi `run_tray.bat` |
+| 4. `run_server.bat` (Windows hỏi tường lửa → **Allow**) | *(hoặc cài như máy thật: `install_agent_service.bat`, xem `agent/HUONG_DAN_CAI_DICH_VU.md`)* |
+| 5. Mở `https://localhost:8443`, đăng nhập, tạo mã ghép đôi | 4. Nhập mã ghép đôi |
+
+Không cùng Wi-Fi được (Wi-Fi trường thường chặn máy nói chuyện với nhau)? Cho cả hai máy bắt **hotspot của một điện thoại**.
+
+### 3.4. Các bước demo (dùng cho cả ba cách)
+
+1. Dashboard → **Trẻ và thiết bị** → **Thêm trẻ** (ví dụ "Bé Thử").
+2. **Tạo mã ghép đôi**: đọc nội dung đồng ý, tick, nhập lại mật khẩu → mã 8 ký tự.
+3. Nhập mã vào cửa sổ **OGK** trên máy của con. *(Máy đã ghép với trẻ mẫu? Ở dashboard gỡ thiết bị khỏi trẻ đó trước — máy sẽ tự quay về màn hình nhập mã.)*
+4. **Thời gian** → đặt **3 phút** → **Lưu** → dashboard báo "Máy của con đã nhận luật mới".
+5. Máy của con: cảnh báo còn 1 phút → 60 giây để lưu bài → **màn hình khóa** (luôn có số khẩn cấp 111–115).
+6. Trên màn hình khóa bấm **Xin bố mẹ thêm giờ** → dashboard → **Yêu cầu của con** → **Đồng ý** → máy mở khóa sau vài giây.
+7. Dùng máy của con vài phút (mở Paint, vào vài trang web) → dashboard → **Báo cáo** (tải lại trang) để xem ứng dụng và trang web kèm số phút.
+
+> **Màn hình khóa ở demo một máy** là một cửa sổ (đóng/thu nhỏ được) để bạn vẫn quay lại dashboard bấm Mở khóa. Muốn khóa **toàn màn hình** như máy thật (ví dụ khi quay video, mở khóa bằng điện thoại): mở cửa sổ cmd, gõ `set OGK_TRAY_FULLSCREEN=1` rồi chạy `run_demo.bat` (hoặc `demo_web.bat on`) **trong chính cửa sổ đó**.
 >
-> **Demo trên một máy:** ở chế độ dev, "máy của trẻ" chính là máy bạn đang dùng. Vì vậy màn hình khóa hiện thành **cửa sổ "giả lập máy của trẻ"** (đóng/thu nhỏ được) thay vì phủ toàn màn hình — để bạn vẫn chuyển sang dashboard bấm **Mở khóa** hoặc duyệt **Xin thêm giờ**. Trên máy thật của trẻ (chế độ service) màn hình khóa phủ toàn màn hình. Muốn quay video với màn hình khóa toàn màn hình ở chế độ dev: chạy `set OGK_TRAY_FULLSCREEN=1` rồi `run_tray.bat` (thoát bằng cách bấm Mở khóa trên dashboard từ điện thoại, hoặc Ctrl+Alt+Del → Task Manager → kết thúc `pythonw.exe`, rồi `stop_demo.bat`).
->
-> Kiểm tra tự động cùng luồng này (không cần bấm chuột): `.venv\Scripts\python tools\e2e_demo_check.py` → kết quả ở `tests/results/e2e_demo.txt`.
+> Kiểm tra tự động cùng luồng này, không cần bấm chuột: `.venv\Scripts\python tools\e2e_demo_check.py` → kết quả ở `tests/results/e2e_demo.txt`.
 
-Dừng demo: **`stop_demo.bat`**.
+## 4. Các tệp .bat
 
-## 3. Các tệp .bat
+**Hay dùng**
 
-| Tệp | Việc làm | Cần Admin |
+| Tệp | Dùng khi nào | Cần Admin |
 |---|---|---|
-| `setup.bat` | Cài đặt môi trường, chứng chỉ, `.env`, CSDL, dữ liệu mẫu | Không |
-| `run_demo.bat` | Chạy toàn bộ hệ thống (agent chế độ dev, DNS ở cổng 5353) | Không |
-| `run_server.bat` / `run_agent_dev.bat` / `run_tray.bat` | Chạy riêng từng thành phần | Không |
-| `run_tests.bat` | Chạy toàn bộ pytest, lưu kết quả vào `tests/results/` | Không |
-| `build_docs.bat` | Dựng lại PDF/DOCX trong `docs/` | Không |
-| `stop_demo.bat` | Dừng mọi tiến trình demo OGK của thư mục này (kể cả tiến trình còn sót từ lần trước); nếu đang bật demo web thì trả DNS về như cũ | Không |
-| `demo_web.bat` | **Demo chặn web thật trên một máy**: chạy rồi bấm **B** (bật) — tạm trỏ DNS card mạng về OGK (agent dev nghe cổng 53) và mở `run_demo.bat`; vào facebook.com bị chặn, olm.vn vào bình thường. Xong demo chạy lại, bấm **T** (tắt) để trả DNS và tường lửa về như cũ. Cũng dùng được `demo_web.bat on` / `off` | **Có** (chỉ bước đổi DNS) |
-| `tools\trust_lab_ca.bat` / `tools\untrust_lab_ca.bat` | Tin cậy / gỡ CA phòng lab cho tài khoản hiện tại (hết cảnh báo "not private") | Không |
-| `install_agent_service.bat` | Cài agent làm Windows Service trên máy của trẻ (xem `agent/HUONG_DAN_CAI_DICH_VU.md`) | **Có** |
-| `uninstall_agent.bat` | Gỡ hợp pháp (cần mật khẩu phụ huynh), khôi phục DNS | **Có** |
+| `setup.bat` | Cài đặt lần đầu | Không |
+| `run_demo.bat` | Demo cách A (một máy, cơ bản) | Không |
+| `demo_web.bat` | Demo cách B: bấm **B** để bật, **T** để tắt (hoặc `demo_web.bat on` / `off`) | **Có** — chỉ lúc đổi DNS |
+| `stop_demo.bat` | Dừng demo (nếu đang bật demo web thì trả DNS về như cũ) | Không |
+| `run_tests.bat` | Chạy toàn bộ kiểm thử | Không |
 
-## 4. Tin cậy CA của phòng lab (bỏ cảnh báo chứng chỉ)
+**Ít dùng**
+
+| Tệp | Dùng khi nào | Cần Admin |
+|---|---|---|
+| `run_server.bat`, `run_agent_dev.bat`, `run_tray.bat` | Chạy riêng từng phần (ví dụ demo hai máy) | Không |
+| `install_agent_service.bat` | Cài OGK lên máy thật của trẻ (chạy nền như dịch vụ Windows) | **Có** |
+| `uninstall_agent.bat` | Gỡ OGK khỏi máy của trẻ (cần mật khẩu phụ huynh), trả DNS về như cũ | **Có** |
+| `build_docs.bat` | Dựng lại PDF/DOCX trong `docs/` | Không |
+| `tools\trust_lab_ca.bat`, `tools\untrust_lab_ca.bat` | Bật / tắt tin cậy chứng chỉ phòng lab (mục 5) | Không |
+
+## 5. Tin cậy CA của phòng lab (bỏ cảnh báo chứng chỉ)
 
 `setup.bat` sinh một CA tự ký riêng cho máy này tại `certs\ca.crt` (khóa riêng `certs\ca.key` **không bao giờ** được chia sẻ hay commit).
 
@@ -78,13 +133,13 @@ Dừng demo: **`stop_demo.bat`**.
 - **Điện thoại trong cùng mạng:** chứng chỉ máy chủ có sẵn IP LAN của máy. Mở `https://<IP-LAN>:8443`, chấp nhận cảnh báo (hoặc cài `ca.crt` vào điện thoại).
 - **Gỡ sau khi demo:** `certmgr.msc` → *Trusted Root Certification Authorities → Certificates* → xóa mục **OGK Lab CA**.
 
-## 5. Tài khoản cho trẻ (bắt buộc khi dùng thật)
+## 6. Tài khoản cho trẻ (bắt buộc khi dùng thật)
 
 Tài khoản Windows của trẻ **phải là tài khoản chuẩn (Standard User)**, không thuộc nhóm Administrators — nếu không, trẻ có thể dừng dịch vụ hoặc đổi DNS. Cách tạo: *Settings → Accounts → Family & other users → Add account* → sau khi tạo, *Change account type* → **Standard User**. OGK ghi cảnh báo vào nhật ký nếu phát hiện tài khoản đang đăng nhập là Administrator.
 
 Phạm vi sử dụng hợp pháp: OGK chỉ dành cho **cha mẹ/người giám hộ hợp pháp** quản lý máy tính của **con mình chưa thành niên**, với sự đồng ý được ghi nhận khi ghép đôi và trẻ được biết. Không dùng OGK để theo dõi người lớn hay cài lên máy của người khác.
 
-## 6. Kiểm thử
+## 7. Kiểm thử
 
 ```bash
 run_tests.bat
@@ -92,7 +147,7 @@ run_tests.bat
 
 Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet, không cần Admin (DNS thượng nguồn được giả lập). Kết quả: `tests/results/pytest_output.txt`, `junit.xml`, `summary.txt`, `domain_filter_results.csv`.
 
-## 7. Xử lý sự cố thường gặp
+## 8. Xử lý sự cố thường gặp
 
 | Hiện tượng | Cách xử lý |
 |---|---|
@@ -100,18 +155,20 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | Lỗi khi `pip install` | Kiểm tra mạng/proxy rồi chạy lại `setup.bat` |
 | Cổng 8443 đang bị chiếm | `netstat -ano | findstr :8443` → dừng tiến trình đó, hoặc đổi `OGK_PORT` trong `.env` |
 | Agent báo "Không mở được cổng DNS 5353" | Bình thường trên Windows 10/11: cổng 5353 thuộc dịch vụ mDNS. Agent tự chuyển sang cổng **15353**; kiểm tra bằng `.venv\Scripts\python tools\dns_dev_check.py` (mong đợi `www.facebook.com -> 127.0.0.1`) |
-| Trình duyệt báo "Your connection is not private" | Bình thường với chứng chỉ tự ký: bấm *Advanced → Proceed*, hoặc chạy `tools\trust_lab_ca.bat` một lần (mục 4) |
+| Trình duyệt báo "Your connection is not private" | Bình thường với chứng chỉ tự ký: bấm *Advanced → Proceed*, hoặc chạy `tools\trust_lab_ca.bat` một lần (mục 5) |
 | Hiện hai cửa sổ "Nhập mã ghép đôi" / hai biểu tượng | Do tiến trình Tray cũ còn sót: chạy `stop_demo.bat` rồi `run_demo.bat` (bản mới tự dọn và chỉ cho một Tray chạy) |
 | Agent báo "Pin không khớp" | Chứng chỉ máy chủ đã được sinh lại. Chạy lại `run_agent_dev.bat` (đọc `certs\server_pin.txt` mới); với bản service phải chép `certs\server_pin.txt` mới và ghép đôi lại |
 | Biểu tượng khay không hiện | Chạy `run_tray.bat`. Agent tự thử mở lại Tray sau 15 giây; nếu 60 giây vẫn không có biểu tượng, agent **tự dừng** (thiết kế chống lạm dụng F5.9) |
+| Bật demo web xong máy không vào được mạng | Agent chưa chạy hoặc đã tắt: chạy `demo_web.bat` → **T** để trả DNS về như cũ |
+| Điện thoại không mở được dashboard | Kiểm tra cùng Wi-Fi, đúng IP (`ipconfig`), laptop không bật VPN; Wi-Fi trường có thể chặn — dùng hotspot điện thoại |
 | Dashboard trống/ lỗi 503 | Chưa có bản build: cài Node.js LTS rồi chạy lại `setup.bat` |
 
-## 8. Gỡ bỏ
+## 9. Gỡ bỏ
 
-- **Bản demo:** `stop_demo.bat`, sau đó xóa thư mục dự án. Gỡ CA phòng lab như mục 4.
+- **Bản demo:** `stop_demo.bat`, sau đó xóa thư mục dự án. Gỡ CA phòng lab như mục 5.
 - **Bản service trên máy của trẻ:** chạy `uninstall_agent.bat` (cần mật khẩu phụ huynh). Script ghi sự kiện gỡ vào nhật ký, thu hồi token, gỡ dịch vụ, khôi phục DNS card mạng và chính sách trình duyệt.
 
-## 9. Tài liệu
+## 10. Tài liệu
 
 | Tệp | Nội dung |
 |---|---|
