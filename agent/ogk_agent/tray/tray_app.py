@@ -1,7 +1,8 @@
 """Tray UI — giao diện cho trẻ, chạy trong phiên người dùng với quyền của trẻ (mục 3, 8.3, NT1, NT3).
 
-- Biểu tượng khay LUÔN hiện khi agent chạy; màu theo trạng thái (xanh dương: bình thường, vàng:
-  sắp hết giờ, san hô: tạm nghỉ, xám: chưa ghép đôi/tạm tắt). Không có nút "Thoát" để tránh vô tình
+- Biểu tượng khay LUÔN hiện khi agent chạy; màu theo trạng thái (STATE_COLORS — xanh dương: bình thường,
+  vàng: đang ân hạn sắp khóa, đỏ: máy đang tạm nghỉ/khóa, xám: tạm tắt kiểm soát/chưa ghép đôi/mất kết
+  nối). Không có nút "Thoát" để tránh vô tình
   tắt; nếu tiến trình Tray bị tắt, agent sẽ mở lại (F5.9).
 - Mỗi 5 giây gửi "nhịp tim" cho agent: biểu tượng đang hiện, thời gian không thao tác
   (GetLastInputInfo — CHỈ là thời điểm thao tác cuối, không đọc phím), phiên có bị khóa không,

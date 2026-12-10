@@ -14,18 +14,23 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 PAGE = """<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Trang này đang tạm nghỉ</title>
-<style>body{{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#FBF6EC;color:#1F2A2E;
+<style>:root{{--bg:#f0f2f5;--card:#fff;--text:#050505;--muted:#65676b;--ink:#0055d4;--note:#e7f0ff;--line:#dadde1}}
+@media (prefers-color-scheme:dark){{:root{{--bg:#18191a;--card:#242526;--text:#e4e6eb;--muted:#b0b3b8;--ink:#4d9bff;
+--note:#1c2b41;--line:#3e4042}}}}
+body{{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);
 display:flex;min-height:100vh;align-items:center;justify-content:center}}
-.card{{background:#fff;border-radius:24px;padding:32px;max-width:520px;margin:16px;box-shadow:0 8px 24px rgba(31,42,46,.08)}}
-h1{{color:#0F5E63;font-size:28px;margin:0 0 12px}}p{{font-size:18px;line-height:1.6}}
-.who{{background:#FFF4D6;border-radius:12px;padding:12px 16px}}</style></head>
+.card{{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:32px;max-width:520px;margin:16px;
+box-shadow:0 6px 20px rgba(0,0,0,.08)}}
+h1{{color:var(--ink);font-size:28px;margin:12px 0}}p{{font-size:18px;line-height:1.6}}
+.who{{background:var(--note);border-left:4px solid var(--ink);border-radius:12px;padding:12px 16px}}
+.hint{{color:var(--muted);font-size:16px}}</style></head>
 <body><main class="card"><svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
-<circle cx="36" cy="36" r="30" fill="#FFD873"/><circle cx="27" cy="31" r="3" fill="#1F2A2E"/>
+<circle cx="36" cy="36" r="30" fill="#F7B928"/><circle cx="27" cy="31" r="3" fill="#1F2A2E"/>
 <circle cx="45" cy="31" r="3" fill="#1F2A2E"/><path d="M26 46 Q36 40 46 46" stroke="#1F2A2E" stroke-width="3"
 fill="none" stroke-linecap="round"/></svg>
 <h1>Trang này đang tạm nghỉ</h1><p>Trang <b>{domain}</b> chưa mở được trên máy của em.</p>
 <p class="who">{reason}</p>
-<p>Nếu em nghĩ trang này bị chặn nhầm, hãy bấm vào biểu tượng OGK ở góc màn hình và chọn
+<p class="hint">Nếu em nghĩ trang này bị chặn nhầm, hãy bấm vào biểu tượng OGK ở góc màn hình và chọn
 <b>“Em nghĩ trang này bị chặn nhầm”</b>. Bố mẹ sẽ xem và trả lời em.</p></main></body></html>"""
 
 

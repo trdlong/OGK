@@ -89,3 +89,39 @@ def test_totp_login_flow(client):
     r = client.post("/api/v1/auth/login", json={"email": "totp@example.com", "password": PARENT_PW,
                                                 "totp": pyotp.TOTP(secret).now()})
     assert r.status_code == 200
+
+
+def _all_action_codes() -> set[str]:
+    """Mọi mã hành động server có thể ghi: chuỗi cố định trong mã + các mã sinh động (sự cố, lệnh, trạng thái)."""
+    import pathlib
+    import re
+    from server.app.routers.device import INCIDENT_TYPES
+    codes: set[str] = set()
+    for p in pathlib.Path("server/app").rglob("*.py"):
+        codes |= set(re.findall(r'action="([a-z_]+\.[a-z_]+)"', p.read_text(encoding="utf-8")))
+    codes |= {"pause.start", "pause.stop", "policy.quota", "policy.schedule", "policy.web", "policy.apps", "policy.update"}
+    codes |= {f"incident.{k}" for k in INCIDENT_TYPES} | {"incident.uninstall_denied"}
+    codes |= {f"command.{t}" for t in ("lock", "unlock", "add_time")}
+    codes |= {f"request.{s}" for s in ("approved", "rejected")} | {f"task.{s}" for s in ("approved", "rejected")}
+    return {c for c in codes if not c.startswith("login.")}  # login.* không hiện cho trẻ
+
+
+def test_child_audit_never_shows_raw_action_codes():
+    """NT5: trẻ đọc câu tiếng Việt, không bao giờ thấy mã kiểu 'task.created' hay 'incident.clock_tamper'."""
+    from server.app.models import AuditLog
+    from server.app.services.audit import _ACTION_TEXT, friendly_text
+    codes = _all_action_codes()
+    assert len(codes) >= 30
+    missing = sorted(c for c in codes if c not in _ACTION_TEXT)
+    assert not missing, f"thiếu câu cho trẻ: {missing}"
+    ts = dt.datetime(2026, 12, 8, 3, 0, 0)
+    for code in sorted(codes) + ["future.unknown_thing", "incident.new_kind"]:
+        text = friendly_text(AuditLog(ts=ts, actor_type="parent", actor_id="1", action=code), "Mẹ")
+        assert code not in text and "." not in text.rstrip(".").split(",", 1)[1], text
+
+
+def test_child_actor_is_em_not_parent_name():
+    from server.app.models import AuditLog
+    from server.app.services.audit import friendly_text
+    row = AuditLog(ts=dt.datetime(2026, 12, 8, 3, 0, 0), actor_type="child", actor_id="7", action="task.reported")
+    assert friendly_text(row, "Mẹ") == "Thứ Ba 08/12, Em báo đã làm xong nhiệm vụ."

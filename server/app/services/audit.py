@@ -49,10 +49,53 @@ _ACTION_TEXT = {
     "task.approved": "duyệt nhiệm vụ và thưởng giờ",
     "pause.start": "tạm tắt kiểm soát",
     "pause.stop": "bật lại kiểm soát",
-    "device.paired": "ghép đôi máy tính của em",
+    "task.rejected": "chưa duyệt nhiệm vụ, em xem lời nhắn nhé",
+    "task.created": "giao một nhiệm vụ mới cho em",
+    "task.reported": "báo đã làm xong nhiệm vụ",
+    "device.paired": "được ghép đôi với OGK",
     "device.removed": "gỡ máy tính khỏi OGK",
+    "device.replaced": "cập nhật lại máy tính của em sau khi OGK được cài lại",
+    "device.uninstalled": "gỡ OGK khỏi máy tính của em",
+    "child.created": "tạo hồ sơ cho em trên OGK",
+    "child.updated": "sửa thông tin hồ sơ của em",
+    "child.deleted": "xóa hồ sơ của em",
+    "consent.given": "đồng ý cho OGK hỗ trợ máy tính của em",
     "data.wipe": "xóa toàn bộ dữ liệu của em",
+    "account.register": "tạo tài khoản phụ huynh",
+    "account.password_changed": "đổi mật khẩu",
+    "account.totp_enabled": "bật đăng nhập hai bước",
+    "account.totp_disabled": "tắt đăng nhập hai bước",
+    # Sự cố do máy của em tự báo (F1.5, F5.9, P5, F4.5) — kể lại sự việc, không quy lỗi cho em.
+    "incident.clock_tamper": "thấy đồng hồ máy bị chỉnh, nên OGK dùng giờ của máy chủ",
+    "incident.agent_self_stop": "tạm dừng OGK vì không hiện được biểu tượng OGK",
+    "incident.tray_missing": "thấy biểu tượng OGK bị tắt và mở lại",
+    "incident.policy_rejected": "nhận một bộ luật không hợp lệ nên không dùng",
+    "incident.policy_expired": "dùng luật cũ quá lâu vì chưa kết nối được máy chủ",
+    "incident.admin_user_warning": "thấy em đang dùng tài khoản quản trị (Administrator)",
+    "incident.uninstall": "được gỡ OGK bằng mật khẩu của bố mẹ",
+    "incident.uninstall_denied": "thấy có người thử gỡ OGK nhưng sai mật khẩu",
 }
+
+# Mã chưa có câu riêng: KHÔNG hiện mã thô (vd "task.created") cho trẻ — dùng câu chung theo nhóm (NT5).
+_PREFIX_TEXT = {
+    "incident.": "ghi nhận một sự cố trên máy",
+    "policy.": "cập nhật luật",
+    "command.": "gửi một lệnh tới máy tính của em",
+    "request.": "trả lời yêu cầu của em",
+    "task.": "cập nhật nhiệm vụ của em",
+    "device.": "thay đổi máy tính của em trên OGK",
+}
+_DEFAULT_TEXT = "thay đổi cài đặt OGK"
+
+
+def action_text(action: str) -> str:
+    """Cụm động từ dễ hiểu cho một mã hành động; không bao giờ trả lại mã thô."""
+    if action in _ACTION_TEXT:
+        return _ACTION_TEXT[action]
+    for prefix, text in _PREFIX_TEXT.items():
+        if action.startswith(prefix):
+            return text
+    return _DEFAULT_TEXT
 
 
 def _quota_phrase(old: str, new: str) -> str | None:
@@ -72,11 +115,12 @@ def friendly_text(row: AuditLog, actor_name: str, tz_offset_min: int = 420) -> s
         who = "Máy tính của em"
     elif row.actor_type == "system":
         who = "OGK"
+    elif row.actor_type == "child":
+        who = "Em"  # vd trẻ báo đã làm xong nhiệm vụ — trước đây bị ghi nhầm là tên phụ huynh
     else:
         who = actor_name
     if row.action == "policy.quota":
         phrase = _quota_phrase(row.old_value, row.new_value)
         if phrase:
             return f"{day}, {who} đổi {phrase}."
-    what = _ACTION_TEXT.get(row.action, row.action)
-    return f"{day}, {who} {what}."
+    return f"{day}, {who} {action_text(row.action)}."

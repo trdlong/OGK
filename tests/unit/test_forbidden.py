@@ -1,5 +1,5 @@
 """Rà danh mục cấm tự động (mục 1.1, mục 14 bước 4): không có API đọc tiêu đề cửa sổ, hook bàn phím,
-chụp màn hình, clipboard, vô hiệu Task Manager; dashboard không tải tài nguyên ngoài; không commit bí mật."""
+chụp màn hình, clipboard, vô hiệu Task Manager; dashboard không tải tài nguyên ngoài; không commit bí mật; tools/ cũng được soát (trừ công cụ chụp ảnh tài liệu đã khai báo)."""
 from __future__ import annotations
 
 import re
@@ -26,6 +26,37 @@ def test_agent_and_server_have_no_surveillance_apis():
             if FORBIDDEN_AGENT.search(line) and not line.lstrip().startswith("#"):
                 hits.append(f"{p.relative_to(ROOT)}:{i}: {line.strip()}")
     assert hits == []
+
+
+# Công cụ phát triển được phép dùng API trong danh sách trên, kèm lý do. Không nằm trong sản phẩm, agent/server
+# không import. screenshot_tray.py chỉ chụp vùng cửa sổ MẪU của chính OGK (dữ liệu giả) để làm ảnh tài liệu mục 8.4.
+TOOLS_ALLOWED = {"tools/screenshot_tray.py": {"ImageGrab"}}
+
+
+def test_tools_have_no_surveillance_apis_except_documented_dev_tool():
+    # tools/ chứa trình dựng tài liệu có NHẮC tên các API này trong văn bản → soát mã thật bằng AST
+    # (tên được import, gọi hoặc truy cập thuộc tính), không soát chuỗi.
+    import ast
+    hits = []
+    for p in _files("tools", (".py",)):
+        rel = p.relative_to(ROOT).as_posix()
+        allowed = TOOLS_ALLOWED.get(rel, set())
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            names = []
+            if isinstance(node, ast.Name):
+                names = [node.id]
+            elif isinstance(node, ast.Attribute):
+                names = [node.attr]
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                names = [a.name for a in node.names] + ([node.module] if getattr(node, "module", None) else [])
+            for n in names:
+                m = FORBIDDEN_AGENT.search(n)
+                if m and m.group(0) not in allowed:
+                    hits.append(f"{rel}:{getattr(node, 'lineno', '?')}: {n}")
+    assert hits == []
+    # Sản phẩm không được dùng tới công cụ chụp ảnh tài liệu.
+    for p in list(_files("agent", (".py",))) + list(_files("server", (".py",))):
+        assert "screenshot_tray" not in p.read_text(encoding="utf-8"), p
 
 
 def test_dashboard_has_no_external_resources():
