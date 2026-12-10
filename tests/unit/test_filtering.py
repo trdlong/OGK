@@ -217,3 +217,70 @@ def test_agent_bundled_categories_identical_to_server():
     a = (ROOT / "agent/ogk_agent/data/categories.csv").read_bytes()
     b = (ROOT / "server/data/categories.csv").read_bytes()
     assert a == b, "Chạy lại: copy server/data/categories.csv agent/ogk_agent/data/categories.csv"
+
+
+def test_multi_process_app_counted_once_per_session(tmp_path):
+    """F3.1: Chrome chạy nhiều tiến trình cùng tên. Dùng 5 phút phải ghi đúng MỘT phiên 300 giây — không cộng thời
+    lượng của từng tiến trình (trước đây 5 phút có thể thành 30–50 phút trong báo cáo)."""
+    chrome, paint = tmp_path / "chrome.exe", tmp_path / "mspaint.exe"
+    chrome.write_bytes(b"chrome")
+    paint.write_bytes(b"paint")
+
+    def procs(chrome_pids, with_paint):
+        out = [{"pid": p, "name": "chrome.exe", "exe": str(chrome)} for p in chrome_pids]
+        return out + ([{"pid": 99, "name": "mspaint.exe", "exe": str(paint)}] if with_paint else [])
+
+    frames = {0: procs([1, 2, 3, 4, 5], True),     # mở Chrome (5 tiến trình) và Paint
+              60: procs([1, 2, 6, 7], True),       # đóng/mở tab: tiến trình con đổi, Chrome vẫn đang dùng
+              120: procs([1, 6], False),           # đóng Paint sau 2 phút
+              300: procs([], False)}               # tắt Chrome sau 5 phút
+    now = {"t": 0}
+    events = []
+
+    class Rec:
+        def record(self, etype, subject, duration=0):
+            events.append((etype, subject, duration))
+
+    ctl = AppController(lambda: AppRules({}), Rec(), lambda a, r: None, lambda g: False,
+                        process_lister=lambda: frames[now["t"]], killer=lambda pid: None)
+    for t in (0, 60, 120, 300):
+        now["t"] = t
+        ctl.scan_once(t)
+    assert events == [("app_start", "chrome.exe", 0), ("app_start", "mspaint.exe", 0),
+                      ("app_stop", "mspaint.exe", 120), ("app_stop", "chrome.exe", 300)]
+
+
+def test_flush_all_closes_open_sessions_once(tmp_path):
+    exe = tmp_path / "msedge.exe"
+    exe.write_bytes(b"edge")
+    events = []
+
+    class Rec:
+        def record(self, etype, subject, duration=0):
+            events.append((etype, subject, duration))
+
+    ctl = AppController(lambda: AppRules({}), Rec(), lambda a, r: None, lambda g: False,
+                        process_lister=lambda: [{"pid": i, "name": "msedge.exe", "exe": str(exe)} for i in range(7)],
+                        killer=lambda pid: None)
+    ctl.scan_once(10)
+    ctl.flush_all(70)  # agent dừng: mỗi ứng dụng đang mở ghi đúng một app_stop
+    assert events == [("app_start", "msedge.exe", 0), ("app_stop", "msedge.exe", 60)]
+
+
+def test_process_lister_keeps_only_current_user_session(monkeypatch):
+    """Dịch vụ (phiên 0), tiến trình không đọc được phiên (của tài khoản/dịch vụ khác) và ứng dụng của người dùng
+    khác đang đăng nhập song song không bị tính là "ứng dụng trẻ đang dùng", cũng không bị luật của trẻ kết thúc."""
+    import ogk_agent.apps.app_controller as ac
+
+    class P:
+        def __init__(self, pid, name):
+            self.info = {"pid": pid, "name": name, "exe": rf"C:\Apps\{name}"}
+
+    sessions = {1: 2, 2: 0, 3: None, 4: 5}
+    monkeypatch.setattr(ac, "_session_ids", lambda: (2, sessions.get))
+    monkeypatch.setattr(ac.psutil, "process_iter", lambda attrs: [P(1, "paint.exe"), P(2, "teamviewer_service.exe"),
+                                                                   P(3, "applemobiledeviceservice.exe"),
+                                                                   P(4, "parent_app.exe")])
+    assert [p["name"] for p in ac.default_process_lister()] == ["paint.exe"]
+    monkeypatch.setattr(ac, "_session_ids", lambda: (None, None))  # ngoài Windows: không lọc
+    assert len(ac.default_process_lister()) == 4

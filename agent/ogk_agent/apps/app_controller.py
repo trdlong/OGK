@@ -9,6 +9,10 @@ Mỗi 1–2 giây quét tiến trình bằng psutil:
    phép → kết thúc.
 5. Khi chặn: kết thúc tiến trình VÀ báo Tray hiện cửa sổ giải thích (lý do + ai đặt luật) — NT4.
 Sự kiện chỉ ghi TÊN ứng dụng (không ghi đường dẫn, tham số dòng lệnh hay tiêu đề cửa sổ).
+
+Thời lượng tính theo ỨNG DỤNG, không theo tiến trình (F3.1): trình duyệt như Chrome/Edge chạy hàng chục tiến trình
+cùng tên; nếu ghi mỗi tiến trình một phiên rồi cộng lại thì 5 phút dùng Chrome có thể thành 30–50 phút. Phiên của
+một ứng dụng bắt đầu khi tiến trình ĐẦU TIÊN mang tên đó xuất hiện và kết thúc khi tiến trình CUỐI CÙNG tắt.
 """
 from __future__ import annotations
 
@@ -103,13 +107,13 @@ class AppController:
         self.list_processes = process_lister or default_process_lister
         self.kill = killer or default_killer
         self.enforcement_enabled = enforcement_enabled
-        self.running: dict[int, tuple[str, float, str | None]] = {}  # pid → (tên, thời điểm thấy, nhóm)
+        self.sessions: dict[str, tuple[float, str | None]] = {}  # tên ứng dụng → (thời điểm bắt đầu, nhóm)
         self._own_pids = {os.getpid(), os.getppid()}
 
     def scan_once(self, now: float) -> set[str]:
         """Quét một lượt. Trả về tập nhóm ứng dụng đang chạy (để đếm ngân sách nhóm)."""
         rules = self.rules_getter()
-        seen: set[int] = set()
+        seen: dict[str, str | None] = {}  # tên ứng dụng đang chạy (dù có bao nhiêu tiến trình) → nhóm
         groups: set[str] = set()
         for p in self.list_processes():
             pid, name, exe = p["pid"], (p.get("name") or "").lower(), p.get("exe")
@@ -132,15 +136,16 @@ class AppController:
                     continue
             if name in BACKGROUND or _is_system_path(exe):
                 continue
-            seen.add(pid)
+            seen.setdefault(verdict.display_name, verdict.group)
             if verdict.group:
                 groups.add(verdict.group)
-            if pid not in self.running:
-                self.running[pid] = (verdict.display_name, now, verdict.group)
-                self.recorder.record("app_start", verdict.display_name, 0)
-        for pid in list(self.running):
-            if pid not in seen:
-                shown, started, _g = self.running.pop(pid)
+        for shown, group in seen.items():
+            if shown not in self.sessions:
+                self.sessions[shown] = (now, group)
+                self.recorder.record("app_start", shown, 0)
+        for shown in list(self.sessions):
+            if shown not in seen:  # tiến trình cuối cùng của ứng dụng đã tắt (hoặc bị chặn)
+                started, _g = self.sessions.pop(shown)
                 self.recorder.record("app_stop", shown, int(now - started))
         return groups
 
@@ -149,15 +154,13 @@ class AppController:
             self.kill(pid)
         except Exception as exc:  # tiến trình đã thoát hoặc không đủ quyền
             log.info("Không kết thúc được %s (%s): %s", shown, pid, exc)
-        if pid in self.running:
-            self.running.pop(pid)
         self.recorder.record("blocked_app", shown, 0)
         self.on_blocked(shown, reason)
 
     def flush_all(self, now: float) -> None:
         """Khi agent dừng: ghi app_stop cho mọi ứng dụng đang theo dõi."""
-        for pid in list(self.running):
-            shown, started, _g = self.running.pop(pid)
+        for shown in list(self.sessions):
+            started, _g = self.sessions.pop(shown)
             self.recorder.record("app_stop", shown, int(now - started))
 
 
@@ -170,11 +173,45 @@ def _is_system_path(exe: str | None) -> bool:
         low.startswith(root + "\\systemapps")
 
 
+def _session_ids():
+    """(phiên đang ngồi trước màn hình, hàm pid → phiên) trên Windows; (None, None) nơi khác hoặc khi lỗi.
+
+    Chỉ dùng ProcessIdToSessionId / WTSGetActiveConsoleSessionId (số phiên) — không mở tiến trình, không đọc cửa sổ.
+    """
+    if os.name != "nt":
+        return None, None
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        active = k32.WTSGetActiveConsoleSessionId()
+
+        def session_of(pid: int) -> int | None:
+            # Không đọc được (thường là "Access denied") → tiến trình của tài khoản/dịch vụ khác: tiến trình trong
+            # phiên của chính người dùng luôn đọc được; agent chạy SYSTEM (service) thì đọc được mọi tiến trình.
+            sid = ctypes.c_ulong()
+            return sid.value if k32.ProcessIdToSessionId(ctypes.c_ulong(pid), ctypes.byref(sid)) else None
+        return (None if active == 0xFFFFFFFF else active), session_of
+    except (AttributeError, OSError):
+        return None, None
+
+
 def default_process_lister() -> list[dict]:
+    """Tiến trình trong PHIÊN của người đang dùng máy.
+
+    Bỏ dịch vụ (phiên 0: TeamViewer, Defender, Apple Mobile Device…) và ứng dụng của tài khoản khác đang đăng nhập
+    song song (vd phiên của bố mẹ): chúng không phải "ứng dụng trẻ đang dùng" — báo cáo gọn hơn, và luật của trẻ
+    không đụng tới tiến trình của người khác. Không gọi được API phiên (ngoài Windows) thì không lọc.
+    """
+    active, session_of = _session_ids()
     out = []
     for p in psutil.process_iter(["pid", "name", "exe"]):
         try:
-            out.append({"pid": p.info["pid"], "name": p.info["name"], "exe": p.info["exe"]})
+            pid = p.info["pid"]
+            if session_of is not None:
+                sid = session_of(pid)
+                if sid is None or sid == 0 or (active is not None and sid != active):
+                    continue
+            out.append({"pid": pid, "name": p.info["name"], "exe": p.info["exe"]})
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return out
