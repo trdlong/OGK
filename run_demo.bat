@@ -46,7 +46,7 @@ echo  Dashboard : https://localhost:8443
 echo  Tai khoan demo : demo@ogk.lab  /  OgkDemo@2026
 echo  Trinh duyet canh bao "not private" vi chung chi tu ky:
 echo   - bam Nang cao/Advanced - Tiep tuc, HOAC
-echo   - chay trust_lab_ca.bat MOT LAN de het canh bao (go: untrust_lab_ca.bat)
+echo   - chay tools\trust_lab_ca.bat MOT LAN de het canh bao (go: tools\untrust_lab_ca.bat)
 echo.
 echo  Ghep doi agent: tren dashboard vao "Tre va thiet bi",
 echo  tao ma ghep doi roi nhap vao cua so "OGK Agent (dev)".

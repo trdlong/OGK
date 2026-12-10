@@ -1,5 +1,5 @@
 @echo off
-rem OGK - go CA phong lab khoi kho tin cay cua tai khoan hien tai (nguoc voi trust_lab_ca.bat)
+rem OGK - go CA phong lab khoi kho tin cay cua tai khoan hien tai (nguoc voi tools\trust_lab_ca.bat)
 setlocal
 cd /d "%~dp0"
 certutil -user -delstore Root "OGK Lab CA"

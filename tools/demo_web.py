@@ -1,4 +1,4 @@
-"""Bật/tắt "demo chặn web thật" trên MỘT máy ở chế độ dev (F2.3, F2.7, NT4) — dùng qua demo_web_on.bat / demo_web_off.bat.
+"""Bật/tắt "demo chặn web thật" trên MỘT máy ở chế độ dev (F2.3, F2.7, NT4) — dùng qua demo_web.bat (on | off).
 
 Chế độ dev bình thường chạy bộ lọc DNS ở cổng 5353/15353 và KHÔNG đổi DNS của máy, nên trình duyệt không đi qua
 OGK (không chặn được web thật). Công cụ này tạm làm đúng việc của chế độ service, nhưng vẫn giữ cửa sổ
@@ -112,7 +112,7 @@ def cmd_off() -> int:
     ok = run_elevated("-Restore")
     forget_upstream()
     if not ok:
-        print("[LỖI] Chưa trả được DNS. Chạy lại demo_web_off.bat, hoặc vào Settings > Network > DNS chọn Automatic (DHCP).")
+        print("[LỖI] Chưa trả được DNS. Chạy lại “demo_web.bat off”, hoặc vào Settings > Network > DNS chọn Automatic (DHCP).")
         return 1
     print("Đã trả DNS và tường lửa về như cũ.")
     return 0

@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ca-file")
     ap.add_argument("--data-dir", default=".devdata")
     ap.add_argument("--dns-port", type=int)
-    ap.add_argument("--block-port", type=int, help="cổng trang giải thích (dev mặc định 8081; demo_web_on dùng 80)")
+    ap.add_argument("--block-port", type=int, help="cổng trang giải thích (dev mặc định 8081; demo_web.bat dùng 80)")
     ap.add_argument("--upstream", help="DNS thượng nguồn, phân tách bằng dấu phẩy")
     ap.add_argument("--no-tray-launch", action="store_true")
     ap.add_argument("--http-proxy", action="store_true", help="bật proxy HTTP tùy chọn 127.0.0.1:8899 (F2.8)")

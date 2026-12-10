@@ -1,4 +1,4 @@
-"""Kiểm tra công cụ "demo chặn web thật trên một máy" (tools/demo_web.py, demo_web_on/off.bat) — phần không cần Admin.
+"""Kiểm tra công cụ "demo chặn web thật trên một máy" (tools/demo_web.py, demo_web.bat) — phần không cần Admin.
 
 Phần đổi DNS thật cần UAC nên chỉ kiểm: lệnh nâng quyền được dựng đúng (đường dẫn có dấu/khoảng trắng/nháy đơn),
 kiểm cổng bận trước khi đổi DNS, dọn thượng nguồn đã lưu, agent nhận --block-port, và các tệp .bat nối đúng nhau
@@ -34,7 +34,7 @@ def test_elevated_command_quotes_unicode_paths(monkeypatch, tmp_path):
     inner = _inner(cmd)
     assert "'" + str(odd / "dns_config.ps1").replace("'", "''") + "' -Backup -Set -BackupFile" in inner
     assert "it''s here" in inner and "HỌC TẬP" in inner
-    assert "exit 1" in inner  # lỗi PowerShell → mã thoát khác 0 → demo_web_on dừng, không chạy agent
+    assert "exit 1" in inner  # lỗi PowerShell → mã thoát khác 0 → demo_web.bat dừng, không chạy agent
 
 
 def test_port_check_detects_busy_port():
@@ -80,6 +80,14 @@ def test_bat_wiring():
     assert "dns_backup_demo.json" in agent and "--dns-port 53 --block-port 80 --upstream" in agent
     assert "%OGK_AGENT_EXTRA% %*" in agent
     assert "demo_web.py off" in (ROOT / "stop_demo.bat").read_text(encoding="ascii")
-    on = (ROOT / "demo_web_on.bat").read_text(encoding="ascii")
+    bat = (ROOT / "demo_web.bat").read_text(encoding="ascii")
+    lines = bat.splitlines()
+    on = "\n".join(lines[lines.index(":on"):lines.index(":off")])   # nhãn :on … :off
+    off = "\n".join(lines[lines.index(":off"):])
     assert "demo_web.py on" in on and "run_demo.bat" in on and "if errorlevel 1" in on
-    assert "demo_web.py off" in (ROOT / "demo_web_off.bat").read_text(encoding="ascii")
+    assert "demo_web.py off" in off and "stop_demo.py" in off
+    assert 'choice /C BT' in bat  # không tham số: hỏi Bật/Tắt
+    for gone in ("demo_web_on.bat", "demo_web_off.bat", "trust_lab_ca.bat", "untrust_lab_ca.bat"):
+        assert not (ROOT / gone).exists()  # gọn thư mục gốc
+    assert (ROOT / "tools" / "trust_lab_ca.bat").exists() and (ROOT / "tools" / "untrust_lab_ca.bat").exists()
+    assert '"..\\certs\\ca.crt"' in (ROOT / "tools" / "trust_lab_ca.bat").read_text(encoding="ascii")
