@@ -9,5 +9,9 @@ if not exist ".venv\Scripts\python.exe" (
 ".venv\Scripts\python.exe" tools\stop_demo.py
 taskkill /FI "WINDOWTITLE eq OGK Server*" /T /F >nul 2>nul
 taskkill /FI "WINDOWTITLE eq OGK Agent (dev)*" /T /F >nul 2>nul
+if exist ".devdata\dns_backup_demo.json" (
+  echo Dang bat demo chan web that - tra DNS ve nhu cu ...
+  ".venv\Scripts\python.exe" tools\demo_web.py off
+)
 echo Da dung demo.
 endlocal

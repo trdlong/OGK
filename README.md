@@ -63,7 +63,8 @@ Dừng demo: **`stop_demo.bat`**.
 | `run_server.bat` / `run_agent_dev.bat` / `run_tray.bat` | Chạy riêng từng thành phần | Không |
 | `run_tests.bat` | Chạy toàn bộ pytest, lưu kết quả vào `tests/results/` | Không |
 | `build_docs.bat` | Dựng lại PDF/DOCX trong `docs/` | Không |
-| `stop_demo.bat` | Dừng mọi tiến trình demo OGK của thư mục này (kể cả tiến trình còn sót từ lần trước) | Không |
+| `stop_demo.bat` | Dừng mọi tiến trình demo OGK của thư mục này (kể cả tiến trình còn sót từ lần trước); nếu đang bật demo web thì trả DNS về như cũ | Không |
+| `demo_web_on.bat` / `demo_web_off.bat` | **Demo chặn web thật trên một máy**: tạm trỏ DNS card mạng về OGK (agent dev nghe cổng 53) rồi mở `run_demo.bat`; vào facebook.com bị chặn, olm.vn vào bình thường. Xong demo chạy `demo_web_off.bat` để trả DNS và tường lửa về như cũ | **Có** (chỉ bước đổi DNS) |
 | `trust_lab_ca.bat` / `untrust_lab_ca.bat` | Tin cậy / gỡ CA phòng lab cho tài khoản hiện tại (hết cảnh báo "not private") | Không |
 | `install_agent_service.bat` | Cài agent làm Windows Service trên máy của trẻ (xem `agent/HUONG_DAN_CAI_DICH_VU.md`) | **Có** |
 | `uninstall_agent.bat` | Gỡ hợp pháp (cần mật khẩu phụ huynh), khôi phục DNS | **Có** |

@@ -63,3 +63,31 @@ def test_no_backup_defaults_to_cloudflare_and_exempts_it(tmp_path):
 
 def test_script_is_ascii():
     SCRIPT.read_bytes().decode("ascii")  # quy ước dự án: script chỉ ký tự ASCII để tránh lỗi bảng mã
+
+
+def _run_raw(args: list[str]) -> str:
+    out = subprocess.run([POWERSHELL, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(SCRIPT), *args],
+                         capture_output=True, text=True, timeout=60, check=True)
+    return out.stdout
+
+
+def test_backup_records_dhcp_flag(tmp_path):
+    """-Backup ghi thêm cờ dhcp4 để -Restore trả card về "tự động" thay vì gán cứng DNS router cũ
+    (gán cứng thì mang laptop sang mạng khác — Wi-Fi trường, hotspot — sẽ mất DNS). Chỉ đọc cấu hình, không cần Admin."""
+    backup = tmp_path / "sub" / "dns_backup.json"
+    _run_raw(["-Backup", "-BackupFile", str(backup)])
+    items = json.loads(backup.read_text(encoding="utf-8-sig"))
+    assert isinstance(items, list)
+    for it in items:
+        assert isinstance(it["dhcp4"], bool) and "v4" in it and "ifIndex" in it
+
+
+def test_existing_backup_is_kept_and_script_continues(tmp_path):
+    """Đã có bản lưu thì giữ nguyên (không ghi đè DNS gốc bằng 127.0.0.1) và vẫn chạy bước sau trong cùng lệnh
+    (trước đây -Backup thoát sớm nên "-Backup -Set" trong một lần gọi bỏ qua -Set)."""
+    backup = _backup(tmp_path, [{"ifIndex": 7, "name": "Wi-Fi", "v4": ["192.168.1.1"], "v6": [], "dhcp4": True}])
+    before = backup.read_text(encoding="utf-8")
+    out = _run_raw(["-Backup", "-ShowBlockList", "-BackupFile", str(backup)])
+    assert "giu nguyen" in out
+    assert "8.8.8.8" in out.strip().splitlines()[-1]  # -ShowBlockList vẫn chạy sau -Backup
+    assert backup.read_text(encoding="utf-8") == before

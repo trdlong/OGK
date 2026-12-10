@@ -34,7 +34,7 @@ def build_config(args, platform):
     cfg = AgentConfig.load(platform.data_dir)
     cfg.mode = platform.name
     cfg.dns_port = platform.dns_port if args.dns_port is None else args.dns_port
-    cfg.block_port = platform.block_port
+    cfg.block_port = platform.block_port if getattr(args, "block_port", None) is None else args.block_port
     if args.server:
         cfg.server_url = args.server.rstrip("/")
     if args.pin_file:
@@ -123,6 +123,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--ca-file")
     ap.add_argument("--data-dir", default=".devdata")
     ap.add_argument("--dns-port", type=int)
+    ap.add_argument("--block-port", type=int, help="cổng trang giải thích (dev mặc định 8081; demo_web_on dùng 80)")
     ap.add_argument("--upstream", help="DNS thượng nguồn, phân tách bằng dấu phẩy")
     ap.add_argument("--no-tray-launch", action="store_true")
     ap.add_argument("--http-proxy", action="store_true", help="bật proxy HTTP tùy chọn 127.0.0.1:8899 (F2.8)")

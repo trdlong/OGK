@@ -1,6 +1,6 @@
 # OGK - dat/khoi phuc DNS card mang va quy tac tuong lua (F2.3, F2.7). CAN QUYEN ADMINISTRATOR (tru -Upstream, -ShowBlockList).
 # Chi dung ky tu ASCII de tranh loi bang ma.
-#   -Backup        : luu DNS hien tai cua cac card dang hoat dong vao ProgramData\OGK\dns_backup.json
+#   -Backup        : luu DNS hien tai cua cac card dang hoat dong (kem co DHCP) vao ProgramData\OGK\dns_backup.json
 #   -Set           : dat DNS cua cac card ve 127.0.0.1 (DNS proxy cua OGK) + them quy tac tuong lua
 #   -Restore       : khoi phuc DNS tu ban luu + xoa quy tac tuong lua
 #   -Upstream      : in ra danh sach DNS goc (khong phai 127.0.0.1) de agent dung lam thuong nguon
@@ -38,17 +38,30 @@ function Get-BlockedResolvers {
   return ,@($publicResolvers | Where-Object { $up -notcontains $_ })
 }
 
+# DNS do DHCP cap (router) hay dat tay? Khoa registry NameServer rong = DHCP. Luu lai de -Restore tra card ve
+# "tu dong": neu dat cung dia chi router cu thi mang sang mang khac (Wi-Fi truong, hotspot) se mat DNS.
+function Test-DhcpDns($adapter) {
+  try {
+    $k = "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$($adapter.InterfaceGuid)"
+    return [string]::IsNullOrWhiteSpace((Get-ItemProperty -Path $k -Name NameServer -ErrorAction Stop).NameServer)
+  } catch { return $true }
+}
+
 if ($Backup) {
-  New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
-  if (Test-Path $backupFile) { Write-Output "Da co ban luu DNS, giu nguyen: $backupFile"; exit 0 }
-  $items = @()
-  foreach ($a in Get-ActiveAdapters) {
-    $v4 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses
-    $v6 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv6).ServerAddresses
-    $items += [pscustomobject]@{ ifIndex = $a.ifIndex; name = $a.Name; v4 = @($v4); v6 = @($v6) }
+  # Da co ban luu thi giu nguyen (khong ghi de DNS goc bang 127.0.0.1) va CHAY TIEP cac buoc sau (vd -Set).
+  if (Test-Path $backupFile) {
+    Write-Output "Da co ban luu DNS, giu nguyen: $backupFile"
+  } else {
+    New-Item -ItemType Directory -Force -Path (Split-Path -Parent $backupFile) | Out-Null
+    $items = @()
+    foreach ($a in Get-ActiveAdapters) {
+      $v4 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses
+      $v6 = (Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv6).ServerAddresses
+      $items += [pscustomobject]@{ ifIndex = $a.ifIndex; name = $a.Name; v4 = @($v4); v6 = @($v6); dhcp4 = (Test-DhcpDns $a) }
+    }
+    ConvertTo-Json -InputObject @($items) -Depth 4 | Set-Content -Encoding UTF8 $backupFile
+    Write-Output "Da luu DNS goc vao $backupFile"
   }
-  $items | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $backupFile
-  Write-Output "Da luu DNS goc vao $backupFile"
 }
 
 if ($Upstream) {
@@ -84,7 +97,8 @@ if ($Restore) {
     foreach ($i in (Get-Content $backupFile -Raw | ConvertFrom-Json)) {
       $addrs = @($i.v4) + @($i.v6) | Where-Object { $_ }
       try {
-        if ($addrs.Count -gt 0) { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ServerAddresses $addrs }
+        if ($i.dhcp4 -eq $true) { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ResetServerAddresses }
+        elseif ($addrs.Count -gt 0) { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ServerAddresses $addrs }
         else { Set-DnsClientServerAddress -InterfaceIndex $i.ifIndex -ResetServerAddresses }
         Write-Output "Da khoi phuc DNS cua '$($i.name)'"
       } catch { Write-Output "Khong khoi phuc duoc '$($i.name)': $_" }
