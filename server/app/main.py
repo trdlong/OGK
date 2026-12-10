@@ -27,7 +27,7 @@ from .db import init_engine, new_session
 from .jobs.retention import purge_expired, retention_loop
 from .routers import auth, child, device, parent
 from .security.crypto import constant_time_equals, set_data_key
-from .security.deps import SESSION_COOKIE, client_ip, load_session
+from .security.deps import client_ip, load_session, session_token
 from .security.ratelimit import SlidingWindowLimiter
 from .security.signing import PolicySigner
 from .services.ws_hub import WebSocketHub
@@ -85,7 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         # 3. CSRF cho thao tác ghi dùng cookie phiên
         if (request.method in UNSAFE_METHODS and path.startswith(API_PREFIX)
                 and not any(path.startswith(p) for p in CSRF_EXEMPT)):
-            token = request.cookies.get(SESSION_COOKIE)
+            token = session_token(request)  # cùng cách chọn cookie với current_principal
             header = request.headers.get("x-csrf-token", "")
             with new_session() as db:
                 ws = load_session(db, token)

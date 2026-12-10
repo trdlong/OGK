@@ -78,3 +78,31 @@ def test_child_view_reads_only_own_data(app):
         assert kid.get("/api/v1/children").status_code == 403
         # mã đăng nhập chỉ dùng được một lần
         assert kid.post("/api/v1/child/login", json={"code": code}).status_code == 401
+
+
+def test_child_page_in_same_browser_does_not_log_parent_out(app):
+    """Demo một máy: mở trang của trẻ trong cùng trình duyệt với dashboard. Hai vai trò dùng hai cookie riêng,
+    phụ huynh vẫn dùng được dashboard (trước đây cookie trẻ đè lên → "Chức năng này dành cho phụ huynh")."""
+    with TestClient(app, base_url="https://testserver") as browser:
+        parent_csrf = register(browser, "same@example.com")
+        cid = browser.post("/api/v1/children", json={"display_name": "Na"}).json()["id"]
+        enr = browser.post("/api/v1/enroll", json={"code": _pair(browser, cid), "fingerprint": "fp-same-1234"}).json()
+        h = {"Authorization": f"Bearer {enr['access_token']}"}
+        code = browser.post("/api/v1/device/child-login-code", headers=h).json()["code"]
+        r = browser.post("/api/v1/child/login", json={"code": code})
+        assert r.status_code == 200
+        child_csrf = r.json()["csrf_token"]
+        assert browser.cookies.get("ogk_session") and browser.cookies.get("ogk_child_session")
+        # Trang của trẻ chạy với phiên trẻ
+        assert browser.get("/api/v1/child/me").json()["display_name"] == "Na"
+        # Dashboard phụ huynh vẫn chạy với phiên phụ huynh, kể cả thao tác ghi (CSRF của phiên phụ huynh)
+        assert browser.get("/api/v1/children").status_code == 200
+        assert browser.get("/api/v1/auth/me").json()["role"] == "parent"
+        r = browser.post("/api/v1/children", json={"display_name": "Bin"}, headers={"X-CSRF-Token": parent_csrf})
+        assert r.status_code in (200, 201)
+        # CSRF của phiên này không dùng được cho phiên kia
+        assert browser.post("/api/v1/children", json={"display_name": "X"},
+                            headers={"X-CSRF-Token": child_csrf}).status_code == 403
+        # Trẻ đăng xuất/hết phiên không ảnh hưởng phụ huynh và ngược lại
+        browser.cookies.delete("ogk_child_session")
+        assert browser.get("/api/v1/children").status_code == 200

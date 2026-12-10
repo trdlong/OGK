@@ -1,6 +1,6 @@
 """Dependency xác thực và phân quyền cho FastAPI (F5.2, F5.4, F5.6).
 
-- Phụ huynh/trẻ (child-view): cookie phiên `ogk_session` → bảng sessions.
+- Phụ huynh: cookie phiên `ogk_session`; trẻ (child-view): cookie riêng `ogk_child_session` → bảng sessions.
 - Thiết bị: header `Authorization: Bearer <access token>` → bảng access_tokens.
 - Chống IDOR (F5.6): mọi truy vấn dữ liệu trẻ đi qua `owned_child()` lọc theo parent_id NGAY
   trong câu truy vấn; ID không thuộc mình trả 404 (không lộ là ID có tồn tại).
@@ -18,7 +18,27 @@ from ..models import AccessToken, Child, Device, Parent, WebSession
 from ..models.core import utcnow
 from .crypto import sha256_hex
 
-SESSION_COOKIE = "ogk_session"
+SESSION_COOKIE = "ogk_session"  # phụ huynh/quản trị
+# Trang của trẻ dùng cookie RIÊNG: demo trên một máy (hoặc bố mẹ mở trang của con trên máy mình) thì đăng nhập
+# child-view không còn ghi đè phiên phụ huynh trong cùng trình duyệt (trước đây dashboard báo "dành cho phụ huynh").
+CHILD_SESSION_COOKIE = "ogk_child_session"
+CHILD_API_PREFIX = "/api/v1/child/"
+
+
+def cookie_name_for_role(role: str) -> str:
+    return CHILD_SESSION_COOKIE if role == "child-view" else SESSION_COOKIE
+
+
+def session_token(request: Request) -> str | None:
+    """Mã phiên dùng cho request này: API của trẻ ưu tiên cookie trẻ, còn lại ưu tiên cookie phụ huynh.
+
+    Thiếu cookie ưu tiên thì dùng cookie kia, để vai trò sai vẫn bị từ chối bằng 403 rõ ràng (vd trẻ gọi API phụ huynh).
+    Middleware CSRF và current_principal cùng gọi hàm này nên luôn kiểm cùng một phiên.
+    """
+    first, second = SESSION_COOKIE, CHILD_SESSION_COOKIE
+    if request.url.path.startswith(CHILD_API_PREFIX):
+        first, second = second, first
+    return request.cookies.get(first) or request.cookies.get(second)
 
 
 def client_ip(request: Request) -> str:
@@ -50,7 +70,7 @@ class Principal:
 
 
 def current_principal(request: Request, db: Session = Depends(get_db)) -> Principal:
-    ws = load_session(db, request.cookies.get(SESSION_COOKIE))
+    ws = load_session(db, session_token(request))
     if ws is None:
         raise HTTPException(401, "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
     parent = db.get(Parent, ws.parent_id) if ws.parent_id else None
