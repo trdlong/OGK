@@ -754,7 +754,7 @@ sequenceDiagram
 
 1. Phụ huynh mở chức năng tạo mã; dashboard lấy `consent_text` và `consent_version` từ `GET /meta` và hiện toàn văn **trước khi** tạo mã.
 2. Phụ huynh tick đồng ý và nhập lại mật khẩu; dashboard gửi `POST /children/{id}/pairing` kèm cookie và `X-CSRF-Token`.
-3. Server kiểm tra quyền sở hữu trẻ, cờ đồng ý, phiên bản văn bản, mật khẩu; ghi bản ghi đồng ý (Nghị định 13/2023: ai, lúc nào, IP, phiên bản, SHA-256 văn bản) và dòng kiểm toán `consent.given`.
+3. Server kiểm tra quyền sở hữu trẻ, cờ đồng ý, phiên bản văn bản, mật khẩu; ghi bản ghi đồng ý (Luật `91/2025/QH15` Điều 24; trước đây NĐ `13/2023`: ai, lúc nào, IP, phiên bản, SHA-256 văn bản) và dòng kiểm toán `consent.given`.
 4. Server sinh mã 8 ký tự hạn 10 phút (chỉ lưu bản băm) và bản băm Argon2id của mật khẩu làm `uninstall_verifier`; trả mã cho dashboard.
 5. Trẻ/phụ huynh nhập mã trên máy trẻ; Tray chuyển cho agent qua API cục bộ.
 6. Agent mở TLS và **kiểm pin trước**; sai pin thì dừng, không gửi gì (mã vẫn dùng được với agent đúng).

@@ -123,7 +123,7 @@ class AccessToken(Base):
 
 
 class Consent(Base):
-    """Bản ghi sự đồng ý của cha mẹ (Nghị định 13/2023) — tạo trước khi phát mã ghép đôi (P1)."""
+    """Bản ghi sự đồng ý của cha mẹ (Luật 91/2025/QH15 Điều 24; trước đây NĐ 13/2023) — tạo trước khi phát mã ghép đôi (P1)."""
 
     __tablename__ = "consents"
     id: Mapped[int] = mapped_column(Integer, primary_key=True)

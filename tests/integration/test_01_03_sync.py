@@ -39,7 +39,7 @@ def test_1_pair_policy_heartbeat(setup):
     assert agent.sync.sync_once()  # heartbeat thành công
     devices = parent.get_policy(cid)["devices"]
     assert len(devices) == 1 and devices[0]["policy_version_ack"] == agent.policy.version
-    # Bản ghi đồng ý (P1, Nghị định 13/2023) đã được ghi vào nhật ký
+    # Bản ghi đồng ý (P1, Luật 91/2025/QH15 Điều 24) đã được ghi vào nhật ký
     audit = parent.c.get("/audit", params={"action": "consent"}).json()["items"]
     assert audit and audit[0]["action"] == "consent.given"
 

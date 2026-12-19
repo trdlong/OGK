@@ -1162,12 +1162,13 @@ def ch_90_legal(r: Report) -> None:
            "kiến pháp lý. Mỗi viện dẫn dưới đây chỉ nêu ở mức chắc chắn về nội dung chung và đều kèm nhãn " + LEGAL +
            ": nhóm phải tự tra văn bản gốc, xác nhận văn bản còn hiệu lực tại thời điểm nộp và số điều khoản chính xác. Số điều ghi "
            "\"dự kiến\" là chưa được kiểm chứng.")
-    r.h2("9.1. Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân")
-    r.p(f"Đề bài nêu Nghị định 13/2023/NĐ-CP {LEGAL}. Nghị định này đặt ra các nguyên tắc xử lý dữ liệu cá nhân (hợp pháp, minh bạch, "
-        f"đúng mục đích, tối thiểu), yêu cầu sự đồng ý của chủ thể dữ liệu (dự kiến Điều 11) {LEGAL}, các quyền của chủ thể dữ liệu "
-        f"như được biết, đồng ý, rút lại đồng ý, xóa dữ liệu (dự kiến Điều 9) {LEGAL}, và quy định riêng về xử lý dữ liệu cá nhân của "
-        f"trẻ em, trong đó cần sự đồng ý của cha mẹ hoặc người giám hộ và với trẻ từ đủ 7 tuổi còn cần sự đồng ý của trẻ (dự kiến Điều 20) {LEGAL}. "
-        "Bảng dưới gắn từng nguyên tắc với quyết định cụ thể trong mã.")
+    r.h2("9.1. Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 & Nghị định 356/2025/NĐ-CP")
+    r.p("Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (thông qua ngày 26/06/2025, có hiệu lực từ 01/01/2026) và Nghị định "
+        "356/2025/NĐ-CP (ngày 31/12/2025) quy định chi tiết thi hành, thay thế hoàn toàn Nghị định 13/2023/NĐ-CP từ ngày 01/01/2026. "
+        "Tại Luật 91/2025/QH15, Điều 24 quy định về bảo vệ dữ liệu cá nhân của trẻ em (người đại diện theo pháp luật thay mặt "
+        "thực hiện quyền; khi công bố, tiết lộ đời sống riêng tư, bí mật cá nhân của trẻ từ đủ 07 tuổi trở lên phải có sự đồng ý "
+        "của cả trẻ em và người đại diện theo pháp luật; phải ngừng xử lý khi rút lại sự đồng ý hoặc theo yêu cầu cơ quan có thẩm "
+        "quyền). Bảng dưới gắn từng nguyên tắc với quyết định cụ thể trong mã.")
     r.table(["Nguyên tắc / yêu cầu", "Quyết định thiết kế trong OGK", "Mã nguồn / kiểm thử"], [
         [f"**Sự đồng ý** của cha mẹ/người giám hộ, rõ ràng, có thể chứng minh {LEGAL}",
          "Luồng ghép đôi P1: dashboard hiện **toàn văn** nội dung đồng ý trước khi tạo mã; phải tick đồng ý và nhập lại mật khẩu. "
@@ -1191,16 +1192,16 @@ def ch_90_legal(r: Report) -> None:
         [f"**Bảo đảm an toàn** dữ liệu {LEGAL}",
          "TLS + ghim chứng chỉ, AES-256-GCM cho trường nhạy cảm, Argon2id, DPAPI, chống IDOR, nhật ký kiểm toán chỉ thêm (chương 8)",
          "`server/app/security/`, `THREATMODEL.md`"],
-        [f"Ý kiến của trẻ từ đủ 7 tuổi {LEGAL}",
+        [f"Ý kiến của trẻ từ đủ 7 tuổi (Điều 24 Luật 91/2025/QH15)",
          "Văn bản đồng ý có cam kết \"Tôi sẽ giải thích cho con biết về OGK trước khi cài\"; trẻ được thông báo khi agent khởi động. "
-         "**Chưa có bước ghi nhận ý kiến/đồng ý của chính trẻ trong mã** — hạn chế đã ghi, **[NHÓM XÁC NHẬN]**",
+         "**Đã chốt phạm vi đồ án:** chưa có bước ghi nhận ý kiến/đồng ý riêng của trẻ trong mã — ghi là hướng phát triển.",
          "QĐ16, PRIVACY.md mục 9"],
-    ], widths=[4.0, 8.0, 4.0], caption="Nghị định 13/2023/NĐ-CP ↔ quyết định thiết kế", size=10)
-    r.h2("9.2. Luật Bảo vệ dữ liệu cá nhân 2025")
-    r.p(f"Luật Bảo vệ dữ liệu cá nhân được Quốc hội thông qua năm 2025 {LEGAL} và có thể thay thế hoặc điều chỉnh một phần quy định "
-        "của Nghị định 13/2023/NĐ-CP, kèm các văn bản hướng dẫn. Nhóm cần xác định văn bản nào đang có hiệu lực ở thời điểm nộp và "
-        "đối chiếu lại bảng 9.1. Về thiết kế, các cơ chế trên (đồng ý có bằng chứng, tối thiểu dữ liệu, xóa, minh bạch, bảo đảm an "
-        "toàn) là nguyên tắc chung nên dự kiến vẫn áp dụng; điểm cần rà riêng là yêu cầu với dữ liệu của trẻ em và thời hạn lưu.")
+    ], widths=[4.0, 8.0, 4.0], caption="Luật 91/2025/QH15 (Điều 24) ↔ quyết định thiết kế", size=10)
+    r.h2("9.2. Bối cảnh chuyển tiếp từ Nghị định 13/2023/NĐ-CP")
+    r.p("Đề bài gốc viện dẫn Nghị định 13/2023/NĐ-CP (trong đó Điều 11 về sự đồng ý và Điều 20 về xử lý dữ liệu cá nhân của trẻ em). "
+        "Từ ngày 01/01/2026, Nghị định này đã hết hiệu lực và được thay thế bởi Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định "
+        "356/2025/NĐ-CP. Các cơ chế cốt lõi của OGK (đồng ý có bằng chứng, tối thiểu dữ liệu, quyền xóa, minh bạch, an toàn dữ liệu) "
+        "đều tương thích và đáp ứng tinh thần của khung pháp lý mới.")
     r.h2("9.3. Luật Trẻ em 2016 và Nghị định 56/2017/NĐ-CP")
     r.bullets([
         f"**Luật Trẻ em 2016** {LEGAL} ghi nhận quyền bí mật đời sống riêng tư của trẻ (dự kiến Điều 21) {LEGAL} và quyền được bày "

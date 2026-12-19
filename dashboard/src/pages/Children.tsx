@@ -1,5 +1,5 @@
 // Trẻ và thiết bị (F4.1, P1): thêm trẻ, tạo mã ghép đôi (hiện to, đếm ngược 10 phút, kèm nội dung đồng ý
-// theo Nghị định 13/2023 — phải đọc, tick đồng ý và nhập lại mật khẩu), gỡ thiết bị.
+// theo Luật 91/2025/QH15 Điều 24; trước đây NĐ 13/2023 — phải đọc, tick đồng ý và nhập lại mật khẩu), gỡ thiết bị.
 import { FormEvent, useEffect, useState } from "react";
 import { api, Child } from "../api";
 import { Avatar, Icon } from "../components/Illustrations";

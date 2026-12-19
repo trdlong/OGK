@@ -17,7 +17,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | NT3 | Nút "Xin thêm giờ"/"Em nghĩ bị chặn nhầm" (`tray/windows/request.py`, `ipc/local_api.py`), phản hồi bắt buộc có lời nhắn (`schemas.RequestDecisionIn.message min_length=1`), phản hồi hiện lại cho trẻ (`runtime.handle_command` `request_update` → `ResponseWindow`) | `tools/e2e_demo_check.py` (trẻ thấy lời nhắn); I:`test_05_idor` | ✔ |
 | NT4 | Lý do + ai đặt luật: `dns/matcher.py::Decision.reason`, `apps/app_controller.py::AppVerdict.reason`, trang chặn cục bộ `dns/blockpage.py`, thông báo Tray `runtime.on_domain_blocked` | U:`test_parent_block_includes_subdomains_with_reason`, `test_renamed_notepad_detected_by_sha256`; I:`test_08` (mọi lần chặn có lời giải thích) | ✔ |
 | NT5 | Trẻ xem cùng báo cáo (`routers/child.py::report` dùng chung `report_service.build_report`), nhật ký diễn đạt lại (`services/audit.py::friendly_text`) | I:`test_06_wipe_reports::test_reports_shared_csv_pdf`; U:`test_policy_change_audited_with_old_new_and_friendly_text` | ✔ |
-| NT6 | `services/safelist.py` + bản sao `core/policy.py::SAFE_DOMAINS`, tra **trước** mọi luật chặn (`DomainMatcher.decide` bước 3), nằm trong chính sách đã ký, không xóa được qua giao diện (`WebPage.tsx`), màn hình khóa có 111–115 (`tray/windows/lock.py`) | U:`test_nt6_always_wins_over_block_rules`, `test_safelist_identical_on_server_and_agent`, `test_school_portal_added_by_parent_is_safe`; I:`test_1` | ✔ (tên miền 111 👤 kiểm chứng) |
+| NT6 | `services/safelist.py` + bản sao `core/policy.py::SAFE_DOMAINS`, tra **trước** mọi luật chặn (`DomainMatcher.decide` bước 3), nằm trong chính sách đã ký, không xóa được qua giao diện (`WebPage.tsx`), màn hình khóa có 111–115 (`tray/windows/lock.py`) | U:`test_nt6_always_wins_over_block_rules`, `test_safelist_identical_on_server_and_agent`, `test_school_portal_added_by_parent_is_safe`; I:`test_1` | ✔ (`tongdai111.vn` đã kiểm chứng 19/12/2026) |
 
 ## 2. Giao thức (P1–P5)
 
@@ -27,7 +27,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | P2 | `routers/device.py::heartbeat`, `sync/heartbeat.py::SyncLoop`, `runtime.on_heartbeat` | I:`test_1`, `test_3b_command_still_arrives_via_heartbeat_without_ws` | ✔ |
 | P3 | `routers/device.py::device_ws`, `services/ws_hub.py`, `sync/ws_client.py` (backoff) | I:`test_3_emergency_commands_under_5s` (đo khóa ≈ 0,01 s, cộng giờ ≈ 0,005 s trong lần chạy gần nhất) | ✔ |
 | P4 | `storage/local_db.py` (event_queue), `sync/offline_queue.py::flush_queue`, `event_service.ingest_events` (idem_key) | I:`test_4_offline_buffer_then_sync_without_duplicates` | ✔ |
-| P5 | `runtime.expired/expired_limited/expired_fail_open/_check_expiry` (sự cố `policy_expired`), `Enforcer.step(expired_fail_open)`, `DomainMatcher` (giáo dục luôn mở), cấu hình `offline` trên trang Thời gian | I:`test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement` | ✔ — lựa chọn mặc định **[NHÓM XÁC NHẬN]** |
+| P5 | `runtime.expired/expired_limited/expired_fail_open/_check_expiry` (sự cố `policy_expired`), `Enforcer.step(expired_fail_open)`, `DomainMatcher` (giáo dục luôn mở), cấu hình `offline` trên trang Thời gian | I:`test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement` | ✔ (đã chốt mặc định fail-closed có giới hạn) |
 
 ## 3. F1 — Thời gian
 

@@ -8,11 +8,11 @@
 - Test tests/unit/test_filtering.py::test_safelist_identical_on_server_and_agent kiểm hai bản giống nhau.
 
 Ghi chú kiểm chứng: tên miền chính thức của Tổng đài quốc gia bảo vệ trẻ em 111 được ghi theo
-hiểu biết hiện có là `tongdai111.vn` — [SINH VIÊN KIỂM CHỨNG] trước khi nộp.
+hiểu biết hiện có là `tongdai111.vn` (đã kiểm chứng là website chính thức của Tổng đài 111 ngày 19/12/2026).
 """
 
 SAFE_DOMAINS: tuple[str, ...] = (
-    "tongdai111.vn",        # Tổng đài quốc gia bảo vệ trẻ em 111 — [SINH VIÊN KIỂM CHỨNG]
+    "tongdai111.vn",        # Tổng đài quốc gia bảo vệ trẻ em 111 (đã kiểm chứng 19/12/2026)
     "moet.gov.vn",          # Bộ Giáo dục và Đào tạo (cổng thông tin ngành giáo dục)
     "chinhphu.vn",          # Cổng thông tin điện tử Chính phủ (thông báo khẩn, thiên tai)
 )

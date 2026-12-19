@@ -48,7 +48,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | Xem bằng mắt 10 cửa sổ Tray | `python -m ogk_agent.tray --demo-windows` | |
 | Đo M4 ở chế độ service/LAN, chụp Wireshark (M1), thử 9 kỹ thuật vượt rào (M3) | `docs/BaoCaoKyThuatMang.pdf` | |
 | Rà bảng phân loại tên miền | `server/data/categories.csv` | |
-| Kiểm chứng viện dẫn pháp luật và tên miền 111 | `docs/BaoCao.docx` mục pháp lý | |
-| Xác nhận các quyết định `[NHÓM XÁC NHẬN]` (P5 fail-closed có giới hạn, "chưa phân loại" cho phép, lịch mặc định không giới hạn…) | `docs/QUYET_DINH_THIET_KE.md` | |
+| Kiểm chứng viện dẫn pháp luật và tên miền 111 | `docs/PRIVACY.md` mục 9 | ✔ Đã kiểm chứng 19/12/2026 (`tongdai111.vn`, Luật 91/2025/QH15 Điều 24, NĐ 356/2025/NĐ-CP thay thế NĐ 13/2023/NĐ-CP) |
+| Xác nhận các quyết định thiết kế (P5 fail-closed có giới hạn, "chưa phân loại" cho phép, lịch mặc định không giới hạn…) | `docs/QUYET_DINH_THIET_KE.md` | ✔ Đã chốt 19/12/2026 |
 | Quay video demo | `demo/KichBanDemo.md` | |
 | Điền phân công và % đóng góp | `docs/BaoCao.docx` mục cuối | |

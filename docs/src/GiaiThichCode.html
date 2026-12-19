@@ -376,7 +376,7 @@
 
 <!-- 4.1 -->
 <h3>4.1. Luồng 1 — Ghép đôi (P1)</h3>
-<p><b>Mục tiêu:</b> biến một máy tính “lạ” thành thiết bị của đúng một trẻ; đồng thời đây là điểm ghi nhận <b>sự đồng ý của cha mẹ</b> (Nghị định 13/2023/NĐ-CP <i>[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]</i>). Kết quả: agent có <code>device_id</code>, access token (15 phút), refresh token (90 ngày), khóa công khai để kiểm chữ ký chính sách, và chính sách đầu tiên.</p>
+<p><b>Mục tiêu:</b> biến một máy tính “lạ” thành thiết bị của đúng một trẻ; đồng thời đây là điểm ghi nhận <b>sự đồng ý của cha mẹ</b> (Luật 91/2025/QH15 Điều 24 &amp; NĐ 356/2025/NĐ-CP; thay thế NĐ 13/2023/NĐ-CP từ 01/01/2026). Kết quả: agent có <code>device_id</code>, access token (15 phút), refresh token (90 ngày), khóa công khai để kiểm chữ ký chính sách, và chính sách đầu tiên.</p>
 <div class="flow"><ol>
 <li><b>Phụ huynh đọc nội dung đồng ý.</b> <code>dashboard/src/pages/Children.tsx</code> lấy văn bản từ <code>GET /meta</code> (<code>routers/parent.py::meta</code> trả <code>CONSENT_TEXT</code> + <code>consent_version</code>). Phụ huynh tick “Tôi đồng ý” và <b>nhập lại mật khẩu</b>.</li>
 <li><b>Gửi yêu cầu tạo mã.</b> <code>POST /children/{id}/pairing</code> với <code>{password, consent_accepted, consent_version}</code>, kèm header <code>X-CSRF-Token</code>. <code>main.py::security_middleware</code> kiểm CSRF trước khi vào router.</li>

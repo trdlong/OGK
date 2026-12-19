@@ -112,5 +112,5 @@ Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApp
 - Đo M4 bằng `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` (≥ 30 mẫu) và điền bảng `[SINH VIÊN ĐO VÀ ĐIỀN]`.
 - Chụp Wireshark cho M1 theo hướng dẫn trong báo cáo kỹ thuật.
 - Thử 9 kỹ thuật vượt rào (M3) và điền kết quả thật.
-- Kiểm chứng tên miền chính thức của Tổng đài 111 (`tongdai111.vn`) và hiệu lực/số điều khoản các văn bản pháp luật được viện dẫn.
+- ~~Kiểm chứng tên miền chính thức của Tổng đài 111 (`tongdai111.vn`) và hiệu lực/số điều khoản các văn bản pháp luật được viện dẫn.~~ → **Đã kiểm chứng (19/12/2026):** `tongdai111.vn` là website chính thức của Tổng đài Quốc gia bảo vệ trẻ em 111 (24/7, miễn cước); Luật Bảo vệ dữ liệu cá nhân **91/2025/QH15** (Điều 24 về dữ liệu trẻ em) + Nghị định **356/2025/NĐ-CP** có hiệu lực từ **01/01/2026**, thay thế Nghị định **13/2023/NĐ-CP** (Điều 11, Điều 20). Đã cập nhật trong `docs/PRIVACY.md`.
 - Quay video demo theo `demo/KichBanDemo.md`.

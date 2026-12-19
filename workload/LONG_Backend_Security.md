@@ -30,7 +30,7 @@ Long chịu trách nhiệm làm chủ toàn bộ **trái tim xử lý phía máy
 ---
 
 ## 3. Tài liệu tài liệu kỹ thuật LONG chịu trách nhiệm:
-* 📄 [docs/PRIVACY.md](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/docs/PRIVACY.md): Nắm vững từng bảng dữ liệu, chứng minh tuân thủ Nghị định 13/2023/NĐ-CP và nguyên tắc Data Minimization.
+* 📄 [docs/PRIVACY.md](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/docs/PRIVACY.md): Nắm vững từng bảng dữ liệu, chứng minh tuân thủ Luật Bảo vệ dữ liệu cá nhân `91/2025/QH15` (Điều 24; thay thế NĐ `13/2023/NĐ-CP`) và nguyên tắc Data Minimization.
 * 📄 [docs/THREATMODEL.md](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/docs/THREATMODEL.md): Phần phòng thủ Server (T01 Brute force, T02 SQL Injection, T03 IDOR, T04 Stolen DB).
 
 ---
@@ -71,7 +71,7 @@ Chạy bằng lệnh: `pytest tests/unit/test_server_security.py tests/unit/test
 * **Vị trí:** Ngồi trước laptop, phụ trách màn hình **Dashboard Phụ huynh** (nửa màn hình bên trái).
 * **Thao tác thực tế:**
   1. Đăng nhập tài khoản demo `demo@ogk.lab`.
-  2. Bấm "Thêm trẻ mới" -> Bật popup cam kết Nghị định 13/2023 -> Cuộn chuột, tick đồng ý, nhập mật khẩu để tạo mã ghép đôi 8 ký tự cho Bảo.
+  2. Bấm "Thêm trẻ mới" -> Bật popup cam kết đồng ý (Luật `91/2025/QH15` Điều 24) -> Cuộn chuột, tick đồng ý, nhập mật khẩu để tạo mã ghép đôi 8 ký tự cho Bảo.
   3. Cài đặt chính sách hạn mức 3 phút -> Bấm Lưu (ký số Ed25519 phát hành policy).
   4. Khi Bảo gửi yêu cầu xin thêm 15 phút -> Long bấm Duyệt kèm lời nhắn: *"Bố cho 15 phút, nhớ lưu bài đấy!"*.
   5. Vào Cài đặt -> Gõ chữ `XOA DU LIEU` + mật khẩu để trình diễn tính năng xóa dữ liệu F3.4.

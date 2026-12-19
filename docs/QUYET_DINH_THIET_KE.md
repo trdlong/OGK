@@ -1,10 +1,10 @@
 # Quyết định thiết kế
 
-Mỗi quyết định: bối cảnh → lựa chọn → lý do → hệ quả. Mục đánh dấu **[NHÓM XÁC NHẬN]** là lựa chọn nhóm phải tự bảo vệ khi vấn đáp.
+Mỗi quyết định: bối cảnh → lựa chọn → lý do → hệ quả. Các quyết định bên dưới đã được **chốt cho bản nộp** (19/12/2026) để cả nhóm thống nhất bảo vệ khi vấn đáp.
 
 ## QĐ0. Đối chiếu đề bài
 
-Thư mục làm việc **không có** tệp đề `23022061-DoAn_UD_QL_SD_PC_TreEm.docx`, nên toàn bộ hiện thực bám theo `PROMPT_OGK.md`. Nếu đề gốc khác prompt, **đề thắng** — nhóm cần rà lại và ghi chỗ khác biệt vào mục này. [NHÓM XÁC NHẬN]
+Thư mục làm việc **không có** tệp đề `23022061-DoAn_UD_QL_SD_PC_TreEm.docx`, nên toàn bộ hiện thực bám theo `PROMPT_OGK.md`. *(Đã chốt: nhóm sử dụng `PROMPT_OGK.md` làm đặc tả chuẩn cho đồ án; nếu đề gốc có điểm khác biệt thì ghi bổ sung vào mục này khi nộp.)*
 
 ## QĐ1. Môi trường và thư viện
 
@@ -25,15 +25,15 @@ Xem bảng so sánh M2 trong báo cáo kỹ thuật. Tóm tắt: DNS proxy đủ
 
 ## QĐ3. Nhóm "chưa phân loại" mặc định CHO PHÉP
 
-Bảng phân loại chỉ có ~220 mục; Internet có hàng trăm triệu tên miền, kể cả CDN mà trang giáo dục phụ thuộc (ví dụ `kastatic.org`, `gstatic.com`). Chặn mặc định sẽ gây dương tính giả lớn trên trang học tập (vi phạm chỉ tiêu 0 dương tính giả), làm trẻ và phụ huynh mất niềm tin. Bù lại: nhóm "không phù hợp" luôn chặn, SafeSearch bắt buộc, phụ huynh tự đổi sang "Chặn" nếu muốn chế độ danh sách trắng. **[NHÓM XÁC NHẬN]**
+Bảng phân loại chỉ có ~220 mục; Internet có hàng trăm triệu tên miền, kể cả CDN mà trang giáo dục phụ thuộc (ví dụ `kastatic.org`, `gstatic.com`). Chặn mặc định sẽ gây dương tính giả lớn trên trang học tập (vi phạm chỉ tiêu 0 dương tính giả), làm trẻ và phụ huynh mất niềm tin. Bù lại: nhóm "không phù hợp" luôn chặn, SafeSearch bắt buộc, phụ huynh tự đổi sang "Chặn" nếu muốn chế độ danh sách trắng. *(Đã chốt: giữ mặc định **CHO PHÉP**.)*
 
 ## QĐ4. Chính sách mặc định cho trẻ 6–11 tuổi
 
 Giáo dục: cho phép · Giải trí phù hợp: cho phép (trong quota chung) · Mạng xã hội: chặn (đa số mạng xã hội yêu cầu ≥ 13 tuổi) · Trò chơi: theo ngân sách nhóm 45 phút/ngày · Không phù hợp: chặn (cố định) · Chưa phân loại: cho phép (QĐ3). Quota mặc định 90 phút ngày thường / 150 phút cuối tuần.
 
-**Lịch tuần mặc định không giới hạn khung giờ** — chỉ giới hạn tổng thời lượng. Lý do: tránh máy bị khóa ngay khi vừa ghép đôi (đặc biệt khi demo buổi tối); phụ huynh chọn mẫu "Ngày đi học + Cuối tuần" bằng một nút. **[NHÓM XÁC NHẬN]**
+**Lịch tuần mặc định không giới hạn khung giờ** — chỉ giới hạn tổng thời lượng. Lý do: tránh máy bị khóa ngay khi vừa ghép đôi (đặc biệt khi demo buổi tối); phụ huynh chọn mẫu "Ngày đi học + Cuối tuần" bằng một nút. *(Đã chốt: giữ mặc định không giới hạn khung giờ.)*
 
-## QĐ5. Chính sách hết hạn khi mất kết nối (P5) **[NHÓM XÁC NHẬN]**
+## QĐ5. Chính sách hết hạn khi mất kết nối (P5) *(Đã chốt)*
 
 Mặc định **N = 7 ngày, fail-closed có giới hạn**: vẫn áp quota, lịch, bộ lọc của chính sách cache; danh sách NT6 và nhóm giáo dục luôn mở; trẻ và phụ huynh được báo. Cấu hình được (`offline.expiry_days`, `offline.mode` trên trang Thời gian).
 
@@ -52,7 +52,7 @@ HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm t
 | Quyết định | Lý do |
 |---|---|
 | Giờ tin cậy = mốc + `time.monotonic()`, mốc chỉ cập nhật theo giờ máy chủ; ngưỡng 120 giây | Xem M6. 120 giây ≫ sai lệch đồng hồ/độ trễ mạng bình thường, ≪ lợi ích gian lận |
-| Ngoại tuyến + đồng hồ nhảy **tới** quá ngưỡng → chấp nhận (vẫn ghi sự cố) | Đồng hồ đơn điệu có thể không đếm lúc máy ngủ; nếu không chấp nhận, sáng hôm sau máy ngoại tuyến không sang ngày mới → khóa nhầm. Nhảy **lùi** không bao giờ được chấp nhận. Rủi ro: trẻ ngoại tuyến đặt giờ tới ngày mai để có quota mới — chỉ khả thi khi tài khoản trẻ có quyền đổi giờ (tài khoản chuẩn mặc định không có) **[NHÓM XÁC NHẬN]** |
+| Ngoại tuyến + đồng hồ nhảy **tới** quá ngưỡng → chấp nhận (vẫn ghi sự cố) | Đồng hồ đơn điệu có thể không đếm lúc máy ngủ; nếu không chấp nhận, sáng hôm sau máy ngoại tuyến không sang ngày mới → khóa nhầm. Nhảy **lùi** không bao giờ được chấp nhận. Rủi ro: trẻ ngoại tuyến đặt giờ tới ngày mai để có quota mới — chỉ khả thi khi tài khoản trẻ có quyền đổi giờ (tài khoản chuẩn mặc định không có). *(Đã chốt: chấp nhận và ghi rõ trong mô hình đe dọa.)* |
 | Hết quota → cảnh báo 10/5/1 phút → ân hạn 60 giây → khóa. Hết khung giờ (lịch) → khóa ngay tại ranh giới (có cảnh báo trước) | Đề yêu cầu "ngoài khung giờ khóa trong 5 giây"; ân hạn dành cho hết quota |
 | "Mở khóa" trên dashboard = mở đến **hết hôm nay**; "+15 phút" = cộng 15 phút (cũng mở được khi đang ngoài khung giờ) | Nút Mở khóa phải có tác dụng kể cả khi khóa do quota/lịch; phụ huynh có lựa chọn nhỏ hơn là +15 |
 | Nhóm ngân sách đếm khi có ứng dụng của nhóm đang **chạy** (không theo dõi cửa sổ đang được chọn) | Không cần đọc thông tin cửa sổ (tối thiểu dữ liệu). Hệ quả: game chạy nền vẫn bị trừ ngân sách |
@@ -82,7 +82,7 @@ DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng c
 
 ## QĐ11. Bộ dữ liệu kiểm thử
 
-50 tên miền (20 giáo dục, 10 giải trí, 8 mạng xã hội, 7 trò chơi, 5 DoH) + tệp riêng 10 tên miền mô phỏng trung tính (`*.example`, `*.test`, `*.invalid`). Tỉ lệ chặn tính trên tập "cần chặn" (30 miền trong kịch bản hết ngân sách trò chơi). Chi tiết `tests/data/README.md`. **[NHÓM XÁC NHẬN cách đếm nếu đề quy định khác]**
+50 tên miền (20 giáo dục, 10 giải trí, 8 mạng xã hội, 7 trò chơi, 5 DoH) + tệp riêng 10 tên miền mô phỏng trung tính (`*.example`, `*.test`, `*.invalid`). Tỉ lệ chặn tính trên tập "cần chặn" (30 miền trong kịch bản hết ngân sách trò chơi). Chi tiết `tests/data/README.md`. *(Đã chốt cách đếm.)*
 
 ## QĐ12. Phân loại một số tên miền gây tranh luận
 
@@ -118,7 +118,7 @@ Hai lượt rà soát tài liệu (giao thức; quyền riêng tư + STRIDE) đ�
 | `agent.log` lớn dần | Xoay vòng 1 MB × 3 tệp |
 | Lệnh khẩn chờ nhịp 1 giây kế tiếp mới có hiệu lực (~1 s) | Lệnh đánh thức nhịp chính ngay → p50 ≈ 30 ms (`tests/results/m4/policy_latency_summary.md`) |
 
-**Còn lại, chấp nhận và ghi vào hạn chế:** bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mọi tiến trình chạy dưới quyền trẻ đọc được `tray_token` và có thể giả nhịp tim của Tray (làm yếu F5.9 nếu kẻ lạm dụng cố ý viết công cụ giả); bộ đếm rate limit nằm trong bộ nhớ một tiến trình; giới hạn kích thước chỉ dựa trên `Content-Length`; `/auth/register` trả 409 làm lộ email đã đăng ký; mã TOTP dùng lại được trong cửa sổ hiệu lực; khóa ký chính sách lưu PEM không mã hóa, chưa có xoay vòng khóa; chưa xóa được tài khoản phụ huynh từ giao diện; chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi **[NHÓM XÁC NHẬN theo quy định hiện hành]**.
+**Còn lại, chấp nhận và ghi vào hạn chế:** bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mọi tiến trình chạy dưới quyền trẻ đọc được `tray_token` và có thể giả nhịp tim của Tray (làm yếu F5.9 nếu kẻ lạm dụng cố ý viết công cụ giả); bộ đếm rate limit nằm trong bộ nhớ một tiến trình; giới hạn kích thước chỉ dựa trên `Content-Length`; `/auth/register` trả 409 làm lộ email đã đăng ký; mã TOTP dùng lại được trong cửa sổ hiệu lực; khóa ký chính sách lưu PEM không mã hóa, chưa có xoay vòng khóa; chưa xóa được tài khoản phụ huynh từ giao diện; chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi *(đã chốt giữ phạm vi đồ án, ghi là hướng phát triển)*.
 
 ## QĐ15. Phát hiện khóa phiên ở chế độ dev
 
@@ -132,7 +132,7 @@ Cùng lúc sửa: chỉ cho một Tray chạy mỗi phiên (mutex `Local\OGK_Tra
 
 ## QĐ18. Thiết bị bị bố mẹ gỡ → agent quay về "chưa ghép đôi"
 
-Phát hiện khi người dùng chạy thử: gỡ "Máy tính của con" trên dashboard trong lúc agent đang chạy thì server thu hồi đúng, nhưng agent cứ thử refresh/heartbeat/WebSocket mãi (401 lặp lại) và không hiện lại cửa sổ ghép đôi. Quyết định: refresh token bị 401 (server đã kiểm pin khẳng định thiết bị bị gỡ, thu hồi hoặc quá 90 ngày) → `DeviceRevoked`; `runtime.on_revoked` xóa token, khóa công khai chính sách, chính sách cache, trạng thái khóa và hàng đợi sự kiện chưa gửi (không còn nơi nhận — tối thiểu hóa dữ liệu), về chính sách "chưa ghép đôi", báo cho trẻ, Tray tự hiện cửa sổ nhập mã. Giữ bộ đếm giờ hôm nay để ghép lại trong ngày không được thêm giờ. Không thể bị máy chủ giả gây ra vì chỉ tin phản hồi qua kết nối đã ghim chứng chỉ. Rủi ro còn lại `[NHÓM XÁC NHẬN]`: nếu phản hồi refresh (token mới đã xoay vòng) bị mất giữa đường, lần refresh sau dùng token cũ sẽ bị 401 và máy về "chưa ghép đôi" — bố mẹ thấy thiết bị mất kết nối trên dashboard và ghép lại. Test: I:`test_removed_device_returns_to_unpaired_and_can_repair`.
+Phát hiện khi người dùng chạy thử: gỡ "Máy tính của con" trên dashboard trong lúc agent đang chạy thì server thu hồi đúng, nhưng agent cứ thử refresh/heartbeat/WebSocket mãi (401 lặp lại) và không hiện lại cửa sổ ghép đôi. Quyết định: refresh token bị 401 (server đã kiểm pin khẳng định thiết bị bị gỡ, thu hồi hoặc quá 90 ngày) → `DeviceRevoked`; `runtime.on_revoked` xóa token, khóa công khai chính sách, chính sách cache, trạng thái khóa và hàng đợi sự kiện chưa gửi (không còn nơi nhận — tối thiểu hóa dữ liệu), về chính sách "chưa ghép đôi", báo cho trẻ, Tray tự hiện cửa sổ nhập mã. Giữ bộ đếm giờ hôm nay để ghép lại trong ngày không được thêm giờ. Không thể bị máy chủ giả gây ra vì chỉ tin phản hồi qua kết nối đã ghim chứng chỉ. Rủi ro còn lại *(đã chốt chấp nhận)*: nếu phản hồi refresh (token mới đã xoay vòng) bị mất giữa đường, lần refresh sau dùng token cũ sẽ bị 401 và máy về "chưa ghép đôi" — bố mẹ thấy thiết bị mất kết nối trên dashboard và ghép lại. Test: I:`test_removed_device_returns_to_unpaired_and_can_repair`.
 
 Cùng lúc: server ẩn traceback `ConnectionResetError [WinError 10054]` của vòng lặp Proactor trên Windows (máy khách đóng TLS đột ngột — không phải lỗi server) để cửa sổ demo không trông như hỏng (`main.py::_ProactorResetFilter`).
 

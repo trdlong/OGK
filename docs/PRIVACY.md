@@ -20,7 +20,7 @@
 
 OGK **chỉ** được dùng bởi **cha mẹ hoặc người giám hộ hợp pháp** để hỗ trợ **con chưa thành niên của chính mình** dùng máy tính hợp lý, trên máy tính mà gia đình có quyền quản lý.
 
-**Cấm** dùng OGK để theo dõi người trưởng thành (vợ/chồng, người yêu, nhân viên, người thân đã trưởng thành…) hoặc cài lên máy của người khác khi chưa có sự đồng ý. Hành vi đó có thể vi phạm pháp luật về bảo vệ dữ liệu cá nhân và bí mật đời sống riêng tư `[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]`.
+**Cấm** dùng OGK để theo dõi người trưởng thành (vợ/chồng, người yêu, nhân viên, người thân đã trưởng thành…) hoặc cài lên máy của người khác khi chưa có sự đồng ý. Hành vi đó có thể vi phạm pháp luật về bảo vệ dữ liệu cá nhân và bí mật đời sống riêng tư.
 
 OGK được thiết kế để **khó dùng sai mục đích** (chi tiết và rủi ro còn lại ở `docs/THREATMODEL.md`, mối đe dọa T13):
 
@@ -128,7 +128,7 @@ Lưu ý trung thực: **người vận hành máy chủ** (người có quyền 
 | `device_id` | Rõ | Token thuộc thiết bị nào | Như trên | Nội bộ |
 | `expires_at` | Rõ | Hạn 15 phút | Như trên | Nội bộ |
 
-### 4.6. Bảng `consents` — bản ghi sự đồng ý của cha mẹ (P1, Nghị định 13/2023/NĐ-CP)
+### 4.6. Bảng `consents` — bản ghi sự đồng ý của cha mẹ (P1, Luật `91/2025/QH15` Điều 24; trước đây là NĐ `13/2023/NĐ-CP`)
 
 | Trường | Lưu dạng | Mục đích | Thời hạn lưu | Ai xem được |
 |---|---|---|---|---|
@@ -350,13 +350,18 @@ Kiểm chứng: `tests/integration/test_06_wipe_reports.py::test_6_wipe_server_a
 
 Kiểm chứng: `tests/integration/test_privacy_hardening.py::test_delete_child_profile_requires_name_and_password`. Giới hạn: lệnh xóa cache chỉ đến được máy **đang kết nối**; máy đang tắt sẽ bị thu hồi token nhưng cache cục bộ còn đến khi gỡ cài đặt (`uninstall_agent.bat` xóa toàn bộ thư mục dữ liệu).
 
-## 9. Ghi nhận sự đồng ý khi ghép đôi (Nghị định 13/2023/NĐ-CP)
+## 9. Ghi nhận sự đồng ý khi ghép đôi (Pháp luật bảo vệ dữ liệu cá nhân)
 
-Trẻ em là đối tượng được bảo vệ đặc biệt khi xử lý dữ liệu cá nhân; việc xử lý cần sự đồng ý của cha mẹ/người giám hộ `[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN — Nghị định 13/2023/NĐ-CP, điều về xử lý dữ liệu cá nhân của trẻ em (dự kiến Điều 20) và điều về sự đồng ý của chủ thể dữ liệu (dự kiến Điều 11)]`. Cần đối chiếu thêm với **Luật Bảo vệ dữ liệu cá nhân 2025** và văn bản hướng dẫn (có thể thay thế một phần Nghị định 13) `[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]`.
+Trẻ em là đối tượng được bảo vệ đặc biệt khi xử lý dữ liệu cá nhân. Hiện tại khung pháp lý Việt Nam đã chuyển tiếp như sau (đã kiểm chứng ngày 19/12/2026):
+
+- **Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15** (thông qua ngày 26/06/2025, có hiệu lực từ **01/01/2026**) và **Nghị định số 356/2025/NĐ-CP** (ban hành ngày 31/12/2025) quy định chi tiết thi hành, **thay thế hoàn toàn Nghị định 13/2023/NĐ-CP** từ ngày 01/01/2026. Tại Luật 91/2025/QH15, **Điều 24** quy định về bảo vệ dữ liệu cá nhân của trẻ em (người đại diện theo pháp luật thay mặt thực hiện quyền; trường hợp công bố, tiết lộ thông tin đời sống riêng tư, bí mật cá nhân của trẻ từ đủ **07 tuổi trở lên** phải có sự đồng ý của **cả trẻ em và người đại diện theo pháp luật**; phải ngừng xử lý khi rút lại sự đồng ý hoặc theo yêu cầu cơ quan có thẩm quyền).
+- **Nghị định 13/2023/NĐ-CP** (bối cảnh thiết kế ban đầu của đề tài, **đã hết hiệu lực từ 01/01/2026**): **Điều 11** (sự đồng ý tự nguyện, rõ ràng; biết rõ loại dữ liệu, mục đích, bên xử lý, quyền/nghĩa vụ; im lặng không là đồng ý) và **Điều 20** (xử lý dữ liệu cá nhân của trẻ em vì lợi ích tốt nhất của trẻ, xác minh tuổi, đồng ý kép với trẻ từ đủ 7 tuổi, ngừng xử lý/xóa khi rút lại đồng ý).
+
+> **Lưu ý:** Một số tài liệu/chú thích thiết kế ban đầu còn nhắc bối cảnh "Nghị định 13/2023"; khi trình bày báo cáo/vấn đáp, nhóm nêu rõ khung pháp lý hiện hành là **Luật `91/2025/QH15` (Điều 24)** và **Nghị định `356/2025/NĐ-CP`** (có hiệu lực từ 01/01/2026).
 
 Gắn với quyết định thiết kế trong mã:
 
-| Yêu cầu pháp lý (cần kiểm chứng) | Hiện thực trong OGK |
+| Yêu cầu pháp lý | Hiện thực trong OGK |
 |---|---|
 | Đồng ý phải rõ ràng, tự nguyện, có thể chứng minh | Dashboard hiện **toàn văn** nội dung đồng ý (`GET /api/v1/meta` → `consent_text`) **trước** khi tạo mã; phụ huynh phải tick đồng ý (`consent_accepted`) và nhập lại mật khẩu (`routers/parent.py::create_pairing`). Không tick → 400 (`test_pairing_requires_consent`) |
 | Lưu bằng chứng: ai, lúc nào, từ đâu, nội dung nào | Bảng `consents`: `parent_id`, `created_at`, `ip`, `consent_version`, `text_sha256` (mục 4.6) + dòng kiểm toán `consent.given` |
@@ -364,7 +369,7 @@ Gắn với quyết định thiết kế trong mã:
 | Văn bản thay đổi thì phải đồng ý lại | Máy chủ từ chối nếu `consent_version` gửi lên khác phiên bản hiện hành ("Nội dung đồng ý đã thay đổi, vui lòng tải lại trang") |
 | Không có đồng ý thì không xử lý | Không có bản ghi `consents` thì không có mã ghép đôi (`pairing_codes.consent_id` bắt buộc) → agent không ghép được → không thu gì |
 | Quyền rút lại / xóa dữ liệu | Gỡ thiết bị (`DELETE /devices/{id}`), gỡ cài đặt hợp pháp, nút "Xóa toàn bộ dữ liệu" (mục 8.1), xóa hẳn hồ sơ trẻ kèm bản ghi đồng ý (mục 8.2) |
-| Ý kiến của trẻ (nếu quy định yêu cầu với trẻ từ đủ 7 tuổi) | Văn bản đồng ý có cam kết "Tôi sẽ giải thích cho con biết về OGK trước khi cài"; trẻ được thông báo khi agent khởi động (NT1) và có trang "Ứng dụng này ghi nhận gì về em". **Chưa có bước ghi nhận ý kiến/đồng ý của chính trẻ** trong mã — `[NHÓM XÁC NHẬN]` |
+| Ý kiến của trẻ (với trẻ từ đủ 7 tuổi theo Điều 24 Luật `91/2025/QH15`) | Văn bản đồng ý có cam kết "Tôi sẽ giải thích cho con biết về OGK trước khi cài"; trẻ được thông báo khi agent khởi động (NT1) và có trang "Ứng dụng này ghi nhận gì về em". **Đã chốt phạm vi đồ án:** chưa bổ sung bước xác nhận điện tử riêng của trẻ trong mã; ghi rõ là hướng phát triển thực tế. |
 
 ## 10. Quyền của trẻ (NT5 — minh bạch hai chiều)
 
@@ -393,14 +398,14 @@ Argon2id cho mật khẩu · khóa tạm 15 phút sau 5 lần sai · TOTP · coo
 
 | # | Nội dung | Ảnh hưởng | Đề xuất |
 |---|---|---|---|
-| 1 | `devices.agent_version` và `policies.created_by` chỉ được ghi, chưa được hiển thị/đọc ở đâu | Mục đích nêu trên (hỗ trợ kỹ thuật; ai phát hành phiên bản) chưa được dùng trên giao diện | Hiển thị trên dashboard hoặc loại khỏi lược đồ `[NHÓM XÁC NHẬN]` |
+| 1 | `devices.agent_version` và `policies.created_by` chỉ được ghi, chưa được hiển thị/đọc ở đâu | Mục đích nêu trên (hỗ trợ kỹ thuật; ai phát hành phiên bản) chưa được dùng trên giao diện | **Đã chốt:** giữ nguyên trong lược đồ phục vụ audit/hỗ trợ kỹ thuật; có thể hiển thị trên UI ở bản nâng cấp |
 | 2 | Chưa có chức năng xóa **tài khoản phụ huynh** (xóa hồ sơ trẻ đã có — mục 8.2) | Bảng `parents` và nhật ký mức phụ huynh giữ đến khi người vận hành xóa thủ công | Thêm API xóa tài khoản (cascade đã sẵn trong lược đồ) |
 | 3 | `agent.log` đã xoay vòng (1 MB × 3) nhưng không theo hạn 90 ngày và không bị "xóa toàn bộ" xóa | Có thể còn tên ứng dụng trong log cũ | Xóa log khi nhận lệnh `wipe`, hoặc lọc tên ứng dụng khỏi log |
 | 4 | Xóa hồ sơ trẻ khi máy của trẻ đang tắt: máy bị thu hồi token nhưng không nhận được lệnh xóa cache | Cache cục bộ (hàng đợi sự kiện, bộ đếm) còn trên máy đến khi gỡ cài đặt | Agent tự xóa cache khi nhận 401 "thiết bị đã bị thu hồi" |
 | 5 | `uninstall_verifier` trên agent là băm mật khẩu **tại thời điểm ghép đôi**; đổi mật khẩu sau đó không cập nhật | Gỡ ngoại tuyến vẫn dùng mật khẩu cũ | Gửi bản băm mới qua lệnh khi đổi mật khẩu |
 | 6 | Mọi tiến trình chạy dưới tài khoản của trẻ đọc được `ipc/tray_token` (cần để Tray hoạt động) | Có thể gửi nhịp "biểu tượng đang hiện" giả và gửi yêu cầu hàng loạt (API cục bộ chưa giới hạn tần suất) | Xem THREATMODEL T09, T13 |
 | 7 | ACL mới của `C:\ProgramData\OGK` (Users không đọc được `agent.db`, `token.bin`) chưa chạy thật trên máy ảo | Nếu ACL không áp đúng, rủi ro T07/T08 quay lại | **Cần kiểm chứng (Admin)** — `docs/CHUA_KIEM_CHUNG.md` 1.6–1.8 |
-| 8 | Chưa ghi nhận ý kiến của chính trẻ khi ghép đôi | Xem mục 9 | `[NHÓM XÁC NHẬN]` |
+| 8 | Chưa ghi nhận ý kiến của chính trẻ khi ghép đôi | Xem mục 9 | **Đã chốt:** giữ phạm vi hiện tại (NT1 + cam kết phụ huynh), ghi là hướng phát triển |
 
 ## 14. Đối chiếu với mã
 
