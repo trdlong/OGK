@@ -36,7 +36,8 @@ if errorlevel 1 ( echo [LOI] Cai thu vien that bai. Kiem tra ket noi mang roi ch
 echo [4/8] Build dashboard React ...
 set "NPM="
 if exist ".tools\node\npm.cmd" set "NPM=%~dp0.tools\node\npm.cmd"
-if not defined NPM ( where npm >nul 2>nul && set "NPM=npm" )
+rem Lay duong dan day du: goi "npm" trong ngoac kep lam npm.cmd hieu sai thu muc cua no.
+if not defined NPM for /f "delims=" %%I in ('where npm.cmd 2^>nul') do if not defined NPM set "NPM=%%I"
 if not exist "dashboard\package.json" set "NPM="
 if defined NPM (
   if exist ".tools\node\node.exe" set "PATH=%~dp0.tools\node;%PATH%"
