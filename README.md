@@ -12,8 +12,6 @@ OGK gồm ba phần:
 
 OGK **chỉ ghi**: tên ứng dụng, tên miền cấp hai, thời lượng, thời điểm. OGK **không** đọc tin nhắn, chữ gõ, không chụp màn hình, không ghi địa chỉ trang cụ thể. Trẻ luôn thấy biểu tượng OGK và xem được cùng báo cáo với phụ huynh. Chi tiết: [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
----
-
 ## 1. Yêu cầu
 
 - Windows 10/11 x64.
@@ -34,17 +32,18 @@ Tài khoản phụ huynh để đăng nhập dashboard:
 |---|---|
 | `demo@ogk.lab` | `OgkDemo@2026` |
 
-> **Dữ liệu mẫu là gì?** Hai trẻ **"Na (dữ liệu mẫu)"** và **"Bin (dữ liệu mẫu)"** với 14 ngày số liệu giả, chỉ để biểu đồ không trống khi mới cài. Muốn thấy **số liệu thật** của máy đang demo, hãy **thêm một trẻ mới** và ghép đôi máy với trẻ đó (bước 1–3 ở mục 3.4).
+> **Dữ liệu mẫu là gì?** Hai trẻ **"Na (dữ liệu mẫu)"** và **"Bin (dữ liệu mẫu)"** với 14 ngày số liệu giả, chỉ để biểu đồ không trống khi mới cài. Muốn thấy **số liệu thật** của máy đang demo, hãy **thêm một trẻ mới** và ghép đôi máy với trẻ đó (bước 1–3 ở mục 3.5).
 
-## 3. Chạy demo — chọn MỘT trong ba cách
+## 3. Chạy demo — chọn MỘT trong bốn cách
 
 | | Cách | Chạy tệp nào | Xem được gì |
 |---|---|---|---|
 | **A** | Một máy, cơ bản | `run_demo.bat` | Ghép đôi, đặt giờ, cảnh báo, khóa máy, xin thêm giờ, chặn ứng dụng, báo cáo. **Không** chặn được trang web thật trên trình duyệt |
 | **B** | Một máy + chặn web thật *(nên dùng)* | `demo_web.bat` → bấm **B** | Tất cả như A, **cộng** vào facebook.com bị chặn, báo cáo có các trang web đã vào |
 | **C** | Hai máy (máy bố mẹ + máy của con) | Xem mục 3.3 | Giống dùng thật nhất |
+| **D** | Máy thật (bố mẹ) + máy ảo (của con) | Xem mục 3.4 | Như C nhưng chỉ cần một laptop; chặn web, khóa máy chỉ xảy ra trong máy ảo |
 
-Dừng demo (cả ba cách): **`stop_demo.bat`**.
+Dừng demo (cách A, B, C): **`stop_demo.bat`**.
 
 ### 3.1. Cách A — một máy, cơ bản
 
@@ -88,7 +87,31 @@ Nhấp đúp **`run_demo.bat`**. Sẽ mở:
 
 Không cùng Wi-Fi được (Wi-Fi trường thường chặn máy nói chuyện với nhau)? Cho cả hai máy bắt **hotspot của một điện thoại**.
 
-### 3.4. Các bước demo (dùng cho cả ba cách)
+### 3.4. Cách D — máy thật + máy ảo
+
+Giống cách C nhưng "máy của con" là một máy ảo Windows chạy trên chính laptop. Ưu điểm: cài được OGK **như máy thật** (dịch vụ, chặn web, khóa toàn màn hình) mà mọi thứ chỉ xảy ra **trong máy ảo** — máy thật vẫn vào mạng bình thường. Khi quay video, đặt cửa sổ máy ảo cạnh dashboard (hoặc mỗi bên một màn hình).
+
+**Chuẩn bị (một lần)**
+
+- Bật **Hyper-V** (có sẵn trên Windows 10/11 Pro): *Turn Windows features on or off* → tick **Hyper-V** → khởi động lại. Không nên dùng VirtualBox khi Hyper-V/VBS đang bật vì sẽ rất chậm.
+- Tạo máy ảo Windows 10/11 (Hyper-V Manager → *New* → *Virtual Machine*, Generation 2; Windows 11 cần bật **TPM** ở *Settings → Security*). Cấp khoảng **4 GB RAM**, ổ đĩa động; card mạng chọn **Default Switch** (không phụ thuộc Wi-Fi nên Wi-Fi trường chặn cũng không sao).
+- Trong máy ảo: cài Python 3.11+ (tick *Add to PATH* và cài cho *All users*), tạo thêm tài khoản Windows chuẩn `be-thu` để giả lập tài khoản của con.
+
+**Chạy**
+
+| Máy thật (bố mẹ, chạy server) | Máy ảo (của con) |
+|---|---|
+| 1. `ipconfig` → lấy IPv4 của dòng **vEthernet (Default Switch)**, ví dụ `172.20.112.1` | 1. Chép dự án vào đường dẫn **không dấu**, ví dụ `C:\OGK-src` (đường dẫn có dấu có thể làm lỗi bước cài dịch vụ), chạy `setup.bat` |
+| 2. `.venv\Scripts\python tools\gen_certs.py --force --host 172.20.112.1` | 2. Chép đè **`certs\server_pin.txt`** và **`certs\ca.crt`** từ máy thật sang (làm **sau** bước 2 bên trái; **không** chép tệp `.key`) |
+| 3. `run_server.bat` — Windows hỏi tường lửa → tick **cả ô Public** (card Default Switch thuộc mạng Public) → **Allow** | 3. **Tạo checkpoint** cho máy ảo (Hyper-V Manager → *Checkpoint*) để quay hỏng thì khôi phục |
+| 4. Mở `https://localhost:8443`, đăng nhập, tạo mã ghép đôi | 4. `install_agent_service.bat` → nhập `https://172.20.112.1:8443` và mã ghép đôi *(bản nhẹ: `run_agent_dev.bat --server https://172.20.112.1:8443` rồi `run_tray.bat`)* |
+
+Sau đó làm theo mục 3.5, và trong máy ảo thử thêm `https://www.facebook.com` (bị chặn) và `https://olm.vn` (vào được).
+
+- Khi máy ảo khóa toàn màn hình, bấm **Ctrl+Alt+←** để đưa chuột về máy thật.
+- IP của Default Switch có thể **đổi sau khi máy thật khởi động lại**. Nên chuẩn bị và quay trong cùng một lần mở máy. Nếu IP đổi: làm lại bước 1–3 bên trái, khôi phục checkpoint của máy ảo rồi làm lại bước 2 và 4 bên phải.
+
+### 3.5. Các bước demo (dùng cho cả bốn cách)
 
 1. Dashboard → **Trẻ và thiết bị** → **Thêm trẻ** (ví dụ "Bé Thử").
 2. **Tạo mã ghép đôi**: đọc nội dung đồng ý, tick, nhập lại mật khẩu → mã 8 ký tự.
@@ -118,7 +141,7 @@ Không cùng Wi-Fi được (Wi-Fi trường thường chặn máy nói chuyện
 
 | Tệp | Dùng khi nào | Cần Admin |
 |---|---|---|
-| `run_server.bat`, `run_agent_dev.bat`, `run_tray.bat` | Chạy riêng từng phần (ví dụ demo hai máy) | Không |
+| `run_server.bat`, `run_agent_dev.bat`, `run_tray.bat` | Chạy riêng từng phần (demo cách C, D) | Không |
 | `install_agent_service.bat` | Cài OGK lên máy thật của trẻ (chạy nền như dịch vụ Windows) | **Có** |
 | `uninstall_agent.bat` | Gỡ OGK khỏi máy của trẻ (cần mật khẩu phụ huynh), trả DNS về như cũ | **Có** |
 | `build_docs.bat` | Dựng lại PDF/DOCX trong `docs/` | Không |
@@ -160,6 +183,7 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | Agent báo "Pin không khớp" | Chứng chỉ máy chủ đã được sinh lại. Chạy lại `run_agent_dev.bat` (đọc `certs\server_pin.txt` mới); với bản service phải chép `certs\server_pin.txt` mới và ghép đôi lại |
 | Biểu tượng khay không hiện | Chạy `run_tray.bat`. Agent tự thử mở lại Tray sau 15 giây; nếu 60 giây vẫn không có biểu tượng, agent **tự dừng** (thiết kế chống lạm dụng F5.9) |
 | Bật demo web xong máy không vào được mạng | Agent chưa chạy hoặc đã tắt: chạy `demo_web.bat` → **T** để trả DNS về như cũ |
+| Máy ảo không kết nối được server | Kiểm tra IP của **vEthernet (Default Switch)** còn đúng (`ipconfig`), chứng chỉ đã sinh lại với IP đó và đã chép sang máy ảo, tường lửa cho phép mạng **Public** |
 | Điện thoại không mở được dashboard | Kiểm tra cùng Wi-Fi, đúng IP (`ipconfig`), laptop không bật VPN; Wi-Fi trường có thể chặn — dùng hotspot điện thoại |
 | Dashboard trống/ lỗi 503 | Chưa có bản build: cài Node.js LTS rồi chạy lại `setup.bat` |
 

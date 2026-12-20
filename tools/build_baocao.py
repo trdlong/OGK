@@ -158,10 +158,10 @@ class Report:
         sec.header_distance = Cm(1.2)
         sec.footer_distance = Cm(1.2)
         st = d.styles
-        style_font(st["Normal"], size=13)
+        style_font(st["Normal"], size=12)  # 12 pt để báo cáo nằm trong 20–30 trang theo đề
         pf = st["Normal"].paragraph_format
         pf.space_after = Pt(4)
-        pf.line_spacing = 1.1
+        pf.line_spacing = 1.05
         for name, size, ital in (("Heading 1", 16, False), ("Heading 2", 14, False), ("Heading 3", 13, True)):
             s = st[name]
             style_font(s, size=size, bold=True, italic=ital, color=TEAL)
@@ -635,7 +635,6 @@ def ch_01_toc(r: Report) -> None:
         ["M1–M6 · QĐx · T01–T20", "Mục báo cáo kỹ thuật mạng · quyết định thiết kế · mối đe dọa (tài liệu kèm theo)"],
         [MEASURE, "Số liệu chưa đo trong phiên phát triển — nhóm tự đo và điền, không được tự bịa"],
         [LEGAL, "Viện dẫn pháp lý nhóm phải tự kiểm chứng hiệu lực và số điều khoản trước khi nộp"],
-        ["[NHÓM XÁC NHẬN]", "Lựa chọn thiết kế nhóm phải tự bảo vệ khi vấn đáp"],
         ["BB / NÊN / CTT", "Mức BẮT BUỘC / NÊN CÓ / CÓ THÌ TỐT"],
     ], widths=[6.0, 10.0], caption="Ký hiệu dùng trong báo cáo", size=10)
     r.page_break()
@@ -854,7 +853,7 @@ def ch_40_protocol(r: Report) -> None:
          "`storage/local_db.py`, `sync/offline_queue.py`, `event_service.ingest_events`",
          "`test_4_offline_buffer_then_sync_without_duplicates`"],
         ["P5 Hết hạn", "Sau N = 7 ngày mất kết nối (cấu hình 1–60): mặc định **fail-closed có giới hạn** — giữ quota, lịch, bộ lọc; "
-                       "NT6 và nhóm giáo dục luôn mở; báo trẻ và phụ huynh (sự cố `policy_expired`) **[NHÓM XÁC NHẬN]**",
+                       "NT6 và nhóm giáo dục luôn mở; báo trẻ và phụ huynh (sự cố `policy_expired`). Nhóm đã chốt mặc định này (QĐ5)",
          "`runtime._check_expiry`, `expired_limited`, `expired_fail_open`",
          "`test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement`"],
     ], widths=[2.4, 6.4, 3.8, 3.4], caption="Tóm tắt yêu cầu giao thức P1–P5", size=10)
@@ -972,7 +971,7 @@ def ch_60_impl(r: Report) -> None:
         "lỗi tiếng Việt kèm gợi ý.",
         "**Phân loại (F2.4):** `server/data/categories.csv` có 210 mục, 6 nhóm; bản giống hệt đóng gói kèm agent cho chính sách dự "
         "phòng. Mặc định 6–11 tuổi: giáo dục và giải trí phù hợp cho phép; mạng xã hội chặn; trò chơi theo ngân sách 45 phút; "
-        "không phù hợp luôn chặn; chưa phân loại **cho phép** (QĐ3 — chặn mặc định gây dương tính giả lớn trên trang học tập) **[NHÓM XÁC NHẬN]**.",
+        "không phù hợp luôn chặn; chưa phân loại **cho phép** (QĐ3 — chặn mặc định gây dương tính giả lớn trên trang học tập).",
         "**SafeSearch (F2.5):** `dns/safesearch.py` ánh xạ Google (kể cả tên miền quốc gia như `google.com.vn`) → "
         "`forcesafesearch.google.com`, Bing → `strict.bing.com`, YouTube → `restrict.youtube.com`, DuckDuckGo → `safe.duckduckgo.com`; "
         "proxy phân giải tên đích rồi trả bản ghi A.",
@@ -1079,7 +1078,7 @@ def ch_80_security(r: Report) -> None:
     r.h1("8. Bảo mật")
     r.p("Mô hình mối đe dọa đầy đủ nằm trong `docs/THREATMODEL.md`: phạm vi, 8 tài sản (dữ liệu sử dụng của trẻ, tài khoản phụ "
         "huynh, tính toàn vẹn chính sách, bộ đếm thời gian, bí mật thiết bị, khóa mật mã máy chủ, tính minh bạch, tính sẵn sàng), "
-        "6 loại tác nhân, bảng STRIDE **20 mối đe dọa** (T01–T20), checklist OWASP ASVS 4.0 rút gọn và bảng rủi ro còn lại. Mỗi "
+        "6 loại tác nhân, bảng STRIDE **21 mối đe dọa** (T01–T21), checklist OWASP ASVS 4.0 rút gọn và bảng rủi ro còn lại. Mỗi "
         "dòng trỏ tới tệp mã và bài test có thật.")
     r.h2("8.1. Biện pháp bảo mật F5.1–F5.9")
     r.table(["Mã", "Hạng mục", "Biện pháp trong OGK", "Kiểm thử"], [
@@ -1097,7 +1096,7 @@ def ch_80_security(r: Report) -> None:
          "`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`"],
         ["F5.7", "Đặc quyền cục bộ", "Tài khoản trẻ là Standard User; ACL `C:\\ProgramData\\OGK` chỉ SYSTEM/Administrators; cảnh báo nếu người dùng là Admin",
          "`test_tray_token_in_separate_ipc_folder`; ACL thật cần Admin"],
-        ["F5.8", "Mô hình mối đe dọa", "STRIDE 20 mối đe dọa, có hai kịch bản bắt buộc (mục 8.2)", "—"],
+        ["F5.8", "Mô hình mối đe dọa", "STRIDE 21 mối đe dọa, có hai kịch bản bắt buộc (mục 8.2)", "—"],
         ["F5.9", "Chống lạm dụng", "Không chế độ ẩn; không hiện biểu tượng → ngừng thu, tự dừng; tuyên bố phạm vi sử dụng hợp pháp",
          "`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`"],
     ], widths=[1.3, 2.6, 7.4, 4.7], caption="Biện pháp bảo mật và bài kiểm thử tương ứng", size=10)
@@ -1159,9 +1158,9 @@ def ch_80_security(r: Report) -> None:
 def ch_90_legal(r: Report) -> None:
     r.h1("9. Khung pháp lý Việt Nam gắn với quyết định thiết kế")
     r.note("**Lưu ý trung thực.** Chương này do nhóm phát triển soạn để nêu mối liên hệ giữa quy định và thiết kế; đây không phải ý "
-           "kiến pháp lý. Mỗi viện dẫn dưới đây chỉ nêu ở mức chắc chắn về nội dung chung và đều kèm nhãn " + LEGAL +
-           ": nhóm phải tự tra văn bản gốc, xác nhận văn bản còn hiệu lực tại thời điểm nộp và số điều khoản chính xác. Số điều ghi "
-           "\"dự kiến\" là chưa được kiểm chứng.")
+           "kiến pháp lý. Số hiệu, hiệu lực và Điều 24 của Luật 91/2025/QH15 cùng việc thay thế Nghị định 13/2023/NĐ-CP (mục 9.1, "
+           "9.2) đã được nhóm kiểm chứng ngày 19/12/2026. Viện dẫn nào còn kèm nhãn " + LEGAL +
+           " hoặc ghi số điều \"dự kiến\" là chưa được kiểm chứng: nhóm phải tra văn bản gốc trước khi nộp.")
     r.h2("9.1. Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 & Nghị định 356/2025/NĐ-CP")
     r.p("Luật Bảo vệ dữ liệu cá nhân số 91/2025/QH15 (thông qua ngày 26/06/2025, có hiệu lực từ 01/01/2026) và Nghị định "
         "356/2025/NĐ-CP (ngày 31/12/2025) quy định chi tiết thi hành, thay thế hoàn toàn Nghị định 13/2023/NĐ-CP từ ngày 01/01/2026. "
@@ -1211,7 +1210,7 @@ def ch_90_legal(r: Report) -> None:
         f"**Nghị định 56/2017/NĐ-CP** quy định chi tiết Luật Trẻ em {LEGAL}, có các quy định về bảo vệ trẻ em trên môi trường mạng và "
         "trách nhiệm của cha mẹ, người chăm sóc trong việc hướng dẫn trẻ sử dụng Internet an toàn. Gắn với thiết kế: lọc nội dung theo "
         "độ tuổi (F2.4), SafeSearch (F2.5), và danh sách miễn chặn NT6 luôn mở Tổng đài quốc gia bảo vệ trẻ em 111 — tên miền chính "
-        "thức (`tongdai111.vn`) đang chờ nhóm kiểm chứng; màn hình khóa luôn hiện số 111, 112, 113, 114, 115.",
+        "thức `tongdai111.vn` (đã kiểm chứng 19/12/2026); màn hình khóa luôn hiện số 111, 112, 113, 114, 115.",
     ])
     r.h2("9.4. Luật An ninh mạng 2018")
     r.p(f"Luật An ninh mạng 2018 {LEGAL} có quy định về bảo vệ trẻ em trên không gian mạng (dự kiến Điều 29) {LEGAL}. OGK là công cụ "
@@ -1237,12 +1236,13 @@ def ch_A0_testing(r: Report) -> None:
         "trong luồng nền và agent thật trong cùng tiến trình.")
     r.table(["Nguồn", "Unit test", "Kịch bản tích hợp", "Thất bại", "Ghi chú"], [
         ["`tests/results/summary.txt` + `junit.xml`", ts["unit"], ts["integ"], ts["failed"],
-         f"Lần chạy {ts['time']} (Cổng B), {ts['total']} test, `pytest_output.txt`: tất cả PASSED"],
+         f"Lần chạy {ts['time']}, {ts['total']} test, `pytest_output.txt`: tất cả PASSED"],
         ["`PROGRESS.md` (GĐ11, sau Chặng C)", "61", "36", "0",
-         "97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP; tệp trong `tests/results/` chưa được chạy lại sau mốc này"],
+         "Mốc lịch sử: 97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP"],
     ], widths=[4.4, 1.8, 2.4, 1.6, 5.8], caption="Số lượng test (chỉ ghi số có trong tệp kết quả/tiến độ)", size=10)
-    r.note("Trước khi nộp, nhóm chạy lại `run_tests.bat` để `tests/results/summary.txt` phản ánh đủ 103 test và tự chụp ảnh màn hình "
-           f"kết quả {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp — đã vượt.")
+    r.note(f"Lần chạy gần nhất: {ts['total']} test ({ts['unit']} unit + {ts['integ']} tích hợp), {ts['failed']} thất bại. "
+           f"Nhóm tự chụp ảnh màn hình kết quả `run_tests.bat` {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản "
+           "tích hợp — đã vượt.")
     r.p("Unit test phủ đủ danh sách bắt buộc: khớp tên miền và tên miền con; NT6 thắng luật chặn; ánh xạ SafeSearch; canary DoH "
         "NXDOMAIN; rút miền cấp hai; ma trận 7×48 ở ranh giới nửa giờ và qua nửa đêm; quota ngày thường/cuối tuần; không đếm khi "
         "nhàn rỗi/khóa; mốc cảnh báo và ân hạn; lùi đồng hồ 3 giờ; nhận diện ứng dụng đổi tên bằng SHA-256; chữ ký chính sách (bị sửa, "
@@ -1268,8 +1268,8 @@ def ch_A0_testing(r: Report) -> None:
     d0 = dr["default"]
     r.p("Bộ `tests/data/test_domains.csv` có đúng 50 tên miền (20 giáo dục, 10 giải trí, 8 mạng xã hội, 7 trò chơi, 5 điểm cuối DoH) "
         "và một tệp riêng 10 tên miền mô phỏng trung tính (`*.example`, `*.test`, `*.invalid`) cho nhóm \"không phù hợp\" — không có "
-        "tên miền người lớn nào. Tỉ lệ chặn tính trên tập \"cần chặn\" trong kịch bản đã hết ngân sách trò chơi (QĐ11, **[NHÓM XÁC NHẬN "
-        "cách đếm]**). Kết quả từ `tests/results/domain_filter_results.csv`:")
+        "tên miền người lớn nào. Tỉ lệ chặn tính trên tập \"cần chặn\" trong kịch bản đã hết ngân sách trò chơi "
+        "(QĐ11). Kết quả từ `tests/results/domain_filter_results.csv`:")
     r.table(["Kịch bản", "Số tên miền", "Cần chặn", "Đã chặn đúng", "Giáo dục bị chặn nhầm", "Được phép bị chặn nhầm"], [
         ["Hết ngân sách trò chơi", str(g["total"]), str(g["need_block"]), f"{g['blocked_ok']}/{g['need_block']}",
          f"{g['edu_fp']}/{g['edu']}", str(g["allow_fp"])],
@@ -1372,7 +1372,7 @@ def ch_B0_limits(r: Report) -> None:
         "Khóa ký chính sách lưu PEM không mã hóa, chưa có quy trình xoay vòng khóa.",
         "Cache chính sách hỏng khi ngoại tuyến → áp chính sách dự phòng mặc định thay cho luật riêng của phụ huynh.",
         "Chưa xóa được tài khoản phụ huynh từ giao diện; `agent.log` không theo hạn 90 ngày; xóa hồ sơ trẻ khi máy đang tắt không xóa được cache cục bộ.",
-        "**Chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi** khi ghép đôi **[NHÓM XÁC NHẬN theo quy định hiện hành]**.",
+        "**Chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi** khi ghép đôi (Điều 24 Luật 91/2025/QH15); nhóm chốt giữ phạm vi này và ghi là hướng phát triển.",
         "Không loại bỏ hoàn toàn được việc lạm dụng làm stalkerware bởi người có quyền Admin (mục 8.2b).",
     ])
 
@@ -1414,7 +1414,7 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/BaoCaoKyThuatMang.pdf`", "Báo cáo kỹ thuật hệ thống và mạng M1–M6 (luồng gói tin, so sánh 4 phương án lọc, 9 kỹ thuật vượt rào, đo M4, 3 kịch bản lỗi, đồng bộ thời gian)"],
         ["`docs/GIAO_THUC.md`", "Đặc tả giao thức P1–P5: endpoint, mẫu JSON, sơ đồ tuần tự, tham số thời gian"],
         ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 124 cột); bản cho trẻ đọc"],
-        ["`docs/THREATMODEL.md`", "STRIDE 20 mối đe dọa + checklist ASVS + rủi ro còn lại"],
+        ["`docs/THREATMODEL.md`", "STRIDE 21 mối đe dọa + checklist ASVS + rủi ro còn lại"],
         ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ16 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
@@ -1430,7 +1430,7 @@ def ch_E0_appendix(r: Report) -> None:
         "Nhấp đúp `setup.bat`: tạo `.venv`, cài thư viện, sinh chứng chỉ TLS phòng lab, sinh `.env` chứa khóa dữ liệu ngẫu nhiên, tạo "
         "CSDL và nạp dữ liệu mẫu (gắn nhãn \"(dữ liệu mẫu)\").",
         "Nhấp đúp `run_demo.bat`: mở server, agent chế độ dev và biểu tượng khay; trình duyệt mở `https://localhost:8443` (chấp nhận "
-        "cảnh báo chứng chỉ tự ký hoặc tin cậy `certs\\ca.crt` theo README mục 4). Đăng nhập bằng tài khoản demo ghi trong README.",
+        "cảnh báo chứng chỉ tự ký hoặc tin cậy `certs\\ca.crt` theo README mục 5). Đăng nhập bằng tài khoản demo ghi trong README.",
         "Trẻ và thiết bị → Thêm trẻ → Tạo mã ghép đôi (đọc nội dung đồng ý, tick, nhập lại mật khẩu) → nhập mã vào cửa sổ Agent.",
         "Thời gian → đặt hạn mức 3 phút → Lưu → quan sát cảnh báo, ân hạn 60 giây, màn hình khóa → \"Xin bố mẹ thêm giờ\" → Yêu cầu "
         "của con → Đồng ý kèm lời nhắn → máy mở khóa.",
@@ -1444,9 +1444,7 @@ def ch_E0_appendix(r: Report) -> None:
     r.h2("D. Việc nhóm phải tự làm trước khi nộp")
     r.bullets([
         "Điền trang bìa, mục 13 (phân công, tỉ lệ đóng góp) và cập nhật mục lục (F9).",
-        "Kiểm chứng hiệu lực và số điều khoản mọi viện dẫn pháp lý ở chương 9 (nhãn " + LEGAL + "), và tên miền chính thức của Tổng đài 111.",
-        "Xác nhận các lựa chọn [NHÓM XÁC NHẬN]: chưa phân loại cho phép (QĐ3), lịch mặc định không giới hạn (QĐ4), P5 fail-closed có "
-        "giới hạn (QĐ5), chấp nhận nhảy giờ tới khi ngoại tuyến (QĐ7), cách đếm bộ 50 tên miền (QĐ11), ý kiến của trẻ.",
+        "Kiểm chứng hiệu lực và số điều khoản các viện dẫn pháp lý còn mang nhãn " + LEGAL + " ở chương 9.",
         "Chạy lại `run_tests.bat` và chụp ảnh kết quả; đo M4 ở chế độ service/LAN; chụp Wireshark (M1); thử 9 kỹ thuật vượt rào (M3).",
         "Chạy `docs/CHUA_KIEM_CHUNG.md` trên máy ảo; xem bằng mắt các cửa sổ Tray; quay video theo `demo/KichBanDemo.md`.",
     ])

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Báo cáo kỹ thuật hệ thống và mạng — OGK</title>
-<link rel="stylesheet" href="print.css">
+<link rel="stylesheet" href="latex.css">
 </head>
 <body>
 
@@ -121,10 +121,10 @@
 <p><b>Lý do chọn DNS proxy làm phương án chính:</b> (1) đạt mục tiêu chặn theo tên miền và tên miền con với độ chính xác cao trên bộ 50 tên miền (30/30 tên miền cần chặn bị chặn, 0 dương tính giả trên 20 tên miền giáo dục — <code>tests/results/domain_filter_results.csv</code>); (2) <b>không cần giải mã TLS</b> — tôn trọng nguyên tắc tối thiểu dữ liệu và không làm yếu bảo mật máy trẻ; (3) hiện thực được bằng Python thuần, giải thích được từng dòng, không cần driver ký số; (4) chi phí hiệu năng thấp nhờ cache. Proxy HTTP tùy chọn (F2.8) chỉ được cân nhắc như phần bổ sung, mặc định tắt, không giải mã TLS.</p>
 
 <h2 class="pb">M3. Chín kỹ thuật vượt rào</h2>
-<p>Giả định đối thủ: <b>chính trẻ</b> (học sinh tiểu học, có thể được bạn bè hướng dẫn), dùng tài khoản Windows <b>chuẩn</b> (không phải Administrator — điều kiện tiên quyết, README mục 5). Cột “Kết quả thử nghiệm thực tế” chỉ điền những gì đã chạy thật.</p>
+<p>Giả định đối thủ: <b>chính trẻ</b> (học sinh tiểu học, có thể được bạn bè hướng dẫn), dùng tài khoản Windows <b>chuẩn</b> (không phải Administrator — điều kiện tiên quyết, README mục 6). Cột “Kết quả thử nghiệm thực tế” chỉ điền những gì đã chạy thật.</p>
 <table>
   <tr><th style="width:15%">Kỹ thuật</th><th style="width:25%">Mô tả</th><th style="width:33%">Đối phó trong OGK / lý do chấp nhận rủi ro</th><th style="width:27%">Kết quả thử nghiệm thực tế</th></tr>
-  <tr><td>1. Đổi DNS thủ công</td><td>Đặt DNS card mạng sang 8.8.8.8 để đi vòng proxy</td><td>Tài khoản chuẩn không đổi được cấu hình card (Windows đòi mật khẩu Admin). Bổ sung quy tắc tường lửa chặn UDP/TCP 53 tới các DNS công cộng phổ biến (<code>tools/dns_config.ps1</code>). Giới hạn: DNS ít phổ biến/của router vẫn đi được nếu đổi được DNS.</td><td>[SINH VIÊN THỬ VÀ ĐIỀN] — các bước: <code>docs/CHUA_KIEM_CHUNG.md</code> mục 3.1–3.2</td></tr>
+  <tr><td>1. Đổi DNS thủ công</td><td>Đặt DNS card mạng sang 8.8.8.8 để đi vòng proxy</td><td>Tài khoản chuẩn không đổi được cấu hình card (Windows đòi mật khẩu Admin). Bổ sung quy tắc tường lửa chặn UDP/TCP 53 tới các DNS công cộng phổ biến (<code>tools/dns_config.ps1</code>), <b>trừ</b> DNS thượng nguồn của chính OGK — luật chặn của tường lửa Windows áp cả cho dịch vụ OGK, chặn luôn thượng nguồn thì máy mất phân giải tên miền (QĐ22). Giới hạn: DNS ít phổ biến/của router, hoặc chính DNS thượng nguồn được miễn chặn, vẫn đi được nếu đổi được DNS.</td><td>[SINH VIÊN THỬ VÀ ĐIỀN] — các bước: <code>docs/CHUA_KIEM_CHUNG.md</code> mục 3.1–3.2</td></tr>
   <tr><td>2. DNS-over-HTTPS (DoH)</td><td>Bật “DNS bảo mật” trong Chrome/Firefox, truy vấn mã hóa qua HTTPS tới dns.google…</td><td>(a) NXDOMAIN cho 16 điểm cuối DoH phổ biến; (b) NXDOMAIN cho miền canary <code>use-application-dns.net</code> (Firefox tự tắt DoH); (c) chính sách registry tắt DoH cho Chrome/Edge/Firefox (<code>tools/browser_policy.bat</code>). Giới hạn: DoH tới IP cứng/máy chủ ít phổ biến.</td><td>Đã chạy (dev, DNS thật): <code>dns.google</code> và <code>use-application-dns.net</code> → NXDOMAIN qua proxy (<code>tests/results/dns_dev_check.txt</code>). Bật DoH trong Chrome rồi thử: [SINH VIÊN THỬ VÀ ĐIỀN] (<code>CHUA_KIEM_CHUNG</code> 3.3)</td></tr>
   <tr><td>3. DNS-over-TLS (DoT)</td><td>Ứng dụng/hệ điều hành dùng DNS mã hóa cổng 853</td><td>Quy tắc tường lửa chặn TCP 853 đi ra (mọi chương trình). Windows 11 có thể cấu hình DoH ở mức hệ thống nhưng cần quyền Admin.</td><td>[SINH VIÊN THỬ VÀ ĐIỀN] (<code>CHUA_KIEM_CHUNG</code> 3.5)</td></tr>
   <tr><td>4. VPN / proxy công cộng</td><td>Cài VPN miễn phí hoặc dùng trang proxy web</td><td>Cài VPN thường cần quyền Admin (driver TAP/WireGuard) → bị chặn bởi tài khoản chuẩn. Trang proxy web phổ biến có thể đưa vào nhóm chặn/danh sách chặn. <b>Chấp nhận rủi ro</b> với VPN dạng ứng dụng không cần cài (ví dụ tiện ích trình duyệt dùng HTTPS): DNS proxy không thấy được.</td><td>[SINH VIÊN THỬ VÀ ĐIỀN]</td></tr>

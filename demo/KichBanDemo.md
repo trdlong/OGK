@@ -18,7 +18,7 @@
 | 10. Chặn ứng dụng đổi tên | 5:20–5:45 | Ứng dụng → chặn notepad.exe kèm SHA-256 → chạy bản sao đã đổi tên `game.exe` → bị đóng + cửa sổ giải thích | "Nhận diện bằng mã băm SHA-256 nên đổi tên tệp không qua mặt được." | F2.1, F2.2 |
 | 11. Báo cáo & minh bạch hai chiều | 5:45–6:20 | Báo cáo (biểu đồ, top 10, xuất PDF) → trang "Hôm nay em đã dùng gì" và "Luật của em và ai đã đổi" | "Con xem cùng bộ số liệu với bố mẹ và xem được ai đổi luật, lúc nào." | F3.2, F3.3, NT5, F4.4 |
 | 12. Quyền riêng tư | 6:20–6:45 | Cài đặt → Xóa toàn bộ dữ liệu của con tôi (2 bước) → trạng thái chờ thiết bị xác nhận | "Dữ liệu tự xóa sau 90 ngày; bố mẹ xóa được ngay, trên cả máy chủ lẫn máy của con." | F3.4 |
-| 13. Kết | 6:45–7:00 | `run_tests.bat` xanh (103 test) | "Toàn bộ kiểm thử tự động chạy không cần Internet, không cần quyền Admin." | Mục 10 |
+| 13. Kết | 6:45–7:00 | `run_tests.bat` xanh (121 test) | "Toàn bộ kiểm thử tự động chạy không cần Internet, không cần quyền Admin." | Mục 10 |
 
 **Lưu ý khi quay:**
 - Quay trên MỘT máy (chế độ dev): cửa sổ **"Màn hình của em" (giả lập máy của trẻ)** tự mở ở mép phải màn hình — đặt trình duyệt dashboard bên trái, cửa sổ này bên phải để người xem thấy cả hai phía (thời gian còn lại, khóa, yêu cầu và câu trả lời cập nhật mỗi giây). Màn hình khóa cũng là cửa sổ "giả lập máy của trẻ". Muốn cảnh 7 có màn hình khóa phủ toàn màn hình như máy thật, đặt `OGK_TRAY_FULLSCREEN=1` trước khi chạy Tray và dùng **điện thoại** mở dashboard để mở khóa (vì màn hình máy tính bị che).

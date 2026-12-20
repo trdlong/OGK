@@ -4,7 +4,7 @@ Mỗi quyết định: bối cảnh → lựa chọn → lý do → hệ quả. 
 
 ## QĐ0. Đối chiếu đề bài
 
-Thư mục làm việc **không có** tệp đề `23022061-DoAn_UD_QL_SD_PC_TreEm.docx`, nên toàn bộ hiện thực bám theo `PROMPT_OGK.md`. *(Đã chốt: nhóm sử dụng `PROMPT_OGK.md` làm đặc tả chuẩn cho đồ án; nếu đề gốc có điểm khác biệt thì ghi bổ sung vào mục này khi nộp.)*
+Trong các phiên làm việc 16–20/11/2026, thư mục **chưa có** tệp đề, nên hiện thực bám theo `PROMPT_OGK.md`. Tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được thêm vào repo ngày 22/11/2026 và dùng để rà soát, đối chiếu trong tháng 12. *(Đã chốt: nhóm sử dụng `PROMPT_OGK.md` làm đặc tả chuẩn cho đồ án; điểm nào khác với đề gốc thì ghi bổ sung vào mục này khi nộp.)*
 
 ## QĐ1. Môi trường và thư viện
 
@@ -162,4 +162,12 @@ Theo góp ý của nhóm trước demo: bảng màu nền kem + xanh mòng két 
 2. **Nút** (`app.css`, `components/ui.tsx`): bốn loại rõ vai trò — *chính* (xanh đặc, mỗi vùng một nút: Lưu, +15 phút), *phụ* (xám trung tính thay cho viền xanh), *nhẹ* (`light`: xanh nhạt — Ghép đôi máy tính, Tạo mã ghép đôi, Bật 2FA), *nguy hiểm* (đỏ nhạt, chữ đỏ — Khóa ngay, Xóa). Thanh trên cùng nền trắng có bóng nhẹ.
 3. **Cửa sổ Tray** (`tray/theme.py`, `windows/*`): cùng bảng màu (chỉ giao diện sáng); đổi tên hằng `TEAL/CREAM` → `PRIMARY/BG`, bỏ mã màu cứng còn sót.
 4. **Sửa lỗi thấy khi rà demo:** thanh “Top 10 ứng dụng” lấy SỐ LƯỢT làm độ dài khi số phút bằng 0 → `bash.exe` 0 phút có thanh dài gần bằng ứng dụng dùng 7 phút. Nay độ dài theo đúng đơn vị hiển thị và ẩn mục dưới 1 phút (`components/Charts.tsx::TopList`).
+
+## QĐ22. Luật tường lửa không chặn DNS thượng nguồn của chính OGK
+
+Phát hiện khi rà lại F2.7 (chưa chạy thật, suy ra từ mã): `tools/dns_config.ps1 -Set` chặn cổng 53 tới 14 DNS công cộng cho **mọi chương trình**. Luật chặn của tường lửa Windows luôn thắng luật cho phép nên không thể “cho phép riêng dịch vụ OGK”. Nếu DNS gốc của máy trẻ là 8.8.8.8/1.1.1.1 — hoặc không lưu được DNS gốc, khi đó agent mặc định dùng 1.1.1.1 — thì thượng nguồn của DNS proxy nằm đúng trong danh sách bị chặn: mọi tên miền được phép cũng không phân giải được, máy mất mạng sau khi cài.
+
+Sửa: script dùng chung một hàm `Get-UpstreamServers` cho cả việc chọn thượng nguồn (`-Upstream`, truyền cho agent qua `--upstream`) và việc dựng luật chặn; địa chỉ thượng nguồn được **loại khỏi** danh sách chặn và in ra lúc cài (“Khong chan … vi day la DNS thuong nguon cua OGK”). Thêm chế độ chỉ in `-ShowBlockList` / `-BackupFile` (không cần Admin) để kiểm thử: `tests/unit/test_dns_config_script.py` (router → chặn đủ 14; thượng nguồn 8.8.8.8 → không chặn 8.8.8.8 nhưng vẫn chặn phần còn lại; không có bản lưu → thượng nguồn 1.1.1.1 được miễn).
+
+Đánh đổi: nếu thượng nguồn là một DNS công cộng, trẻ có thể dùng chính DNS đó khi đổi được DNS card mạng — việc này cần quyền Admin (CHUA_KIEM_CHUNG 3.1). Hạn chế còn lại (chưa xử lý): thượng nguồn cố định lúc cài; mang laptop sang mạng khác mà DNS router cũ không truy cập được thì cần cài lại hoặc dùng DNS công cộng.
 

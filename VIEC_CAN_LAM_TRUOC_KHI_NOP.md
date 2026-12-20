@@ -6,7 +6,7 @@
 
 ## 1. Chạy kiểm thử & Kiểm tra giao diện (Windows + điện thoại)
 - [ ] Chạy `setup.bat` trên máy Windows sạch / máy demo (làm đúng theo `README.md` để đảm bảo cài xong trong ≤ 15 phút).
-- [ ] Chạy `run_tests.bat` và chụp màn hình kết quả xanh (mong đợi 103/103 test pass).
+- [ ] Chạy `run_tests.bat` và chụp màn hình kết quả xanh (mong đợi 121/121 test pass).
 - [ ] Xem bằng mắt 10 cửa sổ Tray ở DPI thật:
   ```bat
   set PYTHONPATH=agent

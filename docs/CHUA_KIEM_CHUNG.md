@@ -47,7 +47,7 @@ Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan*
 | # | Lệnh | Mong đợi | Ghi chú trung thực |
 |---|---|---|---|
 | 3.1 | Đăng nhập `be-thu`, thử đổi DNS card mạng sang 8.8.8.8 | Windows đòi mật khẩu Admin → không đổi được | Biện pháp chính là tài khoản chuẩn |
-| 3.2 | Bằng Admin đổi DNS sang 8.8.8.8 rồi `nslookup www.facebook.com` | Hết thời gian/không trả lời (quy tắc tường lửa chặn cổng 53 tới 8.8.8.8) | `tools/dns_config.ps1` — chỉ chặn danh sách DNS công cộng phổ biến; DNS ít phổ biến hoặc DNS của router vẫn đi được → ghi là giới hạn |
+| 3.2 | Bằng Admin đổi DNS sang một DNS công cộng **không phải** thượng nguồn của OGK (xem dòng “Khong chan …” lúc cài; thường dùng 9.9.9.9) rồi `nslookup www.facebook.com` | Hết thời gian/không trả lời (quy tắc tường lửa chặn cổng 53 tới địa chỉ đó). Đồng thời `nslookup olm.vn` qua 127.0.0.1 vẫn ra IP thật (thượng nguồn của OGK không bị chặn) | `tools/dns_config.ps1` — chỉ chặn danh sách DNS công cộng phổ biến, **trừ** DNS thượng nguồn của OGK (QĐ22); DNS ít phổ biến hoặc DNS của router vẫn đi được → ghi là giới hạn |
 | 3.3 | `chrome://policy` | `DnsOverHttpsMode = off`; trong Cài đặt > Bảo mật, mục "Dùng DNS bảo mật" bị khóa | `tools/browser_policy.bat` |
 | 3.4 | `edge://policy`, Firefox `about:policies` | Tương tự | |
 | 3.5 | Thử DoT: `kdig -d @1.1.1.1 +tls example.com` (nếu có công cụ) | Kết nối TCP 853 bị chặn | quy tắc "OGK - chan DNS-over-TLS (853)" |

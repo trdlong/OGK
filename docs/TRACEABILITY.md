@@ -51,7 +51,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F2.4 | BB | `server/data/categories.csv` (≥ 200 mục), `services/categories.py`, mặc định `policy_service.DEFAULT_SETTINGS` | U:`test_categories_table_at_least_200_and_no_adult_domains` | ✔ |
 | F2.5 | BB | `dns/safesearch.py`, `DnsResolver.handle` (A của tên đích) | U:`test_safesearch_mapping`; I:`test_tcp_and_safesearch_and_aaaa` | ✔ (`nslookup` thật ⚙ 2.5) |
 | F2.6 | NÊN | `dns/doh.py` (16 điểm cuối + canary), `tools/browser_policy.bat` / `browser_policy_remove.bat` | U:`test_doh_canary_and_endpoints_nxdomain` | ✔ / chính sách trình duyệt ⚙ 3.3 |
-| F2.7 | NÊN | `tools/dns_config.ps1 -Set` (tường lửa chặn 853 + 53 tới DNS công cộng), tài khoản chuẩn | CHUA_KIEM_CHUNG 3.1–3.2 | ⚙ |
+| F2.7 | NÊN | `tools/dns_config.ps1 -Set` (tường lửa chặn 853 + 53 tới DNS công cộng, **trừ DNS thượng nguồn của OGK** — QĐ22), tài khoản chuẩn | U:`test_public_upstream_is_never_blocked`, `test_no_backup_defaults_to_cloudflare_and_exempts_it`; CHUA_KIEM_CHUNG 3.1–3.2 | ⚙ (logic ✔) |
 | F2.8 | CTT | `agent/ogk_agent/dns/http_proxy.py::HttpFilterProxy` (tùy chọn, mặc định tắt, `--http-proxy`): HTTP lọc theo đường dẫn `web.path_block`; HTTPS chỉ theo tên máy trong CONNECT, chuyển nguyên byte, không MITM; thẻ "Chặn theo đường dẫn" trên trang Website | I:`test_http_proxy.py` (5 test) | ✔ |
 
 ## 5. F3 — Ghi nhận và báo cáo
@@ -88,7 +88,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F5.5 | `security/crypto.py` (AES-256-GCM, `EncryptedText`), khóa từ `OGK_DATA_KEY` (`tools/gen_env.py`), băm SHA-256 token/mã; agent `storage/secrets.py` (DPAPI) | U:`test_aes_gcm_roundtrip_and_tamper`, `test_encrypted_columns_not_plaintext_in_db`; I:`test_1` (DPAPI thật trên máy dev) | ✔ |
 | F5.6 | `security/deps.py::owned_child/owned_device`, các truy vấn join `Child.parent_id`, vai trò `parent/child-view/admin` (`/admin/overview`) | I:`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`, `test_admin_role_overview_without_personal_data` | ✔ |
 | F5.7 | ACL `install_agent_service.bat` bước 2 (Users không có quyền trên dữ liệu; chỉ `ipc\` đọc được), cảnh báo tài khoản Admin `runtime.start_services`, README mục 5; chính sách cache bị sửa → `fallback_paired_policy` | I:`test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; CHUA_KIEM_CHUNG 1.6–1.7 | ✔ / ⚙ |
-| F5.8 | `docs/THREATMODEL.md` (19 mối đe dọa STRIDE, gồm "chính trẻ là người tấn công" và "bị lạm dụng làm stalkerware"; checklist ASVS) | — | ✔ |
+| F5.8 | `docs/THREATMODEL.md` (21 mối đe dọa STRIDE T01–T21, gồm "chính trẻ là người tấn công" và "bị lạm dụng làm stalkerware"; checklist ASVS) | — | ✔ |
 | F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon` | ✔ (SCM ⚙ 4.3) |
 
 ## 8. Báo cáo kỹ thuật mạng (M1–M6) — Chặng B

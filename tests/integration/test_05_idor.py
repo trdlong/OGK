@@ -91,6 +91,9 @@ def test_child_page_in_same_browser_does_not_log_parent_out(app):
         code = browser.post("/api/v1/device/child-login-code", headers=h).json()["code"]
         r = browser.post("/api/v1/child/login", json={"code": code})
         assert r.status_code == 200
+        set_cookie = r.headers["set-cookie"].lower()  # cookie của trẻ cũng HttpOnly, Secure, SameSite=Lax
+        assert set_cookie.startswith("ogk_child_session=") and "httponly" in set_cookie and "secure" in set_cookie \
+            and "samesite=lax" in set_cookie
         child_csrf = r.json()["csrf_token"]
         assert browser.cookies.get("ogk_session") and browser.cookies.get("ogk_child_session")
         # Trang của trẻ chạy với phiên trẻ
