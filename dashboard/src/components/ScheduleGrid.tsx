@@ -1,11 +1,17 @@
-// Lịch tuần 7×48 (F1.2): máy tính kéo chuột để tô ô; điện thoại xem từng ngày và chọn khoảng giờ;
-// thao tác được bằng bàn phím (mũi tên di chuyển, Space/Enter bật/tắt).
+// Lịch tuần 7×48 (F1.2): máy tính kéo chuột để tô ô, chia rõ 4 khung buổi (Đêm/Sáng/Chiều/Tối) kèm tổng giờ
+// mỗi ngày; điện thoại xem từng ngày và chọn khoảng giờ; thao tác được bằng bàn phím (mũi tên, Space/Enter).
 import { useRef, useState } from "react";
 import { slotLabel } from "../format";
 import { Button, Seg } from "./ui";
 
 export const DAYS = ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"];
 const SHORT = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const PERIODS = [
+  { label: "Đêm (0h–6h)", span: 12 },
+  { label: "Sáng (6h–12h)", span: 12 },
+  { label: "Chiều (12h–18h)", span: 12 },
+  { label: "Tối (18h–24h)", span: 12 },
+];
 
 function setSlot(days: string[], d: number, i: number, on: boolean): string[] {
   const next = [...days];
@@ -13,9 +19,19 @@ function setSlot(days: string[], d: number, i: number, on: boolean): string[] {
   return next;
 }
 
+function dayHours(day: string): string {
+  let slots = 0;
+  for (let i = 0; i < day.length; i++) if (day[i] === "1") slots++;
+  const h = Math.floor(slots / 2);
+  const half = slots % 2 === 1;
+  if (h === 0 && !half) return "0h";
+  return half ? `${h}h30` : `${h}h`;
+}
+
 export function ScheduleGrid({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
   const [drag, setDrag] = useState<null | boolean>(null);
   const [focus, setFocus] = useState<[number, number]>([0, 32]);
+  const [hover, setHover] = useState<[number, number] | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const latest = useRef(value);
   latest.current = value;
@@ -37,46 +53,86 @@ export function ScheduleGrid({ value, onChange }: { value: string[]; onChange: (
     } else return;
     e.preventDefault();
     setFocus([nd, ni]);
+    setHover([nd, ni]);
     gridRef.current?.querySelector<HTMLButtonElement>(`[data-cell="${nd}-${ni}"]`)?.focus();
   };
 
+  const activeInfo = hover
+    ? `${DAYS[hover[0]]} · ${slotLabel(hover[1])}–${hover[1] + 1 === 48 ? "24:00" : slotLabel(hover[1] + 1)} · ${
+        value[hover[0]][hover[1]] === "1" ? "Được dùng máy" : "Giờ nghỉ (khóa máy)"
+      }`
+    : "Kéo chuột để tô nhiều ô. Bàn phím: mũi tên để di chuyển, Space để đổi.";
+
   return (
-    <div className="sched" onPointerUp={() => setDrag(null)} onPointerLeave={() => setDrag(null)}>
-      <div className="sched-grid" ref={gridRef} role="grid" aria-label="Lịch tuần: hàng là ngày, cột là ô 30 phút. Xanh là được dùng máy.">
-        <div />
-        {Array.from({ length: 24 }).map((_, h) => (
-          <div key={h} className="hour-label" aria-hidden>
-            {h % 3 === 0 ? `${h}h` : ""}
-          </div>
-        ))}
-        {value.map((day, d) => (
-          <div key={d} role="row" style={{ display: "contents" }}>
-            <div className="day-label" role="rowheader">
-              {DAYS[d]}
+    <div>
+      <p className="small muted sched-status" aria-live="polite">
+        {activeInfo}
+      </p>
+      <div
+        className="sched"
+        onPointerUp={() => setDrag(null)}
+        onPointerLeave={() => {
+          setDrag(null);
+          setHover(null);
+        }}
+      >
+        <div className="sched-grid" ref={gridRef} role="grid" aria-label="Lịch tuần: hàng là ngày, cột là ô 30 phút. Xanh là được dùng máy.">
+          <div />
+          {PERIODS.map((p, idx) => (
+            <div key={p.label} className={`sched-period${idx > 0 ? " cell-q" : ""}`} aria-hidden>
+              {p.label}
             </div>
-            {day.split("").map((c, i) => (
-              <button
-                key={i}
-                type="button"
-                className="cell"
-                role="gridcell"
-                data-cell={`${d}-${i}`}
-                aria-checked={c === "1"}
-                aria-label={`${DAYS[d]} ${slotLabel(i)}–${slotLabel(i + 1 === 48 ? 0 : i + 1)}: ${c === "1" ? "được dùng" : "khóa"}`}
-                tabIndex={focus[0] === d && focus[1] === i ? 0 : -1}
-                onKeyDown={(e) => onKey(e, d, i)}
-                onFocus={() => setFocus([d, i])}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  const on = c !== "1";
-                  setDrag(on);
-                  paint(d, i, on);
-                }}
-                onPointerEnter={() => drag !== null && paint(d, i, drag)}
-              />
-            ))}
+          ))}
+          <div className="sched-total-head" aria-hidden>
+            Tổng
           </div>
-        ))}
+          <div />
+          {Array.from({ length: 24 }).map((_, h) => (
+            <div key={h} className={`hour-label${h > 0 && h % 6 === 0 ? " cell-q" : ""}`} aria-hidden>
+              {h % 3 === 0 ? `${h}h` : ""}
+            </div>
+          ))}
+          <div />
+          {value.map((day, d) => (
+            <div key={d} role="row" style={{ display: "contents" }}>
+              <div className="day-label" role="rowheader">
+                {DAYS[d]}
+              </div>
+              {day.split("").map((c, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  className={`cell${i > 0 && i % 12 === 0 ? " cell-q" : i > 0 && i % 2 === 0 ? " cell-h" : ""}`}
+                  role="gridcell"
+                  data-cell={`${d}-${i}`}
+                  aria-checked={c === "1"}
+                  aria-label={`${DAYS[d]} ${slotLabel(i)}–${i + 1 === 48 ? "24:00" : slotLabel(i + 1)}: ${c === "1" ? "được dùng" : "khóa"}`}
+                  title={`${DAYS[d]} ${slotLabel(i)}–${i + 1 === 48 ? "24:00" : slotLabel(i + 1)}: ${c === "1" ? "được dùng" : "khóa"}`}
+                  tabIndex={focus[0] === d && focus[1] === i ? 0 : -1}
+                  onKeyDown={(e) => onKey(e, d, i)}
+                  onFocus={() => {
+                    setFocus([d, i]);
+                    setHover([d, i]);
+                  }}
+                  onPointerDown={(e) => {
+                    e.preventDefault();
+                    const on = c !== "1";
+                    setDrag(on);
+                    setHover([d, i]);
+                    paint(d, i, on);
+                  }}
+                  onPointerEnter={() => {
+                    setHover([d, i]);
+                    if (drag !== null) paint(d, i, drag);
+                  }}
+                />
+              ))}
+              <div className="sched-total num" aria-label={`Tổng ${DAYS[d]}: ${dayHours(day)}`}>
+                {dayHours(day)}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -101,7 +157,9 @@ export function ScheduleDayView({ value, onChange }: { value: string[]; onChange
     <div className="day-view stack">
       <Seg label="Chọn ngày" items={SHORT.map((s, i) => ({ value: String(i), label: s }))} value={String(day)} onChange={(v) => setDay(Number(v))} />
       <div className="card" style={{ padding: "var(--space-3)" }}>
-        <p className="small" style={{ fontWeight: 700, marginBottom: "var(--space-2)" }}>Chọn khoảng giờ cho {DAYS[day]}</p>
+        <p className="small" style={{ fontWeight: 700, marginBottom: "var(--space-2)" }}>
+          Chọn khoảng giờ cho {DAYS[day]} <span className="muted num">({dayHours(value[day])} được dùng)</span>
+        </p>
         <div className="row">
           <label className="sr-only" htmlFor="sched-from">Từ</label>
           <select id="sched-from" className="select" style={{ width: "auto" }} value={from} onChange={(e) => setFrom(Number(e.target.value))}>

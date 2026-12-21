@@ -76,9 +76,9 @@ function PairingModal({ child, onClose }: { child: Child; onClose: () => void })
             {meta?.consent_text ?? "Đang tải…"}
             <p className="muted" style={{ marginTop: "var(--space-2)" }}>Phiên bản văn bản: {meta?.consent_version}</p>
           </div>
-          <label className="row" style={{ alignItems: "flex-start", gap: "var(--space-3)", cursor: "pointer" }}>
-            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 24, height: 24, marginTop: 2 }} />
-            <span>Tôi đã đọc và đồng ý. Tôi sẽ nói cho con biết về OGK trước khi cài.</span>
+          <label className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap", gap: "var(--space-3)", cursor: "pointer" }}>
+            <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} style={{ width: 24, height: 24, marginTop: 2, flexShrink: 0 }} />
+            <span style={{ flex: 1, minWidth: 0 }}>Tôi đã đọc và đồng ý. Tôi sẽ nói cho con biết về OGK trước khi cài.</span>
           </label>
           <Field label="Nhập lại mật khẩu của bạn" htmlFor="pair-pw" hint="Dùng để xác nhận và để gỡ cài đặt hợp pháp trên máy của con sau này.">
             <input id="pair-pw" type="password" className="input" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
@@ -255,7 +255,7 @@ export default function ChildrenPage() {
                 <div className="row">
                   <Button variant="light" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
                   <Button variant="ghost" size="sm" onClick={() => setDeleting(c)} aria-label={`Xóa hồ sơ ${c.display_name}`}>
-                    <Icon name="trash" size={18} />
+                    <Icon name="trash" size={18} /> Xóa hồ sơ
                   </Button>
                 </div>
               </div>

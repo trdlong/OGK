@@ -86,3 +86,16 @@ Lần đầu chụp được cửa sổ Tray: `tools/screenshot_tray.py` → `do
 | 24 | Nhỏ | `tray/warning`, `tray/pair` | "5 phút" lặp hai lần; chữ mờ "ABCD2345" trông như mã đã điền | Bỏ câu lặp; gợi ý "Ví dụ" bên dưới ô |
 
 Xem bằng mắt sau khi sửa: `overview_360/1280` (sáng/tối), `child_today_360/1280`, toàn bộ 17 ảnh `tray/`. Còn để vòng sau (ưu tiên 2): duyệt yêu cầu ngay trên thẻ Tổng quan, nút xóa hồ sơ trẻ chỉ có biểu tượng, mục "Yêu cầu của con" xuống dòng khi được chọn, bộ chọn trẻ ở thanh trên trên trang Tổng quan, lịch 7×48 một màu khó đọc.
+
+## Vòng 7 — hoàn thiện toàn bộ 5 hạng mục ưu tiên 2 & Realtime UX (109 ảnh dashboard, 2026-12-21)
+
+Toàn bộ 5 hạng mục tồn đọng từ Vòng 6 đã được hiện thực và kiểm chứng bằng `tools/screenshot_ui.py` (Playwright + Edge). Máy đo: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360/768/1280 px (sáng & tối)**.
+
+| # | Mức | Màn hình | Điểm cải tiến | Kết quả sau kiểm tra mắt |
+|---|---|---|---|---|
+| 25 | Trung bình | `overview_*` | Tách `DecideRequestModal.tsx` dùng chung; hiển thị hộp yêu cầu đang chờ kèm nút **Đồng ý / Từ chối** ngay trên thẻ từng trẻ ở Tổng quan; nâng cấp `sendCommand` poll xác nhận lệnh nhanh (350 ms) hiện độ trễ thực tế WebSocket | Rõ ràng, cân đối trên 360 / 768 / 1280 px, sáng và tối; nút chạm ≥ 44 px |
+| 26 | Nhỏ | `children_*` | Nút xóa hồ sơ trẻ chỉ có biểu tượng thùng rác | Đã thêm nhãn rõ **"Xóa hồ sơ"** cạnh biểu tượng, đồng bộ với nút "Gỡ" thiết bị |
+| 27 | Trung bình | `requests_1280` (sidebar) | Mục "Yêu cầu của con" kèm badge số `2` bị xuống 2 dòng khi đang chọn (`font-weight: 700`) | Tăng `--sidebar-w` lên `264px` + `white-space: nowrap` → tất cả 10 mục menu gọn 1 dòng |
+| 28 | Trung bình | `overview_*`, `children_*`, `requests_*`, `audit_*` | Bộ chọn trẻ (`#child-picker`) xuất hiện thừa ở thanh trên trên các trang xem toàn bộ trẻ | Chỉ hiển thị `#child-picker` ở 6 trang thao tác theo từng trẻ (`/time`, `/apps`, `/web`, `/reports`, `/tasks`, `/settings`) |
+| 29 | Trung bình | `time_768`, `time_1280` | Lịch tuần 7×48 một mảng xanh liền khó đọc giờ và không thấy tổng giờ; lần chụp đầu của Vòng 7 phát hiện cột `Tổng` hơi bị chạm mép ở `768 px` | Chia rõ 4 khung buổi (**Đêm / Sáng / Chiều / Tối**), rãnh ngăn mỗi 6 giờ, cột **Tổng** giờ từng ngày, dòng trạng thái trực tiếp khi trỏ/bàn phím; tinh chỉnh chiều rộng cột để vừa khít hoàn toàn cả ở `768 px` và `1280 px` |
+

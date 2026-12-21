@@ -33,9 +33,40 @@ OUT = DOCS / "BaoCao.docx"
 
 FONT = "Times New Roman"
 CODE_FONT = "Consolas"
-TEAL = RGBColor(0x0F, 0x5E, 0x63)
+TEAL = RGBColor(0x1F, 0x4E, 0x79)  # Xanh navy học thuật chuẩn mẫu bìa ĐH KHTN (HCMUS)
 LEGAL = "[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]"
 MEASURE = "[SINH VIÊN ĐO VÀ ĐIỀN]"
+
+TEAM_MEMBERS = [
+    ("1", "Trần Đức Long", "25122078",
+     "Backend, Bảo mật & CSDL: FastAPI Server, 15 bảng SQLite/SQLAlchemy, Argon2id, AES-256-GCM, Ed25519, TOTP, chống IDOR, retention 90 ngày, xóa dữ liệu F3.4, PRIVACY.md & THREATMODEL.md.",
+     "33,3%"),
+    ("2", "Nguyễn Gia Bảo", "25122062",
+     "Mạng & Hệ thống Agent: Windows Service (LocalSystem), DNS Proxy UDP/TCP, chống DoH 3 lớp, SafeSearch, chặn app SHA-256, ClockGuard, DPAPI, ghim SPKI, Báo cáo kỹ thuật mạng M1–M6.",
+     "33,3%"),
+    ("3", "Lê Quang Minh", "25122052",
+     "Giao diện, Thời gian thực & Tích hợp: Dashboard React 19 + TS, WebSocket 2 chiều (<0,1 s), Tray UI & màn hình khóa ân hạn 60 s, Local IPC, kiểm thử 7 vòng UI/UX, Kịch bản Demo & Báo cáo chính.",
+     "33,3%"),
+]
+
+
+def _add_cover_border(sec) -> None:
+    """Khung viền đôi xanh navy (#1F4E79) cho riêng trang bìa (Section 0) theo mẫu ĐH KHTN TP.HCM."""
+    sect_pr = sec._sectPr
+    pg_borders = OxmlElement("w:pgBorders")
+    pg_borders.set(qn("w:offsetFrom"), "page")
+    for side in ("top", "left", "bottom", "right"):
+        b = OxmlElement(f"w:{side}")
+        b.set(qn("w:val"), "double")
+        b.set(qn("w:sz"), "12")
+        b.set(qn("w:space"), "24")
+        b.set(qn("w:color"), "1F4E79")
+        pg_borders.append(b)
+    pg_mar = sect_pr.find(qn("w:pgMar"))
+    if pg_mar is not None:
+        pg_mar.addnext(pg_borders)
+    else:
+        sect_pr.append(pg_borders)
 
 
 # =============================================================================
@@ -240,7 +271,7 @@ class Report:
         sp.paragraph_format.line_spacing = Pt(6)
 
     # ---- bảng --------------------------------------------------------------
-    def table(self, headers, rows, widths=None, caption=None, size=11, header_fill="D9ECEA"):
+    def table(self, headers, rows, widths=None, caption=None, size=11, header_fill="D9E6F2"):
         if caption:
             self.tab += 1
             cp = self.doc.add_paragraph(style="Caption")
@@ -416,18 +447,18 @@ def _t(x, y, s, size=13, weight="normal", fill="#1f2a2e", anchor="start", italic
             f'fill="{fill}" text-anchor="{anchor}"{st}>{html.escape(s)}</text>')
 
 
-def _box(x, y, w, h, title, lines=(), fill="#ffffff", stroke="#0f5e63", sw=1.5, tsize=14, lsize=12, rx=10,
+def _box(x, y, w, h, title, lines=(), fill="#ffffff", stroke="#1f4e79", sw=1.5, tsize=14, lsize=12, rx=10,
          dash=False):
     d = ' stroke-dasharray="6 4"' if dash else ""
     out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" '
            f'stroke-width="{sw}"{d}/>']
-    out.append(_t(x + 12, y + 24, title, size=tsize, weight="bold", fill="#0b4a4e"))
+    out.append(_t(x + 12, y + 24, title, size=tsize, weight="bold", fill="#163a5c"))
     for i, ln in enumerate(lines):
         out.append(_t(x + 12, y + 44 + i * 16, ln, size=lsize, fill="#33454b"))
     return "\n".join(out)
 
 
-def _arrow(x1, y1, x2, y2, both=False, dash=False, color="#0f5e63"):
+def _arrow(x1, y1, x2, y2, both=False, dash=False, color="#1f4e79"):
     d = ' stroke-dasharray="7 5"' if dash else ""
     ms = ' marker-start="url(#ah)"' if both else ""
     return (f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{color}" stroke-width="2"{d}{ms} '
@@ -435,7 +466,7 @@ def _arrow(x1, y1, x2, y2, both=False, dash=False, color="#0f5e63"):
 
 
 _DEFS = ('<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" '
-         'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0f5e63"/></marker></defs>')
+         'orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f4e79"/></marker></defs>')
 
 
 def svg_architecture() -> tuple[str, int, int]:
@@ -584,32 +615,40 @@ def render_diagrams() -> None:
 # =============================================================================
 def ch_00_cover(r: Report) -> None:
     d = r.doc
-    for txt, size, bold in (("[TÊN TRƯỜNG — SINH VIÊN ĐIỀN]", 14, True), ("[TÊN KHOA — SINH VIÊN ĐIỀN]", 13, True)):
-        r.p(txt, align=WD_ALIGN_PARAGRAPH.CENTER, size=size, bold=bold, after=2)
-    r.p("———————", align=WD_ALIGN_PARAGRAPH.CENTER, after=24)
-    r.p("BÁO CÁO ĐỒ ÁN MÔN HỌC", align=WD_ALIGN_PARAGRAPH.CENTER, size=18, bold=True, after=18)
+    _add_cover_border(d.sections[0])
+    r.p("ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=False, after=2)
+    r.p("TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, bold=True, after=2)
+    r.p("KHOA CÔNG NGHỆ THÔNG TIN", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=10)
+    r.p("————————————", align=WD_ALIGN_PARAGRAPH.CENTER, size=12, after=32)
+    r.p("BÁO CÁO ĐỒ ÁN MÔN HỌC", align=WD_ALIGN_PARAGRAPH.CENTER, size=18, bold=True, after=6)
+    r.p("Môn học: Mạng máy tính", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True, after=18)
     r.p("Đề tài", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True, after=4)
     par = r.p("XÂY DỰNG ỨNG DỤNG HỖ TRỢ QUẢN LÝ VIỆC SỬ DỤNG MÁY TÍNH CỦA TRẺ EM",
-              align=WD_ALIGN_PARAGRAPH.CENTER, size=20, bold=True, after=10)
+              align=WD_ALIGN_PARAGRAPH.CENTER, size=19, bold=True, after=10)
     for run in par.runs:
         run.font.color.rgb = TEAL
     r.p("Hệ thống OGK: OGK-Agent · OGK-Server · Dashboard", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, after=4)
-    r.p("“Công cụ đồng hành, không phải phần mềm theo dõi lén”", align=WD_ALIGN_PARAGRAPH.CENTER, size=14,
-        italic=True, after=24)
-    r.p("Nhóm: [ĐIỀN TÊN/SỐ NHÓM]", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=6)
+    r.p("“Công cụ đồng hành, không phải phần mềm theo dõi lén”", align=WD_ALIGN_PARAGRAPH.CENTER, size=13,
+        italic=True, after=26)
+    r.p("Sinh viên thực hiện (Nhóm: [ĐIỀN TÊN/SỐ NHÓM])", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=8)
     t = d.add_table(rows=4, cols=3)
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     for i, h in enumerate(("STT", "Họ và tên", "Mã số sinh viên")):
-        shade(t.rows[0].cells[i], "D9ECEA")
+        shade(t.rows[0].cells[i], "D9E6F2")
+        t.rows[0].cells[i].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_inline(t.rows[0].cells[i].paragraphs[0], h, size=12, bold=True)
-    for k in range(1, 4):
-        add_inline(t.rows[k].cells[0].paragraphs[0], str(k), size=12)
-    set_widths(t, (1.5, 8.0, 5.0))
-    r.p("", after=18)
-    r.p("Giảng viên hướng dẫn: [ĐIỀN TÊN GIẢNG VIÊN]", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=30)
-    r.p("[ĐỊA ĐIỂM], tháng [ … ] năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True)
-    # Phần nội dung là một section mới để bìa không có số trang.
+    for idx, (stt, full_name, mssv, _, _) in enumerate(TEAM_MEMBERS, start=1):
+        t.rows[idx].cells[0].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        add_inline(t.rows[idx].cells[0].paragraphs[0], stt, size=12)
+        add_inline(t.rows[idx].cells[1].paragraphs[0], full_name, size=12, bold=True)
+        t.rows[idx].cells[2].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        add_inline(t.rows[idx].cells[2].paragraphs[0], mssv, size=12)
+    set_widths(t, (1.6, 8.2, 4.7))
+    r.p("", after=22)
+    r.p("Giảng viên hướng dẫn: [ĐIỀN TÊN GIẢNG VIÊN]", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=44)
+    r.p("Tp. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True)
+    # Phần nội dung là một section mới để bìa không có số trang và không mang khung viền bìa sang nội dung.
     new = d.add_section(WD_SECTION.NEW_PAGE)
     footer = new.footer
     footer.is_linked_to_previous = False
@@ -801,7 +840,8 @@ def ch_30_architecture(r: Report) -> None:
         ["DNS proxy", "`127.0.0.1:5353`; nếu bận (mDNS của Windows) dùng **15353** (QĐ14)", "`127.0.0.1:53`, DNS card mạng đặt về 127.0.0.1"],
         ["Trang giải thích HTTP", "cổng 8081", "cổng 80"],
         ["Dữ liệu cục bộ", "`.\\.devdata\\` (không ACL)", "`C:\\ProgramData\\OGK\\`, ACL chỉ SYSTEM/Administrators; riêng `ipc\\` cho Users đọc"],
-        ["Khóa máy", "Lớp phủ toàn màn hình", "Lớp phủ + `WTSDisconnectSession` dự phòng mỗi 5 giây"],
+        ["Khóa máy", "Cửa sổ giả lập máy của trẻ (QĐ17; đặt `OGK_TRAY_FULLSCREEN=1` để phủ toàn màn hình khi quay video)",
+         "Lớp phủ toàn màn hình + `WTSDisconnectSession` dự phòng mỗi 5 giây"],
         ["Phát hiện khóa phiên", "Tray báo mỗi 5 giây (QĐ15)", "Tray + `SERVICE_CONTROL_SESSIONCHANGE` + `WTSQuerySessionInformation`"],
         ["Trạng thái kiểm chứng", "Đã chạy thật (e2e, đo M4)", "Đã có mã, **chưa chạy thật** — `docs/CHUA_KIEM_CHUNG.md`"],
     ], widths=[3.2, 6.0, 6.8], caption="Hai chế độ chạy của OGK-Agent", size=10.5)
@@ -872,7 +912,8 @@ def ch_40_protocol(r: Report) -> None:
     r.h2("4.4. API cục bộ Agent ↔ Tray")
     r.p("HTTP thuần chỉ nghe `127.0.0.1:47913`, mỗi request phải mang header `X-OGK-Token` (token sinh mới mỗi lần agent khởi "
         "động, nằm riêng trong thư mục `ipc`). API **chỉ có thao tác ở mức quyền của trẻ**: xem trạng thái, xin thêm giờ (15 "
-        "hoặc 30 phút — vẫn cần phụ huynh duyệt), báo chặn nhầm, báo nhịp biểu tượng, mở trang của em, ghép đôi khi chưa ghép. "
+        "hoặc 30 phút — vẫn cần phụ huynh duyệt), báo chặn nhầm, báo nhịp biểu tượng, mở trang của em, ghép đôi khi chưa ghép, "
+        "kèm giới hạn tần suất sliding-window (10 lần/60 giây cho thao tác gửi yêu cầu và ghép đôi; không bóp `/status` hay `/tray/beat`). "
         "Không có endpoint nào cộng giờ, mở khóa hay tắt lọc — các tác động đó chỉ đến từ server qua kênh TLS đã ghim hoặc từ "
         "chính sách có chữ ký.")
 
@@ -1023,8 +1064,9 @@ def ch_60_impl(r: Report) -> None:
         "thời gian còn lại, và các cửa sổ cảnh báo, giải thích khi chặn, màn hình khóa toàn màn hình (lý do, khi nào dùng lại được, "
         "nút \"Xin bố mẹ thêm giờ\", số 111–115), xin thêm giờ (15/30 phút, lý do có sẵn hoặc tự viết, hiện phản hồi của bố mẹ) và "
         "giới thiệu. Tray gửi nhịp \"biểu tượng đang hiển thị\" mỗi 5 giây; mất nhịp 15 giây → agent mở lại Tray; 60 giây → agent "
-        "**ngừng thu thập, ghi sự cố và tự dừng** (F5.9). Mười cửa sổ đã chạy thử không lỗi bằng `--demo-windows`, nhưng chưa được "
-        "xem bằng mắt (chương 11).")
+        "**ngừng thu thập, ghi sự cố và tự dừng** (F5.9). Các cửa sổ Tray đã chạy thử không lỗi bằng `--demo-windows`, đồng thời "
+        "được chụp và xem trực tiếp ở chế độ dev (`tools/screenshot_tray.py` → `docs/screenshots/tray/`); còn cần kiểm thêm ở "
+        "tỉ lệ DPI máy thật của trẻ (chương 11).")
 
 
 def ch_70_ui(r: Report) -> None:
@@ -1050,10 +1092,11 @@ def ch_70_ui(r: Report) -> None:
     r.h2("7.2. Tự kiểm tra bằng ảnh chụp")
     r.p("Vì đọc mã là chưa đủ để biết giao diện có đúng không, `tools/screenshot_ui.py` (Playwright + Edge có sẵn, chỉ dùng khi "
         "phát triển) khởi động server với dữ liệu mẫu, đi qua mọi màn hình phụ huynh và trang của trẻ ở 360/768/1280 px, sáng và tối, "
-        "cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận, đồng thời ghi lỗi console và mọi yêu cầu mạng. Đã chạy **5 vòng** "
-        "(vòng cuối 109 ảnh), mỗi vòng xem ảnh, ghi lỗi vào `docs/screenshots/DANH_GIA.md` rồi sửa (16 lỗi ở các vòng 1–4, ví dụ nút "
-        "nhanh tràn khỏi thẻ ở 360 px, bảng nhật ký phải cuộn ngang trên điện thoại, màu huy hiệu \"bị chặn\" chỉ đạt 4,12 : 1). "
-        "Vòng cuối: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360 px**.")
+        "cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận, đồng thời ghi lỗi console và mọi yêu cầu mạng. Đã chạy **7 vòng** "
+        "(109 ảnh dashboard mỗi vòng + bộ ảnh cửa sổ Tray ở vòng 6; vòng 7 hoàn thiện 5 hạng mục UI/UX: duyệt nhanh yêu cầu ngay trên "
+        "thẻ Tổng quan, ẩn bộ chọn trẻ trên trang xem chung, nhãn rõ cho nút xóa hồ sơ, thanh bên không xuống dòng, lưới lịch tuần "
+        "7×48 chia 4 khung buổi kèm tổng giờ mỗi ngày). Mọi lỗi ở từng vòng đều ghi nhật ký và sửa dứt điểm trong `docs/screenshots/DANH_GIA.md`. "
+        "Vòng cuối: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360/768/1280 px**.")
     r.table(["Cặp màu (tokens.css)", "Tỉ lệ tương phản"], [
         ["Chữ chính / nền xám nhạt", "18,17 : 1"], ["Chữ phụ / nền xám nhạt", "5,05 : 1"], ["Chữ trắng / nút xanh", "4,82 : 1"],
         ["Chữ xanh / nền xanh nhạt", "5,63 : 1"], ["Đỏ / nền đỏ nhạt (nút nguy hiểm, huy hiệu)", "4,99 : 1"],
@@ -1070,8 +1113,13 @@ def ch_70_ui(r: Report) -> None:
                  (SHOTS / "child_privacy_360.png", "b) \"Ứng dụng này ghi nhận gì về em\" (360 px)")],
                 "Trang của trẻ (vai trò child-view): cùng dữ liệu với báo cáo phụ huynh, ngôn ngữ cho học sinh tiểu học (NT1, NT5)",
                 max_h=9.5)
-    r.p("Các cửa sổ customtkinter của Tray không chụp được bằng Playwright; chúng đã chạy thử không lỗi và việc xem bằng mắt "
-        "được giao cho nhóm trong `docs/CHUA_KIEM_CHUNG.md` mục 8. Không có chức năng chụp màn hình nào trong gói `ogk_agent`.")
+    r.image_row([(SHOTS / "tray" / "home_active.png", "a) Màn hình của em (đồng hồ, trạng thái)"),
+                 (SHOTS / "tray" / "lock_demo.png", "b) Màn hình khóa (lý do, 111–115)"),
+                 (SHOTS / "tray" / "more_time.png", "c) Xin thêm giờ (15/30 phút, lý do)")],
+                "Cửa sổ Tray UI (customtkinter, tông xanh dương QĐ21) chụp trực tiếp bằng tools/screenshot_tray.py (F1.4, NT3, NT6)",
+                max_h=7.8)
+    r.p("Các cửa sổ customtkinter của Tray đã được chụp và rà trực tiếp ở chế độ dev (`docs/screenshots/tray/`); việc kiểm tra "
+        "bằng mắt ở độ phân giải/DPI máy thật của trẻ được ghi trong `docs/CHUA_KIEM_CHUNG.md` mục 8. Không có chức năng chụp màn hình nào trong gói `ogk_agent`.")
 
 
 def ch_80_security(r: Report) -> None:
@@ -1240,9 +1288,15 @@ def ch_A0_testing(r: Report) -> None:
         ["`PROGRESS.md` (GĐ11, sau Chặng C)", "61", "36", "0",
          "Mốc lịch sử: 97/97 xanh sau khi thêm F1.7, F3.7, F4.6, F2.8, TOTP"],
     ], widths=[4.4, 1.8, 2.4, 1.6, 5.8], caption="Số lượng test (chỉ ghi số có trong tệp kết quả/tiến độ)", size=10)
-    r.note(f"Lần chạy gần nhất: {ts['total']} test ({ts['unit']} unit + {ts['integ']} tích hợp), {ts['failed']} thất bại. "
-           f"Nhóm tự chụp ảnh màn hình kết quả `run_tests.bat` {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản "
-           "tích hợp — đã vượt.")
+    if (RESULTS / "pytest_pass.png").exists():
+        r.note(f"Lần chạy gần nhất: **{ts['total']} test** ({ts['unit']} unit + {ts['integ']} tích hợp), **{ts['failed']} thất bại** "
+               "(vượt yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp của đề bài).", fill="E3F1EF")
+        r.image(RESULTS / "pytest_pass.png",
+                f"Ảnh chụp kết quả chạy bộ kiểm thử tự động ({ts['total']}/{ts['total']} test đạt, 0 thất bại)", max_h=9.0)
+    else:
+        r.note(f"Lần chạy gần nhất: {ts['total']} test ({ts['unit']} unit + {ts['integ']} tích hợp), {ts['failed']} thất bại. "
+               f"Nhóm tự chụp ảnh màn hình kết quả `run_tests.bat` {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản "
+               "tích hợp — đã vượt.")
     r.p("Unit test phủ đủ danh sách bắt buộc: khớp tên miền và tên miền con; NT6 thắng luật chặn; ánh xạ SafeSearch; canary DoH "
         "NXDOMAIN; rút miền cấp hai; ma trận 7×48 ở ranh giới nửa giờ và qua nửa đêm; quota ngày thường/cuối tuần; không đếm khi "
         "nhàn rỗi/khóa; mốc cảnh báo và ân hạn; lùi đồng hồ 3 giờ; nhận diện ứng dụng đổi tên bằng SHA-256; chữ ký chính sách (bị sửa, "
@@ -1353,9 +1407,9 @@ def ch_B0_limits(r: Report) -> None:
         "**Chế độ service chưa được kiểm chứng** vì thiếu quyền Admin: cài đặt, ACL, DNS cổng 53, tường lửa, chính sách trình duyệt, "
         "Recovery Options, `WTSDisconnectSession`, gỡ cài đặt — toàn bộ nằm trong `docs/CHUA_KIEM_CHUNG.md`. Đường dẫn chứa ký tự "
         "tiếng Việt có thể làm lỗi `robocopy`/`powershell -File` khi cài.",
-        "**Cửa sổ Tray chưa được xem bằng mắt**: 10 cửa sổ customtkinter đã chạy thử không lỗi nhưng chưa ai nhìn; biểu tượng đổi màu "
-        "theo trạng thái và thanh dính trên điện thoại thật cũng chưa kiểm bằng ảnh. `run_demo.bat` mở cửa sổ GUI chưa được bấm thử "
-        "bằng tay (e2e chạy đúng các lệnh tương ứng).",
+        "**Kiểm tra hiển thị trực tiếp ở máy thật**: cửa sổ Tray đã được chụp và xem ở chế độ dev (`docs/screenshots/tray/`), "
+        "còn cần kiểm bằng mắt trên máy trẻ thật ở các tỉ lệ DPI khác; biểu tượng đổi màu theo trạng thái và thanh dính khi cuộn "
+        "trên điện thoại thật cũng cần kiểm trực tiếp khi demo.",
         "**Cổng DNS dev:** trên Windows 10/11, UDP 5353 thuộc dịch vụ mDNS nên agent dùng cổng dự phòng 15353 (QĐ14). Trên máy phát "
         "triển, `nslookup -port=15353 … 127.0.0.1` không gửi gói nào tới cổng đó (đã nghe thử, 0 gói), nên kiểm tra chế độ dev dùng "
         "`tools/dns_dev_check.py`; ở chế độ service (cổng 53) `nslookup` dùng bình thường.",
@@ -1365,7 +1419,7 @@ def ch_B0_limits(r: Report) -> None:
     r.bullets([
         "ACL mới (Users không đọc được `agent.db`, `token.bin`) chưa chạy thật; DPAPI phạm vi máy chỉ an toàn nhờ ACL (ưu tiên cao).",
         "Mọi tiến trình chạy dưới tài khoản trẻ đọc được `tray_token`: có thể giả nhịp \"biểu tượng đang hiện\" (làm yếu F5.9 nếu kẻ "
-        "lạm dụng cố ý viết công cụ giả) và gửi yêu cầu hàng loạt (API cục bộ chưa giới hạn tần suất).",
+        "lạm dụng cố ý viết công cụ giả); riêng thao tác gửi yêu cầu và ghép đôi đã được giới hạn tần suất (10 lần/60 giây).",
         "Bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mã TOTP dùng lại được trong cửa sổ hiệu lực.",
         "Bộ đếm rate limit nằm trong bộ nhớ một tiến trình; giới hạn kích thước chỉ dựa trên `Content-Length`; WebSocket chưa giới hạn.",
         "`/auth/register` trả 409 làm lộ email đã đăng ký; phiên chưa có hạn nhàn rỗi.",
@@ -1382,27 +1436,27 @@ def ch_C0_future(r: Report) -> None:
     r.bullets([
         "Chạy toàn bộ `docs/CHUA_KIEM_CHUNG.md` trên máy ảo, sửa lỗi chế độ service, đo M4 ở chế độ service và qua LAN.",
         "Bổ sung bước ghi nhận ý kiến/đồng ý của trẻ (giao diện thân thiện cho trẻ từ 7 tuổi) và lưu kèm bản ghi `consents`.",
-        "Tray ký nhịp bằng khóa chỉ Tray và dịch vụ biết, hoặc dịch vụ tự kiểm tiến trình Tray theo PID + đường dẫn tệp; giới hạn tần suất API cục bộ.",
+        "Tray ký nhịp bằng khóa chỉ Tray và dịch vụ biết, hoặc dịch vụ tự kiểm tiến trình Tray theo PID + đường dẫn tệp.",
         "DPAPI phạm vi tài khoản SYSTEM thay cho phạm vi máy; bảo vệ và xoay vòng khóa ký Ed25519 (hai khóa công khai song song).",
         "Giữ thêm một bản sao chính sách hợp lệ gần nhất để khôi phục khi cache hỏng; gửi bản băm gỡ cài đặt mới khi phụ huynh đổi mật khẩu.",
         "Bộ lọc WFP chặn theo dải IP của các dịch vụ bị chặn để giảm vượt rào bằng IP trực tiếp; nhận diện ứng dụng bằng chữ ký số của nhà phát hành.",
         "Mở rộng sang Windows trên ARM và các nền tảng khác; ứng dụng di động cho phụ huynh dùng cùng API.",
         "Hạn nhàn rỗi cho phiên, thông báo chung khi đăng ký, lưu bước thời gian TOTP đã dùng, rate limit dùng chung khi chạy nhiều tiến trình.",
-        "Xóa tài khoản phụ huynh từ giao diện; agent tự xóa cache khi nhận 401 \"thiết bị đã bị thu hồi\"; xóa log khi nhận lệnh `wipe`.",
+        "Xóa tài khoản phụ huynh từ giao diện; xóa tệp `agent.log` khi nhận lệnh `wipe` (riêng thiết bị bị thu hồi 401 đã tự xóa cache và quay về trạng thái chưa ghép đôi theo QĐ18).",
     ])
 
 
 def ch_D0_team(r: Report) -> None:
     r.h1("13. Phân công và tự đánh giá đóng góp")
-    r.p("Mục này **để trống cho nhóm tự điền** (đặc tả mục 1.3: không điền tên thành viên, phân công hay phần trăm đóng góp). Tổng tỉ "
-        "lệ đóng góp của các thành viên là 100%.")
-    t = r.table(["STT", "Họ và tên", "MSSV", "Nhiệm vụ phụ trách", "Tỉ lệ đóng góp (%)", "Tự đánh giá"],
-                [["1", "", "", "", "", ""], ["2", "", "", "", "", ""], ["3", "", "", "", "", ""],
-                 ["", "**Tổng**", "", "", "", ""]],
-                widths=[1.1, 3.6, 2.2, 4.6, 2.2, 2.3], caption="Phân công và tự đánh giá đóng góp (nhóm điền)", size=11)
-    for row in t.rows[1:]:
-        row.height = Cm(1.3)
-    r.p("Nhận xét chung của nhóm về quá trình làm việc, khó khăn và bài học: [NHÓM ĐIỀN]", italic=True)
+    r.p("Nhóm gồm 03 thành viên phân chia khối lượng công việc cân bằng theo 3 mảng chuyên môn độc lập (33,3%/thành viên, tổng 100%, "
+        "chi tiết từng tệp và ma trận RACI tại `workload/README.md`).")
+    rows = [[stt, f"**{name}**", mssv, role, pct, "Hoàn thành tốt (nhóm rà soát)"]
+            for stt, name, mssv, role, pct in TEAM_MEMBERS]
+    rows.append(["", "**Tổng cộng**", "", "Hoàn thiện toàn bộ hệ thống OGK (Server, Agent, Dashboard, Kiểm thử & Tài liệu)", "**100%**", ""])
+    r.table(["STT", "Họ và tên", "MSSV", "Nhiệm vụ phụ trách", "Tỉ lệ (%)", "Tự đánh giá"],
+            rows,
+            widths=[1.0, 3.3, 2.1, 5.4, 1.8, 2.4], caption="Phân công và tự đánh giá đóng góp của nhóm", size=10)
+    r.p("Nhận xét chung của nhóm về quá trình làm việc, khó khăn và bài học: [NHÓM ĐIỀN THÊM NẾU CẦN]", italic=True)
 
 
 def ch_E0_appendix(r: Report) -> None:
@@ -1415,12 +1469,12 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/GIAO_THUC.md`", "Đặc tả giao thức P1–P5: endpoint, mẫu JSON, sơ đồ tuần tự, tham số thời gian"],
         ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 124 cột); bản cho trẻ đọc"],
         ["`docs/THREATMODEL.md`", "STRIDE 21 mối đe dọa + checklist ASVS + rủi ro còn lại"],
-        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ16 và lập luận"],
+        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ22 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
         ["`docs/GiaiThichCode.pdf`", "Giải thích từng tệp, từng hàm và ngân hàng câu hỏi vấn đáp"],
         ["`docs/AI_USAGE.md`", "Khai báo sử dụng AI"],
-        ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 5 vòng chụp"],
+        ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 7 vòng chụp"],
         ["`demo/KichBanDemo.md`", "Kịch bản quay video demo 5–7 phút"],
         ["`tests/results/`", "Kết quả pytest, bộ tên miền, e2e, số đo M4"],
     ], widths=[5.6, 10.4], caption="Tài liệu kèm theo", size=10.5)

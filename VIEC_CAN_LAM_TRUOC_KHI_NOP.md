@@ -6,8 +6,8 @@
 
 ## 1. Chạy kiểm thử & Kiểm tra giao diện (Windows + điện thoại)
 - [ ] Chạy `setup.bat` trên máy Windows sạch / máy demo (làm đúng theo `README.md` để đảm bảo cài xong trong ≤ 15 phút).
-- [ ] Chạy `run_tests.bat` và chụp màn hình kết quả xanh (mong đợi 121/121 test pass).
-- [ ] Xem bằng mắt 10 cửa sổ Tray ở DPI thật:
+- [x] Chạy `run_tests.bat` / pytest và chụp màn hình kết quả xanh (**125/125 test pass** — 87 unit + 38 tích hợp, ảnh `tests/results/pytest_pass.png`, E2E ĐẠT `tests/results/e2e_demo.txt`, kiểm tra 109 ảnh giao diện Vòng 7 đạt 0 lỗi console / 0 yêu cầu ngoài / 0 cuộn ngang — 21/12/2026).
+- [ ] Xem bằng mắt 10+ cửa sổ Tray ở DPI thật trên máy demo:
   ```bat
   set PYTHONPATH=agent
   .venv\Scripts\python -m ogk_agent.tray --demo-windows --seconds 4
@@ -80,14 +80,14 @@ Tạo tài khoản Windows chuẩn tên `be-thu` (không dùng trẻ em thật �
 ---
 
 ## 4. Báo cáo chính & Video Demo
-- [ ] Rà lại bảng phân loại tên miền `server/data/categories.csv`.
-- [ ] Đọc qua `docs/BaoCao.docx` — **lưu ý:** chạy `build_docs.bat` sẽ **ghi đè** `BaoCao.docx`, nên chạy `build_docs.bat` **trước** rồi mới mở Word điền **họ tên, MSSV, bảng phân công & % đóng góp**, rà chính tả/mục lục/hình bảng (yêu cầu đề: 20–30 trang, hiện bản nháp ~32 trang tính cả bìa/mục lục/phụ lục).
-- [ ] Quay `demo/video.mp4` (5–7 phút, **có phụ đề hoặc thuyết minh tiếng Việt**) theo 13 cảnh trong `demo/KichBanDemo.md` (dùng tài khoản `demo@ogk.lab` / `OgkDemo@2026`, chạy `tools\trust_lab_ca.bat` trước).
-- [ ] Kiểm tra & điền cột *"Đã làm"* trong `docs/AI_USAGE.md`.
+- [ ] *(Long)* Rà lại bảng phân loại tên miền `server/data/categories.csv`.
+- [ ] *(Minh / Nhóm)* Đọc qua `docs/BaoCao.docx` (đã cập nhật nội dung kỹ thuật, ảnh Vòng 7 và kết quả 125/125 test ngày 21/12/2026) — **lưu ý:** chạy `build_docs.bat` sẽ **ghi đè** `BaoCao.docx`, nên chạy `build_docs.bat` **trước** (sau khi Bảo điền xong M1/M3/M4) rồi mới mở Word điền **họ tên, MSSV, bảng phân công & % đóng góp**, bấm F9 cập nhật mục lục và rà số trang (yêu cầu đề: 20–30 trang nội dung chính).
+- [ ] *(Minh / Nhóm)* Quay `demo/video.mp4` (5–7 phút, **có phụ đề hoặc thuyết minh tiếng Việt**) theo 13 cảnh đã cập nhật trong `demo/KichBanDemo.md` (dùng tài khoản `demo@ogk.lab` / `OgkDemo@2026`, chạy `tools\trust_lab_ca.bat` trước).
+- [ ] *(Long & Bảo)* Điền nốt phần kiểm chứng của mình vào cột *"Đã làm"* trong `docs/AI_USAGE.md` (phần kiểm chứng của Minh đã điền ngày 21/12/2026).
 
 ---
 
 ## 5. Commit & Đóng gói nộp Thầy/Cô
-- [ ] Commit các thay đổi hiện tại (115 file `GeminiWork/` đã xóa + 16 file cập nhật + các kết quả đo M1/M3/M4 mới).
+- [x] Đã xóa 115 file `GeminiWork/` và commit ở `2e96064`; tiếp tục commit đợt hoàn thiện mảng Minh (Vòng 7 UI/UX, Realtime/IPC, 125 test, tài liệu & `BaoCao.docx`) và các kết quả đo M1/M3/M4 của Bảo khi xong.
 - [ ] Đảm bảo gói nộp **không** chứa `.env`, `certs/*.key`, `.venv/`, `node_modules/`, `.devdata/`, dữ liệu DB thật.
-- [ ] Tập lại câu hỏi *"Phao cứu sinh"* trong `workload/` và luồng vấn đáp liên thông trước khi bảo vệ.
+- [ ] Tập lại câu hỏi *"Phao cứu sinh"* trong `workload/` (`MINH_Frontend_Realtime.md` đã chuẩn hóa theo repo thật) và luồng vấn đáp liên thông trước khi bảo vệ.

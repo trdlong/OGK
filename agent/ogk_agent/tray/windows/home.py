@@ -230,8 +230,10 @@ class ChildHomeWindow:
             row.pack(fill="x", padx=14, pady=(8, 0))
             what = REQ_KIND.get(r.get("kind"), "Yêu cầu").format(m=r.get("minutes", ""), s=r.get("subject", ""))
             st, color = REQ_STATUS.get(r.get("status"), ("", theme.MUTED))
-            ctk.CTkLabel(row, text=what, font=(theme.BODY_FONT, 13, "bold"), text_color=theme.INK).pack(side="left")
-            ctk.CTkLabel(row, text=st, font=(theme.BODY_FONT, 12, "bold"), text_color=color).pack(side="right")
+            # Đặt nhãn trạng thái bên phải trước và cho tiêu đề tự xuống dòng để tên miền dài không đè chữ
+            ctk.CTkLabel(row, text=st, font=(theme.BODY_FONT, 12, "bold"), text_color=color).pack(side="right", padx=(8, 0))
+            ctk.CTkLabel(row, text=what, font=(theme.BODY_FONT, 13, "bold"), text_color=theme.INK,
+                         wraplength=230, justify="left").pack(side="left", anchor="w")
             if r.get("response_message"):
                 ctk.CTkLabel(self.req_box, text=f"“{r['response_message']}”", font=(theme.BODY_FONT, 12),
                              text_color=theme.MUTED, wraplength=WIDTH - 90, justify="left").pack(anchor="w", padx=14)

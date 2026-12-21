@@ -111,13 +111,15 @@ def main() -> int:
                 report["external_requests"].append(f"{label}: {req.url}")
         page.on("request", on_req)
 
-    def shot(page, name, width, dark):
-        # Ảnh toàn trang: cho thanh điều hướng dưới và thanh Lưu "đứng yên" ở cuối trang, tránh chúng bị
-        # vẽ chồng giữa ảnh (chỉ là hiệu ứng của chụp toàn trang, không phải lỗi bố cục thật).
-        page.add_style_tag(content=".bottomnav,.savebar{position:static!important}")
+    def shot(page, name, width, dark, full_page=True):
+        # Đưa con trỏ chuột về (0, 0) để không vô tình kích hoạt tooltip nổi che biểu đồ (VD: reports_1280)
+        page.mouse.move(0, 0)
+        if full_page:
+            # Ảnh toàn trang: cho thanh điều hướng dưới và thanh Lưu "đứng yên" ở cuối trang, tránh bị vẽ chồng giữa ảnh.
+            page.add_style_tag(content=".bottomnav,.savebar{position:static!important}")
         page.wait_for_timeout(350)
         fname = f"{name}_{width}{'_dark' if dark else ''}.png"
-        page.screenshot(path=str(OUT / fname), full_page=True)
+        page.screenshot(path=str(OUT / fname), full_page=full_page)
         overflow = page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
         if overflow > 1:
             report["horizontal_overflow"].append(f"{fname}: {overflow}px")
@@ -151,27 +153,27 @@ def main() -> int:
                     page.wait_for_selector("text=Tạo mã ghép đôi")
                     page.click("text=Tạo mã ghép đôi >> nth=0")
                     page.wait_for_selector(".modal")
-                    shot(page, "dialog_pairing_consent", width, dark)
+                    shot(page, "dialog_pairing_consent", width, dark, full_page=False)
                     page.check(".modal input[type=checkbox]")
                     page.fill("#pair-pw", "OgkDemo@2026")
                     page.click(".modal button[type=submit]")
                     page.wait_for_selector(".pair-code")
-                    shot(page, "dialog_pairing_code", width, dark)
+                    shot(page, "dialog_pairing_code", width, dark, full_page=False)
                     page.keyboard.press("Escape")
                     page.click("button[aria-label^='Xóa hồ sơ'] >> nth=0")
                     page.wait_for_selector(".modal")
-                    shot(page, "dialog_delete_child", width, dark)
+                    shot(page, "dialog_delete_child", width, dark, full_page=False)
                     page.keyboard.press("Escape")
                     page.goto(base + "/#/settings")
                     page.click("text=Xóa toàn bộ dữ liệu của con tôi")
                     page.wait_for_selector(".modal")
-                    shot(page, "dialog_wipe_confirm", width, dark)
+                    shot(page, "dialog_wipe_confirm", width, dark, full_page=False)
                     page.keyboard.press("Escape")
                     page.goto(base + "/#/requests")
                     page.wait_for_selector("text=Đồng ý")
                     page.click(".list button:has-text('Đồng ý') >> nth=0")
                     page.wait_for_selector(".modal")
-                    shot(page, "dialog_request_decision", width, dark)
+                    shot(page, "dialog_request_decision", width, dark, full_page=False)
                     page.keyboard.press("Escape")
                     # Đang tải: làm chậm API báo cáo
                     page.route("**/report?days=7", lambda r: (time.sleep(2.5), r.continue_()))

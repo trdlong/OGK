@@ -1,5 +1,5 @@
-# KẾ HOẠCH NHIỆM VỤ CÁ NHÂN — THÀNH VIÊN 2: BẢO
-**Họ tên:** BẢO · **Vai trò:** Kỹ sư Mạng & Hệ thống Agent *(Network & Agent Systems Engineer)*  
+# KẾ HOẠCH NHIỆM VỤ CÁ NHÂN — THÀNH VIÊN 2: NGUYỄN GIA BẢO
+**Họ tên:** Nguyễn Gia Bảo · **MSSV:** `25122062` · **Vai trò:** Kỹ sư Mạng & Hệ thống Agent *(Network & Agent Systems Engineer)*  
 **Workload:** **33.3%** khối lượng đồ án · **Mã nguồn chính:** `agent/`
 
 ---

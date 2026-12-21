@@ -1389,3 +1389,114 @@ details.data-table summary {
   background: var(--color-primary);
 }
 
+/* ---------- Vòng 7: hoàn thiện UI/UX (phần Minh — DANH_GIA ưu tiên 2) ---------- */
+/* Mục thanh bên không xuống dòng kể cả khi in đậm và có badge số ("Yêu cầu của con [2]"). */
+@media (min-width: 1024px) {
+  .sidebar a {
+    gap: var(--space-2);
+    white-space: nowrap;
+    font-size: 15px;
+  }
+}
+/* Hộp duyệt nhanh yêu cầu của con ngay trên thẻ Tổng quan */
+.pending-req-box {
+  background: var(--color-sun-soft);
+  color: var(--color-sun-ink);
+  border: 1px solid color-mix(in srgb, var(--color-sun) 45%, transparent);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.pending-req-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.pending-req-head svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.pending-req-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+/* Lịch tuần 7×48: chia rõ 4 khung buổi (Đêm/Sáng/Chiều/Tối), tổng giờ từng ngày và trạng thái ô đang trỏ */
+.sched-status {
+  margin-bottom: var(--space-2);
+  min-height: 20px;
+}
+.sched-grid {
+  grid-template-columns: 60px repeat(48, minmax(8px, 1fr)) 40px;
+  gap: 2px 1px;
+  min-width: 580px;
+}
+@media (min-width: 1024px) {
+  .sched-grid {
+    grid-template-columns: 68px repeat(48, minmax(10px, 1fr)) 44px;
+    gap: 2px;
+  }
+}
+.sched-period {
+  grid-column: span 12;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  background: var(--color-surface-2);
+  border-radius: var(--radius-sm);
+  padding: 3px var(--space-2);
+  text-align: center;
+  white-space: nowrap;
+}
+.sched-total-head,
+.sched-total {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-left: var(--space-1);
+  white-space: nowrap;
+}
+.sched-grid .cell-q {
+  margin-left: 4px;
+}
+.sched-grid .cell {
+  border: 1px solid color-mix(in srgb, var(--color-coral) 20%, transparent);
+  transition: transform 80ms ease, filter 80ms ease;
+}
+.sched-grid .cell[aria-checked="true"] {
+  background: color-mix(in srgb, var(--color-green) 88%, var(--color-surface));
+  border-color: transparent;
+}
+.sched-grid .cell:hover {
+  filter: brightness(1.12);
+  transform: scale(1.06);
+  z-index: 1;
+}
+
+/* ---------- Sửa sau double-check Vòng 7b ---------- */
+/* Nhóm nút phân đoạn trong danh mục Website ôm gọn nội dung thay vì giãn thừa khoảng trắng ở 360 px */
+.cat-row .seg {
+  width: fit-content;
+}
+/* Thanh tab trên điện thoại 360 px hiển thị đủ cả 3 tab (không bị cắt chữ "Luôn cho phép (0") */
+@media (max-width: 480px) {
+  .tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+  .tabs button {
+    flex: 1 1 auto;
+    padding: 0 var(--space-2);
+    font-size: var(--text-sm);
+  }
+}
+
+
+

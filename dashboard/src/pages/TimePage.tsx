@@ -67,7 +67,6 @@ export default function TimePage() {
                   <span><i className="swatch" style={{ background: "var(--color-coral-soft)", border: "1px solid var(--color-border)" }} /> Giờ nghỉ (khóa máy)</span>
                 </div>
                 <div className="sched-desktop">
-                  <p className="small muted" style={{ marginBottom: "var(--space-2)" }}>Kéo chuột để tô nhiều ô. Bàn phím: mũi tên để di chuyển, Space để đổi.</p>
                   <ScheduleGrid value={draft.schedule} onChange={(s) => set((d) => (d.schedule = s))} />
                 </div>
                 <div className="sched-mobile">

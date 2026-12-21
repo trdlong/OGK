@@ -8,6 +8,8 @@ An toàn:
 - Chỉ mở các thao tác ở MỨC QUYỀN CỦA TRẺ: xem trạng thái/thời gian còn lại, gửi yêu cầu, báo trạng
   thái biểu tượng, mở trang web của trẻ, ghép đôi lần đầu (khi chưa ghép). KHÔNG có thao tác nào nới
   lỏng chính sách (cộng giờ, mở khóa, tắt lọc chỉ đến từ phụ huynh qua server, có chữ ký/xác thực).
+- Giới hạn tần suất (sliding window) cho các endpoint gửi yêu cầu và ghép đôi (`/requests/*`, `/pair`)
+  nhằm tránh tiến trình dưới tài khoản trẻ gửi yêu cầu hàng loạt; không giới hạn `/status` và `/tray/beat`.
 """
 from __future__ import annotations
 
@@ -16,26 +18,47 @@ import json
 import logging
 import secrets
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 log = logging.getLogger("ogk.localapi")
 MAX_BODY = 16 * 1024
+RATE_LIMITED_PATHS = {"/requests/more-time", "/requests/wrong-block", "/pair"}
 
 
 class LocalApiServer:
-    def __init__(self, runtime, port: int, data_dir: Path):
+    def __init__(self, runtime, port: int, data_dir: Path, rate_limit: int = 10, rate_window: float = 60.0):
         self.runtime = runtime
         self.port = port
         self.token = secrets.token_urlsafe(32)
         self.token_path = Path(data_dir) / "ipc" / "tray_token"
+        self.rate_limit = rate_limit
+        self.rate_window = rate_window
+        self._hits: dict[str, list[float]] = {}
+        self._hits_lock = threading.Lock()
         self._srv: ThreadingHTTPServer | None = None
+
+    def _allow(self, path: str) -> bool:
+        """Giới hạn tần suất theo đường dẫn cho thao tác ghi của trẻ (mặc định 10 lần / 60 giây)."""
+        if path not in RATE_LIMITED_PATHS or self.rate_limit <= 0:
+            return True
+        now = time.monotonic()
+        cutoff = now - self.rate_window
+        with self._hits_lock:
+            recent = [t for t in self._hits.get(path, []) if t > cutoff]
+            if len(recent) >= self.rate_limit:
+                self._hits[path] = recent
+                return False
+            recent.append(now)
+            self._hits[path] = recent
+            return True
 
     def start(self) -> None:
         self.token_path.parent.mkdir(parents=True, exist_ok=True)
         self.token_path.write_text(json.dumps({"port": self.port, "token": self.token}), encoding="utf-8")
-        rt, token = self.runtime, self.token
+        rt, token, allow = self.runtime, self.token, self._allow
 
         class Handler(BaseHTTPRequestHandler):
             def _send(self, code: int, obj) -> None:
@@ -80,6 +103,9 @@ class LocalApiServer:
                     self._send(400, {"detail": "Dữ liệu không hợp lệ"})
                     return
                 path = urlparse(self.path).path
+                if not allow(path):
+                    self._send(429, {"detail": "Em gửi hơi nhanh, đợi một lát rồi thử lại nhé."})
+                    return
                 try:
                     if path == "/tray/beat":
                         rt.tray_beat(data)

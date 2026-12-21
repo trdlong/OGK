@@ -1,9 +1,9 @@
-// Tổng quan: thẻ từng trẻ (đã dùng/hạn mức hôm nay, trạng thái thiết bị, yêu cầu đang chờ) + nút nhanh
-// Khóa ngay / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
-// Trạng thái chỉ khẳng định khi có máy đang trực tuyến; máy ngoại tuyến thì ghi rõ đó là trạng thái LẦN CUỐI
-// (trước đây thẻ vừa ghi "Đang dùng được" vừa ghi "Ngoại tuyến 3 giờ trước" — tự mâu thuẫn).
-import { useState } from "react";
-import { api, Child } from "../api";
+// Tổng quan: thẻ từng trẻ (đã dùng/hạn mức hôm nay, trạng thái thiết bị, duyệt nhanh yêu cầu đang chờ)
+// + nút nhanh Khóa ngay / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
+// Trạng thái chỉ khẳng định khi có máy đang trực tuyến; máy ngoại tuyến thì ghi rõ đó là trạng thái LẦN CUỐI.
+import { useCallback, useEffect, useState } from "react";
+import { api, Child, ChildRequest } from "../api";
+import { DecideRequestModal } from "../components/DecideRequestModal";
 import { Avatar, Icon } from "../components/Illustrations";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressRing, useToast } from "../components/ui";
 import { minutesText, relative, timeOnly } from "../format";
@@ -19,30 +19,67 @@ const STATE_LABEL: Record<string, { text: string; tone: "ok" | "warn" | "danger"
   unknown: { text: "Chưa có dữ liệu", tone: "neutral" },
 };
 
-export async function sendCommand(childId: number, type: "lock" | "unlock" | "add_time", toast: (t: string, tone?: any) => void, minutes = 15) {
+function formatLatency(ms: number): string {
+  if (ms < 1000) return `${Math.max(1, Math.round(ms))} ms`;
+  return `${(ms / 1000).toFixed(1).replace(".", ",")} giây`;
+}
+
+export async function sendCommand(
+  childId: number,
+  type: "lock" | "unlock" | "add_time",
+  toast: (t: string, tone?: any) => void,
+  minutes = 15,
+  onAck?: () => void,
+) {
   const labels = { lock: "Khóa ngay", unlock: "Mở khóa", add_time: `Cộng ${minutes} phút` };
+  const t0 = performance.now();
   try {
-    const r = await api<{ command_ids: number[]; delivered_live: string[] }>(`/children/${childId}/commands`, { method: "POST", body: { type, minutes } });
+    const r = await api<{ command_ids: number[]; delivered_live: string[] }>(`/children/${childId}/commands`, {
+      method: "POST",
+      body: { type, minutes },
+    });
+    const live = r.delivered_live.length > 0;
     toast(
-      r.delivered_live.length
-        ? `${labels[type]}: đã gửi, máy của con nhận trong vài giây.`
+      live
+        ? `${labels[type]}: đã gửi qua WebSocket, chờ máy của con xác nhận…`
         : `${labels[type]}: đã lưu. Máy của con đang tắt hoặc mất mạng — sẽ nhận khi kết nối lại.`,
       "ok",
     );
-    setTimeout(async () => {
-      try {
-        const s = await api<{ status: string }>(`/commands/${r.command_ids[0]}`);
-        if (s.status === "acked") toast(`Máy của con đã xác nhận: ${labels[type]}.`, "ok");
-      } catch {
-        /* bỏ qua */
-      }
-    }, 3000);
+    // Hỏi nhanh trạng thái xác nhận (mỗi 350 ms, tối đa ~5,6 giây) để phản hồi ngay khi Agent ack qua WebSocket
+    if (live && r.command_ids[0]) {
+      const cmdId = r.command_ids[0];
+      let tries = 0;
+      const pollAck = async () => {
+        tries += 1;
+        try {
+          const s = await api<{ status: string }>(`/commands/${cmdId}`);
+          if (s.status === "acked") {
+            const elapsed = performance.now() - t0;
+            toast(`Máy của con đã xác nhận: ${labels[type]} (${formatLatency(elapsed)}).`, "ok");
+            onAck?.();
+            return;
+          }
+        } catch {
+          return;
+        }
+        if (tries < 16) setTimeout(pollAck, 350);
+      };
+      setTimeout(pollAck, 250);
+    }
   } catch (e: any) {
     toast(e.message, "error");
   }
 }
 
-function ChildCard({ child }: { child: Child }) {
+function ChildCard({
+  child,
+  pending,
+  onDecide,
+}: {
+  child: Child;
+  pending: ChildRequest[];
+  onDecide: (req: ChildRequest, approve: boolean) => void;
+}) {
   const toast = useToast();
   const { refreshChildren } = useApp();
   const [busy, setBusy] = useState<string | null>(null);
@@ -52,11 +89,15 @@ function ChildCard({ child }: { child: Child }) {
   const state = !dev || live ? known : { text: "Máy đang tắt hoặc mất mạng", tone: "neutral" as const };
   const run = async (t: "lock" | "unlock" | "add_time") => {
     setBusy(t);
-    await sendCommand(child.id, t, toast);
+    await sendCommand(child.id, t, toast, 15, () => {
+      refreshChildren();
+    });
     setBusy(null);
     setTimeout(refreshChildren, 2500);
   };
   const noDevice = child.devices.length === 0;
+  const firstReq = pending[0];
+
   return (
     <Card as="article" className="child-card">
       <div className="top">
@@ -76,7 +117,11 @@ function ChildCard({ child }: { child: Child }) {
         </div>
       </div>
       <div className="ring-wrap">
-        <ProgressRing value={child.used_today_min} max={child.quota_today_min} label={`Đã dùng ${child.used_today_min} trên ${child.quota_today_min} phút hôm nay`} />
+        <ProgressRing
+          value={child.used_today_min}
+          max={child.quota_today_min}
+          label={`Đã dùng ${child.used_today_min} trên ${child.quota_today_min} phút hôm nay`}
+        />
         <div className="ring-label">
           <span className="muted small">Hôm nay đã dùng</span>
           <strong className="num">{minutesText(child.used_today_min)}</strong>
@@ -100,11 +145,38 @@ function ChildCard({ child }: { child: Child }) {
             </div>
           ))
         )}
-        {child.pending_requests > 0 && (
+        {firstReq ? (
+          <div className="pending-req-box">
+            <div className="pending-req-head">
+              <Icon name="inbox" size={18} />
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <strong>
+                  {firstReq.kind === "more_time"
+                    ? `Xin thêm ${firstReq.minutes} phút`
+                    : `Báo chặn nhầm ${firstReq.subject}`}
+                </strong>
+                {firstReq.reason && <div className="small">“{firstReq.reason}”</div>}
+              </div>
+            </div>
+            <div className="pending-req-actions">
+              <Button size="sm" variant="primary" onClick={() => onDecide(firstReq, true)}>
+                Đồng ý
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => onDecide(firstReq, false)}>
+                Từ chối
+              </Button>
+              {child.pending_requests > 1 && (
+                <a href="#/requests" className="small" style={{ marginLeft: "auto", fontWeight: 600 }}>
+                  +{child.pending_requests - 1} khác →
+                </a>
+              )}
+            </div>
+          </div>
+        ) : child.pending_requests > 0 ? (
           <a href="#/requests" className="alert alert-warn" style={{ textDecoration: "none" }}>
             <Icon name="inbox" size={18} /> {child.pending_requests} yêu cầu của con đang chờ bạn trả lời
           </a>
-        )}
+        ) : null}
       </div>
       {noDevice ? (
         <Button variant="light" onClick={() => navigate("/children")}>
@@ -112,13 +184,28 @@ function ChildCard({ child }: { child: Child }) {
         </Button>
       ) : (
         <div className="quick-actions">
-          <Button variant="danger" onClick={() => run("lock")} loading={busy === "lock"} aria-label={`Khóa ngay máy của ${child.display_name}`}>
+          <Button
+            variant="danger"
+            onClick={() => run("lock")}
+            loading={busy === "lock"}
+            aria-label={`Khóa ngay máy của ${child.display_name}`}
+          >
             <Icon name="lock" size={18} /> Khóa ngay
           </Button>
-          <Button variant="secondary" onClick={() => run("unlock")} loading={busy === "unlock"} aria-label={`Mở khóa máy của ${child.display_name} đến hết hôm nay`}>
+          <Button
+            variant="secondary"
+            onClick={() => run("unlock")}
+            loading={busy === "unlock"}
+            aria-label={`Mở khóa máy của ${child.display_name} đến hết hôm nay`}
+          >
             <Icon name="unlock" size={18} /> Mở khóa
           </Button>
-          <Button variant="primary" onClick={() => run("add_time")} loading={busy === "add_time"} aria-label={`Cộng 15 phút cho ${child.display_name}`}>
+          <Button
+            variant="primary"
+            onClick={() => run("add_time")}
+            loading={busy === "add_time"}
+            aria-label={`Cộng 15 phút cho ${child.display_name}`}
+          >
             +15 phút
           </Button>
         </div>
@@ -129,7 +216,28 @@ function ChildCard({ child }: { child: Child }) {
 
 export default function Overview() {
   const { children, childrenError, childrenLoaded, refreshChildren, me } = useApp();
+  const [pendingReqs, setPendingReqs] = useState<ChildRequest[]>([]);
+  const [deciding, setDeciding] = useState<{ req: ChildRequest; approve: boolean } | null>(null);
   const pause = me?.parent?.pause_until;
+  const pendingTotal = children.reduce((s, c) => s + c.pending_requests, 0);
+
+  const loadPending = useCallback(async () => {
+    if (pendingTotal === 0) {
+      setPendingReqs([]);
+      return;
+    }
+    try {
+      const r = await api<{ items: ChildRequest[] }>("/requests?status=pending&page_size=20");
+      setPendingReqs(r.items);
+    } catch {
+      /* giữ nguyên liên kết dự phòng sang #/requests */
+    }
+  }, [pendingTotal]);
+
+  useEffect(() => {
+    loadPending();
+  }, [loadPending, children]);
+
   return (
     <>
       <div className="page-head">
@@ -160,9 +268,26 @@ export default function Overview() {
       ) : (
         <div className="grid child-grid">
           {children.map((c) => (
-            <ChildCard key={c.id} child={c} />
+            <ChildCard
+              key={c.id}
+              child={c}
+              pending={pendingReqs.filter((r) => r.child_id === c.id)}
+              onDecide={(req, approve) => setDeciding({ req: { ...req, child_name: req.child_name ?? c.display_name }, approve })}
+            />
           ))}
         </div>
+      )}
+      {deciding && (
+        <DecideRequestModal
+          req={deciding.req}
+          approve={deciding.approve}
+          onClose={() => setDeciding(null)}
+          onDone={() => {
+            setDeciding(null);
+            refreshChildren();
+            loadPending();
+          }}
+        />
       )}
     </>
   );

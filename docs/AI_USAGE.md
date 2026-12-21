@@ -6,9 +6,9 @@
 
 | Mục | Thông tin |
 |---|---|
-| Công cụ | **Claude Code** (ứng dụng desktop, thẻ Code) của Anthropic |
-| Mô hình | **Claude Opus 5.5** (`claude-opus-5-5`) — phiên chính và các "subagent" do phiên chính giao việc |
-| Thời gian | Nhiều phiên từ 16/11 đến 10/12/2026 (theo lịch sử commit: 16–17/11, 20/11, 05–06/12, 10/12) |
+| Công cụ | **Claude Code** (Anthropic — giai đoạn dựng khung và các phiên đầu) · **Google Antigravity** (phiên 21/12/2026 rà soát, hoàn thiện UI/UX Vòng 7 và đồng bộ tài liệu phần Minh) |
+| Mô hình | **Claude Opus 5.5** (`claude-opus-5-5`) và mô hình ngôn ngữ lớn trong **Google Antigravity** |
+| Thời gian | Nhiều phiên từ 16/11 đến 21/12/2026 (theo lịch sử commit: 16–17/11, 20/11, 05–06/12, 10/12, 19–21/12) |
 | Đầu vào | Tệp yêu cầu `PROMPT_OGK.md` do nhóm soạn. Trong các phiên 16–20/11 **chưa có** tệp đề trong thư mục (xem `docs/QUYET_DINH_THIET_KE.md` QĐ0); tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được nhóm thêm ngày 22/11/2026 và dùng để rà soát, đối chiếu trong các phiên tháng 12 |
 | Quyền | AI chạy lệnh trên máy phát triển **không có quyền Administrator**; người dùng cho phép tải Node.js bản zip chính thức (đã kiểm SHA-256) |
 
@@ -19,16 +19,16 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | Phần | Do AI | Ghi chú | Đã kiểm chứng ra sao (nhóm điền) |
 |---|---|---|---|
 | `server/` — FastAPI, mô hình dữ liệu, bảo mật, API | Sinh mã | Phiên chính viết | |
-| `agent/` — đếm giờ, chống chỉnh đồng hồ, DNS proxy, chặn ứng dụng, đồng bộ, Tray UI, dịch vụ Windows | Sinh mã | Chế độ service **chưa chạy thật** (cần Admin) | |
-| `dashboard/` — React + TypeScript, hệ thống thiết kế | Sinh mã | AI tự chụp ảnh giao diện và sửa lỗi qua 6 vòng (109 ảnh dashboard, vòng 6 thêm 17 ảnh cửa sổ Tray — `docs/screenshots/DANH_GIA.md`) | |
-| `tests/` — 121 test (unit + tích hợp) | Sinh mã | 121/121 đạt trên máy phát triển (10/12 và 19/12/2026); bản sao sạch đã chạy đạt ở mốc 97 test (20/11/2026) | |
-| `tools/` — sinh chứng chỉ, đo M4, chụp ảnh, e2e, dựng tài liệu | Sinh mã | | |
-| `server/data/categories.csv` (≥ 200 mục) | Sinh dữ liệu | Phân loại theo hiểu biết của mô hình — cần rà lại | |
-| Các tệp `.bat`, `tools/dns_config.ps1` | Sinh mã | Phần cần Admin chưa chạy | |
-| `README.md`, `docs/QUYET_DINH_THIET_KE.md`, `docs/TRACEABILITY.md`, `docs/CHUA_KIEM_CHUNG.md`, `agent/HUONG_DAN_CAI_DICH_VU.md`, `demo/KichBanDemo.md`, tệp này | Bản nháp do phiên chính viết | | |
-| `docs/GIAO_THUC.md`, `docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`, `docs/THREATMODEL.md` | Bản nháp do subagent viết, phiên chính rà | Hai lượt rà này phát hiện 15+ điểm mã lệch đặc tả, đã sửa (QĐ16) | |
-| `docs/BaoCaoKyThuatMang.pdf` (M1–M6) | Bản nháp; **số đo M4 là số chạy thật** ở chế độ dev | Ảnh Wireshark, thử vượt rào, đo chế độ service: chưa làm | |
-| `docs/BaoCao.docx`, `docs/GiaiThichCode.pdf` | Bản nháp do subagent viết | Mục phân công/đóng góp **để trống** | |
+| `agent/` — đếm giờ, chống chỉnh đồng hồ, DNS proxy, chặn ứng dụng, đồng bộ, Tray UI, dịch vụ Windows | Sinh mã | Chế độ service **chưa chạy thật** (cần Admin) | Minh đã rà & gia cố `ws_client.py`, `ipc/local_api.py` (thêm rate limit), `tray/windows/home.py`; chạy E2E tiến trình thật ĐẠT 5/5 (21/12/2026). Chế độ service chờ Bảo kiểm trên máy ảo |
+| `dashboard/` — React 19 + TypeScript, hệ thống thiết kế | Sinh mã | Tự chụp ảnh giao diện và sửa lỗi qua **7 vòng** (109 ảnh dashboard/vòng + ảnh cửa sổ Tray — `docs/screenshots/DANH_GIA.md`) | Minh đã rà mã, hoàn thiện 5 hạng mục UI/UX Vòng 7, chạy `tsc --noEmit` + `vite build` sạch, kiểm chứng 109 ảnh (0 lỗi console, 0 kết nối ngoài, 0 cuộn ngang — 21/12/2026) |
+| `tests/` — **125 test** (87 unit + 38 tích hợp) | Sinh mã | 125/125 đạt trên máy Windows phát triển (21/12/2026); đã bổ sung 4 test phần Realtime/IPC của Minh và sửa fallback `notepad.exe` trên Windows 11 | Minh đã chạy toàn bộ 125/125 PASSED, lưu `pytest_output.txt`, `junit.xml`, `summary.txt`, ảnh `pytest_pass.png` và chạy `e2e_demo_check.py` ĐẠT (21/12/2026) |
+| `tools/` — sinh chứng chỉ, đo M4, chụp ảnh, e2e, dựng tài liệu | Sinh mã | | Minh đã chạy thực tế `screenshot_ui.py`, `e2e_demo_check.py`, `count_tests.py`, `check_bat.py`, `build_baocao.py` (21/12/2026) |
+| `server/data/categories.csv` (≥ 200 mục) | Sinh dữ liệu | Phân loại theo hiểu biết của mô hình — cần rà lại | *(Chờ Long rà lại)* |
+| Các tệp `.bat`, `tools/dns_config.ps1` | Sinh mã | Phần cần Admin chưa chạy | Đã kiểm định dạng ASCII + CRLF bằng `tools/check_bat.py` (15/15 tệp, 0 lỗi — 21/12/2026); phần Admin chờ máy ảo |
+| `README.md`, `docs/QUYET_DINH_THIET_KE.md`, `docs/TRACEABILITY.md`, `docs/CHUA_KIEM_CHUNG.md`, `agent/HUONG_DAN_CAI_DICH_VU.md`, `demo/KichBanDemo.md`, tệp này | Bản nháp do AI hỗ trợ viết | | Minh đã rà, cập nhật `KichBanDemo.md`, `PRIVACY_CHO_EM.md`, `DANH_GIA.md`, `TRACEABILITY.md`, `workload/MINH_Frontend_Realtime.md`, `AI_USAGE.md` khớp mã nguồn thật (21/12/2026) |
+| `docs/GIAO_THUC.md`, `docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`, `docs/THREATMODEL.md` | Bản nháp do subagent viết, phiên chính rà | Hai lượt rà này phát hiện 15+ điểm mã lệch đặc tả, đã sửa (QĐ16) | Minh đã đối chiếu `PRIVACY_CHO_EM.md` với `ChildApp.tsx` và `PRIVACY.md` (21/12/2026); phần pháp lý Luật 91/2025/QH15 đã kiểm 19/12/2026 |
+| `docs/BaoCaoKyThuatMang.pdf` (M1–M6) | Bản nháp; **số đo M4 là số chạy thật** ở chế độ dev | Ảnh Wireshark, thử vượt rào, đo chế độ service: chưa làm | *(Chờ Bảo đo thực nghiệm M1/M3/M4 chế độ service & LAN)* |
+| `docs/BaoCao.docx`, `docs/GiaiThichCode.pdf` | Bản nháp do AI hỗ trợ viết | Mục phân công/đóng góp **để trống** cho nhóm điền | Minh đã rà và sửa 12 điểm lỗi thời trong `tools/build_baocao.py`, dựng lại `docs/BaoCao.docx` kèm ảnh Vòng 7 và ảnh kết quả test thật 125/125 (21/12/2026) |
 | `GeminiWork/` — bản dựng lại độc lập "OpenGuard Kids Studio v3" (115 tệp), nhóm thêm ngày 07/12/2026 | **Không** do các phiên Claude Code ghi trong tệp này tạo ra | Đã xóa khỏi repo ngày 19/12/2026 (commit `2e96064`), không thuộc bản nộp; chỉ còn trong lịch sử commit | |
 
 ### 2.1. Các phiên sau 17/11/2026 (Claude Code — nhóm đối chiếu lại với lịch sử commit)
@@ -39,6 +39,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | 05/12 | Giao diện tông xanh dương sáng/tối, làm lại hệ thống nút, sửa UI/UX trước demo | QĐ20–QĐ21 |
 | 06/12 | Tường lửa không chặn DNS thượng nguồn của chính OGK, kèm test | QĐ22 |
 | 10/12 | Nhật ký cho trẻ không hiện mã thô; trang chặn web tông xanh; hai cookie riêng cho phụ huynh và trang của trẻ; `demo_web.bat` (demo chặn web thật trên một máy); báo cáo ứng dụng đếm theo ứng dụng, bỏ dịch vụ nền; gọn tệp `.bat`; viết lại README; trình bày lại `BaoCaoKyThuatMang.pdf` theo kiểu LaTeX và `THREATMODEL.md` (nội dung giữ nguyên) | Lịch sử commit 10/12 |
+| 21/12 | Hoàn thiện mảng Minh (Google Antigravity): 5 cải tiến UI/UX Vòng 7 (`DecideRequestModal`, duyệt yêu cầu ngay trên Tổng quan, ẩn bộ chọn trẻ trên trang xem chung, nhãn "Xóa hồ sơ", sửa sidebar xuống dòng, lịch tuần 7×48 chia 4 buổi + tổng giờ) + poll ack WebSocket nhanh; rate limit cục bộ `local_api.py`, nối lại nhanh sau `4401` trên `ws_client.py`, chống tràn chữ `home.py`; thêm 4 unit test (`125/125` xanh), chạy E2E ĐẠT, chụp lại 109 ảnh Vòng 7, đồng bộ `workload/MINH_Frontend_Realtime.md`, `KichBanDemo.md`, `PRIVACY_CHO_EM.md`, `BaoCao.docx` | Vòng 7 (`DANH_GIA.md`) |
 
 ## 3. Những gì AI KHÔNG làm / không bịa
 
@@ -53,7 +54,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 |---|---|---|
 | Hiểu và giải thích được từng tệp, từng hàm | `docs/GiaiThichCode.pdf` + đọc mã | |
 | Chạy `setup.bat`, `run_demo.bat`, đi hết luồng demo bằng tay (có Tray thật, lớp phủ khóa thật) | README mục 2–3 | |
-| Chạy `run_tests.bat`, chụp ảnh kết quả | README mục 7 | |
+| Chạy `run_tests.bat`, chụp ảnh kết quả | README mục 7 | ✔ Đã chạy 125/125 PASSED (21/12/2026) — ảnh chụp `tests/results/pytest_pass.png` và E2E ĐẠT `tests/results/e2e_demo.txt` |
 | Cài chế độ service trên **máy ảo**, kiểm từng mục | `docs/CHUA_KIEM_CHUNG.md` | |
 | Xem bằng mắt 10 cửa sổ Tray | `python -m ogk_agent.tray --demo-windows` | |
 | Đo M4 ở chế độ service/LAN, chụp Wireshark (M1), thử 9 kỹ thuật vượt rào (M3) | `docs/BaoCaoKyThuatMang.pdf` | |

@@ -105,6 +105,9 @@ function ParentShell({ path }: { path: string }) {
     "/settings": <SettingsPage />,
   };
   const current = pages[path] ? path : "/";
+  // Chỉ hiện bộ chọn trẻ trên các trang thao tác theo TỪNG trẻ (Tổng quan, Trẻ và thiết bị, Yêu cầu, Nhật ký xem tất cả)
+  const showChildPicker =
+    children.length > 0 && new Set(["/time", "/apps", "/web", "/reports", "/tasks", "/settings"]).has(current);
   return (
     <div className="shell">
       <a className="skip-link" href="#main">Bỏ qua điều hướng</a>
@@ -132,7 +135,7 @@ function ParentShell({ path }: { path: string }) {
           <Brand />
         </a>
         <span className="spacer" />
-        {children.length > 0 && (
+        {showChildPicker && (
           <>
             <label htmlFor="child-picker" className="sr-only">Chọn trẻ</label>
             <select id="child-picker" className="child-picker" value={childId ?? ""} onChange={(e) => setChildId(Number(e.target.value))}>

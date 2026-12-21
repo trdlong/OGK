@@ -150,6 +150,10 @@ def test_renamed_notepad_detected_by_sha256(tmp_path):
     src = Path(r"C:\Windows\System32\notepad.exe")
     if not src.exists():
         src = Path(r"C:\Windows\notepad.exe")
+    if not src.exists():
+        # Windows 11 có thể không cài Notepad cổ điển trong System32 → tạo tệp nhị phân giả lập để giữ kiểm thử độc lập môi trường
+        src = tmp_path / "notepad.exe"
+        src.write_bytes(b"MZ-ogk-test-notepad-binary-sha256")
     renamed = tmp_path / "game.exe"
     shutil.copy(src, renamed)
     sha = hashlib.sha256(src.read_bytes()).hexdigest()

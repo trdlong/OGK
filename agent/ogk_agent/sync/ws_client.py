@@ -76,15 +76,17 @@ class WsClient(threading.Thread):
                 self._wake.wait(5)
                 self._wake.clear()
                 continue
+            refreshed = False
             try:
                 self._session()
                 backoff = 1.0
             except Exception as exc:
                 log.info("WebSocket ngắt (%s), nối lại sau %.0f giây", exc, backoff)
-                # 4401 = token hết hạn → nhờ heartbeat/refresh làm mới token trước lần nối sau
+                # 4401 = token hết hạn → làm mới token ngay và nối lại sớm để giữ kênh lệnh khẩn < 5 giây
                 if "4401" in str(exc):
                     try:
                         self.api.refresh()
+                        refreshed = True
                     except DeviceRevoked as rev:  # thiết bị đã bị gỡ → về "chưa ghép đôi", thôi nối lại
                         self.handler.on_revoked(rev.detail)
                     except Exception:
@@ -92,6 +94,11 @@ class WsClient(threading.Thread):
             finally:
                 self.connected = False
                 self._conn = None
+            if refreshed:
+                backoff = 1.0
+                if self._wake.wait(0.2):
+                    self._wake.clear()
+                continue
             if self._wake.wait(backoff + random.uniform(0, 0.5)):
                 self._wake.clear()
                 backoff = 1.0

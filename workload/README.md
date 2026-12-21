@@ -6,11 +6,11 @@
 
 ## 1. Kết quả bốc thăm ngẫu nhiên & Phân vai chính thức
 
-| Thành viên | Vai trò đảm nhiệm | Khối lượng | Trọng tâm chuyên môn |
-|---|---|:---:|---|
-| **LONG** | **Thành viên 1: Kỹ sư Backend, Bảo mật & CSDL** *(Backend & Security Engineer)* | **33.3%** | Server FastAPI, CSDL 15 bảng, Mật mã học (Argon2id, AES-GCM, Ed25519), Phân quyền chống IDOR, Tự dọn rác 90 ngày. |
-| **BẢO** | **Thành viên 2: Kỹ sư Mạng & Hệ thống Agent** *(Network & Agent Systems Engineer)* | **33.3%** | Windows Service (LocalSystem), DNS Proxy UDP, Chặn DoH, SafeSearch, Chặn app bằng SHA-256, Báo cáo kỹ thuật mạng M1–M6. |
-| **MINH** | **Thành viên 3: Kỹ sư Giao diện, Thời gian thực & Tích hợp** *(Frontend & Real-time Engineer)* | **33.3%** | React TypeScript Dashboard, WebSocket 2 chiều (<0.1s), Giao diện Tray/Màn hình khóa ân hạn 60s, Kịch bản & Quay Demo. |
+| Thành viên | MSSV | Vai trò đảm nhiệm | Khối lượng | Trọng tâm chuyên môn |
+|---|---:|---|:---:|---|
+| **Trần Đức Long** | `25122078` | **Thành viên 1: Kỹ sư Backend, Bảo mật & CSDL** *(Backend & Security Engineer)* | **33.3%** | Server FastAPI, CSDL 15 bảng, Mật mã học (Argon2id, AES-GCM, Ed25519), Phân quyền chống IDOR, Tự dọn rác 90 ngày. |
+| **Nguyễn Gia Bảo** | `25122062` | **Thành viên 2: Kỹ sư Mạng & Hệ thống Agent** *(Network & Agent Systems Engineer)* | **33.3%** | Windows Service (LocalSystem), DNS Proxy UDP/TCP, Chặn DoH, SafeSearch, Chặn app bằng SHA-256, Báo cáo kỹ thuật mạng M1–M6. |
+| **Lê Quang Minh** | `25122052` | **Thành viên 3: Kỹ sư Giao diện, Thời gian thực & Tích hợp** *(Frontend & Real-time Engineer)* | **33.3%** | React 19 TypeScript Dashboard, WebSocket 2 chiều (<0.1s), Giao diện Tray/Màn hình khóa ân hạn 60s, Kịch bản & Quay Demo, Báo cáo chính. |
 
 ---
 
@@ -18,9 +18,9 @@
 
 Mỗi thành viên có một bản cẩm nang nhiệm vụ độc lập, bao gồm: danh sách file code sở hữu, tài liệu phụ trách, bộ test tự động sở hữu, ngân hàng câu hỏi vấn đáp "phao cứu sinh", và thao tác trong buổi Demo:
 
-1. 📘 [Nhiệm vụ của LONG — Backend & Security](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/workload/LONG_Backend_Security.md)
-2. 📗 [Nhiệm vụ của BẢO — Network & Agent Systems](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/workload/BAO_Network_Agent.md)
-3. 📙 [Nhiệm vụ của MINH — Frontend & Realtime](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/workload/MINH_Frontend_Realtime.md)
+1. 📘 [Nhiệm vụ của LONG — Backend & Security](LONG_Backend_Security.md)
+2. 📗 [Nhiệm vụ của BẢO — Network & Agent Systems](BAO_Network_Agent.md)
+3. 📙 [Nhiệm vụ của MINH — Frontend & Realtime](MINH_Frontend_Realtime.md)
 
 ---
 

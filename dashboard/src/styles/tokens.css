@@ -68,7 +68,7 @@
   --shadow-md: 0 6px 20px rgba(31, 42, 46, 0.08);
   --shadow-lg: 0 16px 40px rgba(31, 42, 46, 0.16);
   --touch: 44px;
-  --sidebar-w: 248px;
+  --sidebar-w: 264px;
   --bottomnav-h: 64px;
   --transition: 160ms ease;
 }

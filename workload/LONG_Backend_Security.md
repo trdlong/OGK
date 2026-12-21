@@ -1,5 +1,5 @@
-# KẾ HOẠCH NHIỆM VỤ CÁ NHÂN — THÀNH VIÊN 1: LONG
-**Họ tên:** LONG · **Vai trò:** Kỹ sư Backend, Bảo mật & Cơ sở dữ liệu *(Backend & Security Engineer)*  
+# KẾ HOẠCH NHIỆM VỤ CÁ NHÂN — THÀNH VIÊN 1: TRẦN ĐỨC LONG
+**Họ tên:** Trần Đức Long · **MSSV:** `25122078` · **Vai trò:** Kỹ sư Backend, Bảo mật & Cơ sở dữ liệu *(Backend & Security Engineer)*  
 **Workload:** **33.3%** khối lượng đồ án · **Mã nguồn chính:** `server/`
 
 ---
