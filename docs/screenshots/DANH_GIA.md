@@ -99,3 +99,17 @@ Toàn bộ 5 hạng mục tồn đọng từ Vòng 6 đã được hiện thực
 | 28 | Trung bình | `overview_*`, `children_*`, `requests_*`, `audit_*` | Bộ chọn trẻ (`#child-picker`) xuất hiện thừa ở thanh trên trên các trang xem toàn bộ trẻ | Chỉ hiển thị `#child-picker` ở 6 trang thao tác theo từng trẻ (`/time`, `/apps`, `/web`, `/reports`, `/tasks`, `/settings`) |
 | 29 | Trung bình | `time_768`, `time_1280` | Lịch tuần 7×48 một mảng xanh liền khó đọc giờ và không thấy tổng giờ; lần chụp đầu của Vòng 7 phát hiện cột `Tổng` hơi bị chạm mép ở `768 px` | Chia rõ 4 khung buổi (**Đêm / Sáng / Chiều / Tối**), rãnh ngăn mỗi 6 giờ, cột **Tổng** giờ từng ngày, dòng trạng thái trực tiếp khi trỏ/bàn phím; tinh chỉnh chiều rộng cột để vừa khít hoàn toàn cả ở `768 px` và `1280 px` |
 
+## Vòng 7b — Tổng rà soát toàn bộ ảnh Dashboard & Tray (109 ảnh Dashboard + 17 ảnh Tray, 2026-12-21)
+
+Rà soát thủ công từng ảnh ở cả `docs/screenshots/` và `docs/screenshots/tray/` trước khi dựng lại toàn bộ tài liệu PDF/DOCX. Máy đo Dashboard: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang**.
+
+| # | Mức | Màn hình | Lỗi phát hiện khi double-check | Cách sửa & xác minh |
+|---|---|---|---|---|
+| 30 | **Nghiêm trọng (riêng tư & nội dung)** | `tray/lock_demo.png` & toàn bộ `tray/*.png` | Ảnh `lock_demo.png` cũ thực chất chụp nhầm cửa sổ File Explorer của máy dev (lộ danh sách tệp cá nhân) do cửa sổ demo mất tiêu điểm; 10 ảnh Tray còn lại vẫn dùng tông kem/xanh mòng két cũ trước QĐ21 và thiếu 6 ảnh `home_*`, `lock.png` | Viết lại `tools/screenshot_tray.py` bật DPI awareness (`SetProcessDpiAwareness(2)`), căn giữa, nâng `HWND_TOPMOST` và chụp đúng khung client vật lý; chụp mới toàn bộ **17/17 ảnh Tray** tông xanh dương QĐ21 và kiểm mắt 100% — `lock_demo.png` hiện đúng màn hình khóa demo kèm số khẩn cấp `111–115` |
+| 31 | Trung bình | `reports_1280` (sáng & tối) | Tooltip Recharts (`T7 12/12`) bị kẹt giữa biểu đồ che mất nhãn trục Y và cột số liệu do vị trí chuột Playwright sau bước đăng nhập | Di chuyển chuột về `(0, 0)` trước mỗi lần chụp trong `tools/screenshot_ui.py` → biểu đồ cột sạch hoàn toàn cả sáng và tối |
+| 32 | Trung bình | `dialog_*` (nhất là `dialog_wipe_confirm_360`, `dialog_pairing_*_360`) | Chụp `full_page=True` cho modal `position: fixed` làm nền tối bị hụt bên dưới và thanh trên cùng (`sticky`) cắt ngang giữa ảnh | Đổi `full_page=False` cho 5 ảnh hộp thoại trong `tools/screenshot_ui.py` → nền tối phủ đều 100% khung nhìn, không bị thanh dính cắt |
+| 33 | Trung bình | `dialog_pairing_consent_360` | Ô tick đồng ý bị rớt xuống thành một dòng riêng phía trên văn bản trên màn hình hẹp 360 px | `Children.tsx`: đặt `flexWrap: "nowrap"`, `flexShrink: 0` cho ô tick, `flex: 1, minWidth: 0` cho nhãn → ô tick thẳng hàng ngang với văn bản |
+| 34 | Trung bình | `apps_360` | Thanh 3 tab (`Luôn chặn / Luôn cho phép / Gán nhóm`) bị cắt mất tab thứ 3 trên 360 px | `app.css`: `@media (max-width: 480px)` cho `.tabs` xuống dòng gọn (`flex-wrap: wrap`) → cả 3 tab hiển thị đầy đủ, cân đối |
+| 35 | Nhỏ | `web_360` | Nhóm nút `.seg` (`Cho phép / Chặn`) kéo giãn hết bề rộng thẻ tạo khoảng trắng thừa bên phải | `app.css`: thêm `.cat-row .seg { width: fit-content; }` → khung nút ôm vừa khít chữ |
+
+

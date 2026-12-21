@@ -474,10 +474,10 @@ def svg_architecture() -> tuple[str, int, int]:
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">', _DEFS,
          f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
     # Máy của trẻ
-    s.append('<rect x="20" y="20" width="520" height="730" rx="16" fill="#fbf6ec" stroke="#e3d9c6" stroke-width="2"/>')
+    s.append('<rect x="20" y="20" width="520" height="730" rx="16" fill="#f7f9fc" stroke="#c8d6e5" stroke-width="2"/>')
     s.append(_t(36, 50, "MÁY CỦA TRẺ (Windows 10/11, tài khoản chuẩn)", 17, "bold", "#1f2a2e"))
-    s.append('<rect x="36" y="66" width="488" height="432" rx="12" fill="#ffffff" stroke="#0f5e63" stroke-width="2.5"/>')
-    s.append(_t(50, 94, "OGK-Agent — Windows Service (LocalSystem)", 16, "bold", "#0f5e63"))
+    s.append('<rect x="36" y="66" width="488" height="432" rx="12" fill="#ffffff" stroke="#1f4e79" stroke-width="2.5"/>')
+    s.append(_t(50, 94, "OGK-Agent — Windows Service (LocalSystem)", 16, "bold", "#1f4e79"))
     s.append(_t(50, 114, "chế độ dev: tiến trình console trong phiên người dùng", 12, fill="#55646a", italic=True))
     s.append(_box(50, 128, 228, 74, "Policy Enforcer", ["quota, lịch 7×48, cảnh báo,", "ân hạn 60 s, khóa máy"]))
     s.append(_box(290, 128, 222, 74, "Timekeeper + Clock Guard", ["đồng hồ đơn điệu,", "chống chỉnh giờ (120 s)"]))
@@ -488,10 +488,10 @@ def svg_architecture() -> tuple[str, int, int]:
     s.append(_box(50, 380, 462, 104, "API cục bộ 127.0.0.1:47913 (ipc/local_api.py)",
                   ["token sinh mới mỗi lần khởi động (X-OGK-Token)",
                    "chỉ thao tác ở mức quyền của trẻ: xem trạng thái, xin thêm giờ,",
-                   "báo chặn nhầm, nhịp biểu tượng — không nới lỏng được luật"], fill="#e3f1ef"))
+                   "báo chặn nhầm, nhịp biểu tượng — không nới lỏng được luật"], fill="#e7f0ff"))
     s.append(_arrow(280, 500, 280, 566, both=True))
-    s.append(_t(292, 530, "HTTP 127.0.0.1 + token cục bộ", 12, "bold", "#0f5e63"))
-    s.append(_t(292, 548, "Tray gửi nhịp mỗi 5 s (F5.9)", 12, fill="#0f5e63"))
+    s.append(_t(292, 530, "HTTP 127.0.0.1 + token cục bộ", 12, "bold", "#1f4e79"))
+    s.append(_t(292, 548, "Tray gửi nhịp mỗi 5 s (F5.9)", 12, fill="#1f4e79"))
     s.append(_box(36, 568, 488, 104, "Tray UI (quyền của trẻ) — pystray + customtkinter",
                   ["biểu tượng khay LUÔN hiện + thông báo khi khởi động (NT1)",
                    "thời gian còn lại, Xin thêm giờ, Em nghĩ bị chặn nhầm",
@@ -501,10 +501,10 @@ def svg_architecture() -> tuple[str, int, int]:
     # Liên kết agent ↔ server
     s.append(_arrow(524, 200, 680, 200, both=True))
     for i, ln in enumerate(["HTTPS + WSS", "TLS ≥ 1.2, ghim SPKI", "heartbeat 60 s", "lệnh khẩn < 5 s"]):
-        s.append(_t(602, 224 + i * 16, ln, 12, "bold" if i == 0 else "normal", "#0f5e63", "middle"))
+        s.append(_t(602, 224 + i * 16, ln, 12, "bold" if i == 0 else "normal", "#1f4e79", "middle"))
     # Server
-    s.append('<rect x="680" y="30" width="500" height="345" rx="12" fill="#ffffff" stroke="#0f5e63" stroke-width="2.5"/>')
-    s.append(_t(696, 58, "OGK-Server — FastAPI + Uvicorn (TLS)", 16, "bold", "#0f5e63"))
+    s.append('<rect x="680" y="30" width="500" height="345" rx="12" fill="#ffffff" stroke="#1f4e79" stroke-width="2.5"/>')
+    s.append(_t(696, 58, "OGK-Server — FastAPI + Uvicorn (TLS)", 16, "bold", "#1f4e79"))
     s.append(_t(696, 78, "https://localhost:8443 · API /api/v1 · OpenAPI", 12, fill="#55646a", italic=True))
     s.append(_box(695, 92, 230, 74, "routers/", ["auth · parent · device · child", "WebSocket /device/ws"]))
     s.append(_box(935, 92, 230, 74, "services/", ["chính sách, ghép đôi, sự kiện,", "báo cáo, xóa dữ liệu, WS hub"]))
@@ -513,13 +513,13 @@ def svg_architecture() -> tuple[str, int, int]:
     s.append(_box(695, 260, 470, 100, "SQLite (WAL) + SQLAlchemy + Alembic",
                   ["15 bảng: parents, children, devices, consents, policies,",
                    "events (7 trường), daily_usage, child_requests, audit_log…",
-                   "trường nhạy cảm mã hóa AES-GCM, token chỉ lưu SHA-256"], fill="#e3f1ef"))
+                   "trường nhạy cảm mã hóa AES-GCM, token chỉ lưu SHA-256"], fill="#e7f0ff"))
     s.append(_arrow(930, 377, 930, 466, both=True))
-    s.append(_t(942, 412, "HTTPS · cookie phiên HttpOnly,", 12, "bold", "#0f5e63"))
-    s.append(_t(942, 430, "Secure, SameSite=Lax + CSRF", 12, "bold", "#0f5e63"))
+    s.append(_t(942, 412, "HTTPS · cookie phiên HttpOnly,", 12, "bold", "#1f4e79"))
+    s.append(_t(942, 430, "Secure, SameSite=Lax + CSRF", 12, "bold", "#1f4e79"))
     # Dashboard
-    s.append('<rect x="680" y="468" width="500" height="206" rx="12" fill="#e3f1ef" stroke="#0f5e63" stroke-width="2.5"/>')
-    s.append(_t(696, 496, "Dashboard — React + Vite + TypeScript", 16, "bold", "#0f5e63"))
+    s.append('<rect x="680" y="468" width="500" height="206" rx="12" fill="#e7f0ff" stroke="#1f4e79" stroke-width="2.5"/>')
+    s.append(_t(696, 496, "Dashboard — React + Vite + TypeScript", 16, "bold", "#1f4e79"))
     s.append(_t(696, 516, "bản build tĩnh dashboard/dist do server phục vụ (không CDN)", 12, fill="#55646a", italic=True))
     s.append(_box(695, 530, 230, 130, "Phụ huynh (parent)",
                   ["tổng quan, khóa ngay/+15 phút", "quota, lịch 7×48, ứng dụng,", "website, yêu cầu của con,",
@@ -545,11 +545,11 @@ def svg_pairing() -> tuple[str, int, int]:
     s = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}">', _DEFS,
          f'<rect width="{W}" height="{H}" fill="#ffffff"/>']
     for k, x in xs.items():
-        fill = "#fff4d6" if k == "T" else "#e3f1ef"
-        s.append(f'<rect x="{x - 90}" y="16" width="180" height="54" rx="10" fill="{fill}" stroke="#0f5e63" stroke-width="2"/>')
-        s.append(_t(x, 40, names[k][0], 15, "bold", "#0b4a4e", "middle"))
+        fill = "#fff4d6" if k == "T" else "#e7f0ff"
+        s.append(f'<rect x="{x - 90}" y="16" width="180" height="54" rx="10" fill="{fill}" stroke="#1f4e79" stroke-width="2"/>')
+        s.append(_t(x, 40, names[k][0], 15, "bold", "#163a5c", "middle"))
         s.append(_t(x, 60, names[k][1], 12, fill="#55646a", anchor="middle"))
-        s.append(f'<line x1="{x}" y1="70" x2="{x}" y2="{H - 12}" stroke="#9fb3b6" stroke-width="1.5" stroke-dasharray="6 5"/>')
+        s.append(f'<line x1="{x}" y1="70" x2="{x}" y2="{H - 12}" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>')
 
     def msg(a, b, y, lines, dash=False):
         x1, x2 = xs[a], xs[b]
@@ -571,7 +571,7 @@ def svg_pairing() -> tuple[str, int, int]:
     note("D", 164, ["3. Phụ huynh đọc nội dung đồng ý,", "tick đồng ý, nhập lại mật khẩu"], w=260)
     msg("D", "S", 250, ["4. POST /children/{id}/pairing", "{consent_accepted, consent_version, password}"])
     note("S", 266, ["5. Ghi bảng consents: ai, lúc nào, IP, phiên bản,", "SHA-256 văn bản + nhật ký consent.given;",
-                    "sinh mã 8 ký tự, hạn 10 phút, dùng một lần (lưu SHA-256)"], w=420, fill="#e3f1ef")
+                    "sinh mã 8 ký tự, hạn 10 phút, dùng một lần (lưu SHA-256)"], w=420, fill="#e7f0ff")
     msg("S", "D", 362, ["6. 201: mã ghép đôi (hiện to, đếm ngược 10 phút)"], dash=True)
     msg("D", "A", 408, ["7. Phụ huynh nhập mã trên máy của trẻ"])
     note("A", 424, ["8. Mở TLS, kiểm pin SPKI TRƯỚC khi gửi byte nào"], w=360)
@@ -615,7 +615,6 @@ def render_diagrams() -> None:
 # =============================================================================
 def ch_00_cover(r: Report) -> None:
     d = r.doc
-    _add_cover_border(d.sections[0])
     r.p("ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=False, after=2)
     r.p("TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, bold=True, after=2)
     r.p("KHOA CÔNG NGHỆ THÔNG TIN", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=10)
@@ -648,8 +647,9 @@ def ch_00_cover(r: Report) -> None:
     r.p("", after=22)
     r.p("Giảng viên hướng dẫn: [ĐIỀN TÊN GIẢNG VIÊN]", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=44)
     r.p("Tp. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True)
-    # Phần nội dung là một section mới để bìa không có số trang và không mang khung viền bìa sang nội dung.
+    # Phần nội dung là một section mới để bìa không có số trang và chỉ trang bìa mang khung viền đôi.
     new = d.add_section(WD_SECTION.NEW_PAGE)
+    _add_cover_border(d.sections[0])
     footer = new.footer
     footer.is_linked_to_previous = False
     fp = footer.paragraphs[0]
