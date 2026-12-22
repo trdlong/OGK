@@ -110,7 +110,7 @@ textarea {
   gap: var(--space-2);
   font-weight: 800;
   font-size: var(--text-lg);
-  color: var(--color-primary-ink);
+  color: var(--color-text);
   text-decoration: none;
   white-space: nowrap;
 }
@@ -815,8 +815,8 @@ table.table {
   align-items: center;
 }
 .child-card .avatar {
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   flex-shrink: 0;
 }
 .child-card .name {
@@ -1100,12 +1100,25 @@ details.data-table summary {
   width: 100%;
   max-width: 440px;
 }
+.wordmark {
+  font-family: var(--font-kid);
+  font-weight: 800;
+  font-size: 2.4rem;
+  letter-spacing: 0.05em;
+  line-height: 1.1;
+}
+.wordmark-sub {
+  color: var(--color-text-muted);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin-bottom: var(--space-3);
+}
 .auth-hero {
   text-align: center;
   margin-bottom: var(--space-6);
 }
 .auth-hero h1 {
-  color: var(--color-primary-ink);
+  color: var(--color-text);
   font-family: var(--font-kid);
   margin-top: var(--space-2);
 }
@@ -1500,3 +1513,43 @@ details.data-table summary {
 
 
 
+
+/* ---------- Hình đại diện ---------- */
+.avatar-img {
+  display: block;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.avatar-current {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.avatar-grid button {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border: 3px solid transparent;
+  border-radius: var(--radius-lg);
+  background: none;
+  cursor: pointer;
+}
+@media (min-width: 480px) {
+  .avatar-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+.avatar-grid button:hover {
+  background: var(--color-surface-2);
+}
+.avatar-grid button[aria-pressed="true"] {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}

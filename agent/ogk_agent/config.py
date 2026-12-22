@@ -4,7 +4,7 @@
 |----------------|--------------------|--------------------------|
 | data_dir       | .\\.devdata         | C:\\ProgramData\\OGK       |
 | dns_port       | 5353               | 53                       |
-| block_port     | 8081               | 80                       |
+| block_port     | 8081               | 80 (kèm 443, xem tls_notice_port) |
 | local_api_port | 47913              | 47913                    |
 
 Cấu hình lưu ở `<data_dir>/agent_config.json` (không chứa bí mật; token lưu riêng bằng DPAPI).
@@ -39,6 +39,11 @@ class AgentConfig:
     enable_apps: bool = True
     enable_http_proxy: bool = False  # F2.8 — tùy chọn, mặc định tắt
     http_proxy_port: int = 8899
+
+    @property
+    def tls_notice_port(self) -> int:
+        """Cổng nghe https của trang bị chặn (NT4). Chỉ có ích khi trang giải thích ở cổng 80 chuẩn; 0 = không mở."""
+        return 443 if self.block_port == 80 else 0
 
     @property
     def data_path(self) -> Path:

@@ -11,6 +11,7 @@ import { useApp } from "../state";
 type Me = {
   display_name: string;
   avatar: string;
+  avatar_url: string | null;
   rule_owner: string;
   pause_until: string | null;
   today: { minutes_today: number; top_apps: { subject: string; minutes: number }[]; top_domains: { subject: string; minutes: number; count: number }[]; blocked: { total: number }; daily: { day: string; minutes: number }[] };
@@ -76,7 +77,7 @@ function ChildShell({ path }: { path: string }) {
   return (
     <div className="kid">
       <header className="kid-top">
-        {q.data ? <Avatar kind={q.data.avatar} size={52} /> : <Mascot size={52} />}
+        {q.data ? <Avatar kind={q.data.avatar} src={q.data.avatar_url} size={52} /> : <Mascot size={52} />}
         <div style={{ minWidth: 0 }}>
           <h1>{q.data ? `Chào ${q.data.display_name.replace(/\s*\(dữ liệu mẫu\)/, "")}!` : "Chào em!"}</h1>
           <p className="small" style={{ fontFamily: "var(--font-body)" }}>OGK là bạn đồng hành giúp em dùng máy tính hợp lý.</p>

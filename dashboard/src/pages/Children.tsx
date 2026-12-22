@@ -2,17 +2,11 @@
 // theo Luật 91/2025/QH15 Điều 24; trước đây NĐ 13/2023 — phải đọc, tick đồng ý và nhập lại mật khẩu), gỡ thiết bị.
 import { FormEvent, useEffect, useState } from "react";
 import { api, Child } from "../api";
+import { AvatarPicker, AvatarValue } from "../components/AvatarPicker";
 import { Avatar, Icon } from "../components/Illustrations";
-import { Badge, Button, Card, EmptyState, Field, Modal, Seg, useToast } from "../components/ui";
+import { Badge, Button, Card, EmptyState, Field, Modal, useToast } from "../components/ui";
 import { relative } from "../format";
 import { useApp } from "../state";
-
-const AVATARS = [
-  { value: "sun", label: "Mặt trời" },
-  { value: "star", label: "Ngôi sao" },
-  { value: "moon", label: "Mặt trăng" },
-  { value: "cloud", label: "Đám mây" },
-];
 
 function Countdown({ until, onExpire }: { until: number; onExpire: () => void }) {
   const [now, setNow] = useState(Date.now());
@@ -111,23 +105,30 @@ function PairingModal({ child, onClose }: { child: Child; onClose: () => void })
   );
 }
 
-function AddChildModal({ onClose }: { onClose: () => void }) {
+/** Thêm hồ sơ mới, hoặc sửa hồ sơ có sẵn (tên, năm sinh, hình đại diện) khi truyền child. */
+function ChildFormModal({ child, onClose }: { child?: Child; onClose: () => void }) {
   const { refreshChildren, setChildId } = useApp();
   const toast = useToast();
-  const [name, setName] = useState("");
-  const [year, setYear] = useState("");
-  const [avatar, setAvatar] = useState("sun");
+  const [name, setName] = useState(child?.display_name ?? "");
+  const [year, setYear] = useState(child?.birth_year ? String(child.birth_year) : "");
+  const [pic, setPic] = useState<AvatarValue>({ avatar: child?.avatar ?? "cat", image: null });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const body = {
+      display_name: name,
+      birth_year: year ? Number(year) : null,
+      avatar: pic.avatar,
+      avatar_image: pic.avatar === "photo" ? pic.image : null, // null khi sửa = giữ ảnh đang có
+    };
     try {
-      const c = await api<Child>("/children", { method: "POST", body: { display_name: name, birth_year: year ? Number(year) : null, avatar } });
+      const c = await api<Child>(child ? `/children/${child.id}` : "/children", { method: child ? "PATCH" : "POST", body });
       await refreshChildren();
-      setChildId(c.id);
-      toast(`Đã thêm hồ sơ ${c.display_name} với chính sách mặc định cho trẻ 6–11 tuổi.`);
+      if (!child) setChildId(c.id);
+      toast(child ? `Đã lưu hồ sơ ${c.display_name}.` : `Đã thêm hồ sơ ${c.display_name} với chính sách mặc định cho trẻ 6–11 tuổi.`);
       onClose();
     } catch (err: any) {
       setError(err.message);
@@ -136,7 +137,7 @@ function AddChildModal({ onClose }: { onClose: () => void }) {
     }
   };
   return (
-    <Modal open title="Thêm hồ sơ trẻ" onClose={onClose}>
+    <Modal open title={child ? "Sửa hồ sơ trẻ" : "Thêm hồ sơ trẻ"} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <Field label="Tên gọi của con" htmlFor="child-name" hint="Chỉ cần tên gọi ở nhà. Tên được mã hóa khi lưu.">
           <input id="child-name" className="input" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} required />
@@ -144,17 +145,11 @@ function AddChildModal({ onClose }: { onClose: () => void }) {
         <Field label="Năm sinh (không bắt buộc)" htmlFor="child-year">
           <input id="child-year" className="input" inputMode="numeric" maxLength={4} value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, ""))} />
         </Field>
-        <div className="field">
-          <span style={{ fontWeight: 600, fontSize: "var(--text-sm)" }}>Hình đại diện</span>
-          <div className="row">
-            <Avatar kind={avatar} size={44} />
-            <Seg label="Chọn hình đại diện" items={AVATARS} value={avatar} onChange={setAvatar} />
-          </div>
-        </div>
+        <AvatarPicker value={pic} currentUrl={child?.avatar_url} onChange={setPic} />
         {error && <div className="alert alert-danger" role="alert">{error}</div>}
         <div className="modal-actions">
           <Button type="button" variant="ghost" onClick={onClose}>Hủy</Button>
-          <Button type="submit" disabled={!name.trim()} loading={busy}>Thêm</Button>
+          <Button type="submit" disabled={!name.trim()} loading={busy}>{child ? "Lưu" : "Thêm"}</Button>
         </div>
       </form>
     </Modal>
@@ -210,6 +205,7 @@ export default function ChildrenPage() {
   const [deleting, setDeleting] = useState<Child | null>(null);
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Child | null>(null);
   const [pairing, setPairing] = useState<Child | null>(null);
   const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
 
@@ -245,8 +241,8 @@ export default function ChildrenPage() {
           {children.map((c) => (
             <Card key={c.id} as="article">
               <div className="row-between" style={{ marginBottom: "var(--space-3)" }}>
-                <div className="row" style={{ minWidth: 0 }}>
-                  <Avatar kind={c.avatar} size={40} />
+                <div className="row" style={{ minWidth: 0, flexWrap: "nowrap" }}>
+                  <Avatar kind={c.avatar} src={c.avatar_url} size={48} />
                   <div style={{ minWidth: 0 }}>
                     <h3 style={{ margin: 0, wordBreak: "break-word" }}>{c.display_name}</h3>
                     <span className="small muted">{c.birth_year ? `Sinh năm ${c.birth_year} · ` : ""}Chính sách phiên bản {c.policy_version}</span>
@@ -254,6 +250,9 @@ export default function ChildrenPage() {
                 </div>
                 <div className="row">
                   <Button variant="light" size="sm" onClick={() => setPairing(c)}>Tạo mã ghép đôi</Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditing(c)} aria-label={`Sửa hồ sơ ${c.display_name}`}>
+                    <Icon name="edit" size={18} /> Sửa
+                  </Button>
                   <Button variant="ghost" size="sm" onClick={() => setDeleting(c)} aria-label={`Xóa hồ sơ ${c.display_name}`}>
                     <Icon name="trash" size={18} /> Xóa hồ sơ
                   </Button>
@@ -285,7 +284,8 @@ export default function ChildrenPage() {
           ))}
         </div>
       )}
-      {adding && <AddChildModal onClose={() => setAdding(false)} />}
+      {adding && <ChildFormModal onClose={() => setAdding(false)} />}
+      {editing && <ChildFormModal child={editing} onClose={() => setEditing(null)} />}
       {pairing && <PairingModal child={pairing} onClose={() => setPairing(null)} />}
       {deleting && <DeleteChildModal child={deleting} onClose={() => setDeleting(null)} />}
       <Modal

@@ -26,6 +26,9 @@ from .matcher import Decision, DomainMatcher
 
 log = logging.getLogger("ogk.dns")
 BLOCK_TTL = 30
+# Địa chỉ thật chỉ cho máy nhớ tối đa 1 phút: trình duyệt giữ bộ nhớ riêng mà OGK không xóa được, nên nếu để
+# nguyên TTL gốc (có trang gần 1 giờ) thì bố mẹ chặn rồi con vẫn vào được rất lâu. OGK vẫn tự nhớ theo TTL gốc.
+CLIENT_TTL_MAX = 60
 
 
 class DnsCache:
@@ -96,11 +99,17 @@ class DnsResolver:
         if cached is not None:
             reply = DNSRecord.parse(cached)
             reply.header.id = request.header.id
-            return reply
+            return self._cap_ttl(reply)
         raw = self.forward(request.pack())
         reply = DNSRecord.parse(raw)
         ttls = [rr.ttl for rr in reply.rr]
         self.cache.put(key, raw, min(ttls) if ttls else 30)
+        return self._cap_ttl(reply)
+
+    @staticmethod
+    def _cap_ttl(reply: DNSRecord) -> DNSRecord:
+        for rr in reply.rr:
+            rr.ttl = min(rr.ttl, CLIENT_TTL_MAX)
         return reply
 
     def _resolve_a(self, host: str) -> list[str]:
@@ -137,7 +146,7 @@ class DnsResolver:
                 return reply.pack()  # chỉ trả IPv4 của máy SafeSearch → buộc đi đường an toàn
             try:
                 for ip in self._resolve_a(decision.target):
-                    reply.add_answer(RR(request.q.qname, QTYPE.A, rdata=A(ip), ttl=300))
+                    reply.add_answer(RR(request.q.qname, QTYPE.A, rdata=A(ip), ttl=CLIENT_TTL_MAX))
             except OSError:
                 reply.header.rcode = RCODE.SERVFAIL
             return reply.pack()

@@ -31,6 +31,7 @@ from .core.policy import (EMERGENCY_NUMBERS, Policy, PolicyRejected, default_unp
                           verify_envelope)
 from .core.timekeeper import Timekeeper
 from .dns.blockpage import BlockPageServer
+from .dns.tls_notice import TlsNoticeServer
 from .dns.matcher import Decision as DnsDecision
 from .dns.matcher import DomainMatcher
 from .dns.proxy import DnsProxy, DnsResolver
@@ -43,6 +44,9 @@ from .sync.heartbeat import SyncLoop
 from .sync.ws_client import WsClient
 
 log = logging.getLogger("ogk.runtime")
+
+# Một lần mở trang sinh ra nhiều kết nối (Edge thử https 2–8 lần rồi mới sang http) → gộp thành một lần báo.
+BLOCK_NOTIFY_GAP_SEC = 3
 
 STATE_TEXT = {
     "active": "Đang dùng máy",
@@ -108,6 +112,7 @@ class AgentRuntime:
         self.notifications: collections.deque = collections.deque(maxlen=50)
         self._notif_id = 0
         self._block_reasons: dict[str, str] = {}
+        self._block_notified: dict[str, float] = {}  # lần báo gần nhất theo miền (đồng hồ đơn điệu)
         self._processed_cmds: set[int] = set(self.store.get("processed_cmds", []))
         self._pending_acks: list[int] = []
         self._running_groups: set[str] = set()
@@ -123,6 +128,7 @@ class AgentRuntime:
         self._wake = threading.Event()  # lệnh khẩn đánh thức nhịp chính ngay, không chờ hết 1 giây
         self.dns_proxy: DnsProxy | None = None
         self.blockpage: BlockPageServer | None = None
+        self.tls_notice: TlsNoticeServer | None = None
         self.local_api: LocalApiServer | None = None
         self.http_proxy = None
         self.dns_error: str | None = None
@@ -184,6 +190,7 @@ class AgentRuntime:
             log.info("Áp dụng chính sách phiên bản %s", body["version"])
             self.notify("info", "Luật mới", f"{self.policy.rule_owner} vừa cập nhật luật dùng máy.")
             self.sync.kick()  # báo lại ngay cho server biết đã nhận phiên bản mới
+            self.platform.flush_dns_cache()  # quên địa chỉ cũ để luật chặn có hiệu lực ngay
         return True
 
     def fetch_policy(self) -> None:
@@ -395,7 +402,27 @@ class AgentRuntime:
     def on_domain_blocked(self, sld: str, decision: DnsDecision) -> None:
         self._block_reasons[sld] = decision.reason
         if self.recorder.blocked_domain(sld):
-            self.notify("blocked_domain", f"Trang {sld} đang tạm nghỉ", decision.reason, domain=sld)
+            self._notify_blocked_domain(sld, decision.reason)
+
+    def on_block_page_visit(self, host: str) -> None:
+        """Em mở lại trang bị chặn (http hoặc https): báo lại dù trình duyệt không hỏi DNS nữa (NT4)."""
+        decision = self.matcher.decide(host)
+        if decision.action != "block":
+            return
+        from .dns.categories import registrable_domain
+        sld = registrable_domain(host)
+        self._block_reasons[sld] = decision.reason
+        self.recorder.blocked_domain(sld)  # vẫn ghi tối đa 1 lần/phút/miền như khi hỏi DNS
+        self._notify_blocked_domain(sld, decision.reason)
+
+    def _notify_blocked_domain(self, sld: str, reason: str) -> None:
+        now = self.mono()
+        with self._lock:
+            last = self._block_notified.get(sld)
+            if last is not None and now - last < BLOCK_NOTIFY_GAP_SEC:
+                return
+            self._block_notified[sld] = now
+        self.notify("blocked_domain", f"Trang {sld} đang tạm nghỉ", reason, domain=sld)
 
     def block_reason(self, host: str) -> str:
         from .dns.categories import registrable_domain
@@ -652,10 +679,18 @@ class AgentRuntime:
                 except OSError as exc:
                     log.error("Không mở được proxy HTTP tùy chọn: %s", exc)
             try:
-                self.blockpage = BlockPageServer(self.cfg.block_port, self.block_reason)
+                self.blockpage = BlockPageServer(self.cfg.block_port, self.block_reason,
+                                                 on_visit=self.on_block_page_visit)
                 self.blockpage.start()
             except OSError as exc:
                 log.error("Không mở được trang giải thích ở cổng %s: %s", self.cfg.block_port, exc)
+            if self.cfg.tls_notice_port:
+                try:
+                    self.tls_notice = TlsNoticeServer(self.cfg.tls_notice_port, self.on_block_page_visit)
+                    self.tls_notice.start()
+                except OSError as exc:  # máy đã có chương trình khác dùng cổng 443: vẫn chặn, chỉ ít thông báo hơn
+                    self.tls_notice = None
+                    log.warning("Không nghe được cổng %s: %s", self.cfg.tls_notice_port, exc)
         self.local_api = LocalApiServer(self, self.cfg.local_api_port, Path(self.cfg.data_dir))
         self.local_api.start()
         if self.cfg.enable_apps:
@@ -709,7 +744,7 @@ class AgentRuntime:
         self._save_enforcer()
         self.sync.stop()
         self.ws.stop()
-        for comp in (self.dns_proxy, self.blockpage, self.local_api, self.http_proxy):
+        for comp in (self.dns_proxy, self.blockpage, self.tls_notice, self.local_api, self.http_proxy):
             if comp is not None:
                 try:
                     comp.stop()

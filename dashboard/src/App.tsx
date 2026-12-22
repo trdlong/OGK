@@ -1,7 +1,7 @@
 // Ứng dụng gốc: chọn giao diện phụ huynh hoặc phần của trẻ (child-view) theo đường dẫn và vai trò.
 import { ReactNode, useState } from "react";
 import { api } from "./api";
-import { Icon } from "./components/Illustrations";
+import { Icon, Logo } from "./components/Illustrations";
 import { LoadingState, ToastProvider } from "./components/ui";
 import { navigate, useRoute } from "./router";
 import { AppProvider, useApp } from "./state";
@@ -188,13 +188,8 @@ function ParentShell({ path }: { path: string }) {
 function Brand() {
   return (
     <>
-      <svg width="28" height="28" viewBox="0 0 64 64" aria-hidden>
-        <circle cx="32" cy="32" r="28" fill="var(--color-sun)" />
-        <circle cx="24" cy="28" r="4" fill="#1F2A2E" />
-        <circle cx="40" cy="28" r="4" fill="#1F2A2E" />
-        <path d="M22 38 Q32 46 42 38" stroke="#1F2A2E" strokeWidth="4" fill="none" strokeLinecap="round" />
-      </svg>
-      OGK <small>Bạn đồng hành</small>
+      <Logo size={36} />
+      OGK <small>OpenGuardKids</small>
     </>
   );
 }

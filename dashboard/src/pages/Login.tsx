@@ -1,7 +1,7 @@
 // Đăng nhập / đăng ký phụ huynh (F5.1): mật khẩu ≥ 10 ký tự có gợi ý độ mạnh, bước TOTP, thông báo khóa tạm.
 import { FormEvent, useState } from "react";
 import { api, ApiError, setCsrf } from "../api";
-import { Mascot } from "../components/Illustrations";
+import { Logo } from "../components/Illustrations";
 import { Button, Field, Tabs } from "../components/ui";
 import { useApp } from "../state";
 
@@ -59,8 +59,9 @@ export default function Login() {
     <main className="auth-page">
       <div className="auth-card">
         <div className="auth-hero">
-          <Mascot size={84} />
-          <h1>OGK</h1>
+          <Logo size={112} />
+          <h1 className="wordmark">OGK</h1>
+          <p className="wordmark-sub">OpenGuardKids</p>
           <p className="muted">Công cụ đồng hành, không phải phần mềm theo dõi lén.</p>
         </div>
         <div className="card stack">

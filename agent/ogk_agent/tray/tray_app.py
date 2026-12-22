@@ -43,6 +43,9 @@ log = logging.getLogger("ogk.tray")
 
 STATE_COLORS = {"active": theme.PRIMARY, "grace": theme.SUN, "locked": theme.CORAL, "paused": "#8A9A9E",
                 "unpaired": "#8A9A9E", "offline": "#8A9A9E"}
+ICON_FILES = {theme.PRIMARY: "tray_normal.png", theme.SUN: "tray_yellow.png", theme.CORAL: "tray_red.png",
+              "#8A9A9E": "tray_grey.png"}
+APP_ID = "OGK.Tray"  # để thanh tác vụ hiện logo OGK thay vì gộp vào biểu tượng Python
 
 
 class LASTINPUTINFO(ctypes.Structure):
@@ -65,7 +68,10 @@ def current_session_id() -> int:
 
 
 def make_icon(color: str, size: int = 64) -> Image.Image:
-    """Biểu tượng khay: mặt trời nhỏ, vẽ bằng Pillow (không dùng ảnh tải về)."""
+    """Biểu tượng khay: con cú OGK, màu thân theo trạng thái. Thiếu tệp hình thì tự vẽ mặt tròn, để luôn có biểu tượng (F5.9)."""
+    ready = theme.brand_image(ICON_FILES.get(color, "tray_normal.png"))
+    if ready is not None:
+        return ready.resize((size, size), Image.LANCZOS)
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.ellipse((4, 4, size - 4, size - 4), fill=color)
@@ -115,6 +121,10 @@ class LocalClient:
 class TrayApp:
     def __init__(self, data_dir: Path):
         theme.load_fonts()
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+        except (AttributeError, OSError):
+            pass  # chỉ ảnh hưởng hình trên thanh tác vụ
         ctk.set_appearance_mode("light")
         self.client = LocalClient(data_dir)
         self.root = ctk.CTk()
@@ -124,6 +134,7 @@ class TrayApp:
         self.lock_overlay: LockOverlay | None = None
         self.lock_dismissed: str | None = None  # chế độ dev: người demo đã đóng cửa sổ khóa giả lập
         self.grace_window: GraceWindow | None = None
+        self.block_windows: dict[str, BlockWindow] = {}
         self.pair_window: PairWindow | None = None
         self.home: ChildHomeWindow | None = None
         # Mỗi loại cửa sổ chỉ mở MỘT bản: bấm lại thì đưa cửa sổ đang mở lên trước, không chồng nhiều cửa sổ
@@ -319,7 +330,11 @@ class TrayApp:
             WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time)
         elif kind in ("blocked_app", "blocked_domain"):
             subject = n.get("app") or n.get("domain") or ""
-            BlockWindow(self.root, kind, subject, n.get("message", ""), self.open_wrong_block)
+            old = self.block_windows.pop(subject, None)
+            if old is not None:
+                old.close()  # em mở lại cùng một trang: thay cửa sổ cũ, không chồng thêm
+            self.block_windows[subject] = BlockWindow(self.root, kind, subject, n.get("message", ""),
+                                                      self.open_wrong_block)
         elif kind == "response":
             req = n.get("request", {})
             ResponseWindow(self.root, req.get("status") == "approved", req.get("response_message", ""),

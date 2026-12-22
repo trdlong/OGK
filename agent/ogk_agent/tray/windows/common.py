@@ -16,6 +16,7 @@ def base_window(master, title: str, width: int = 460, height: int = 360) -> ctk.
     win.resizable(False, False)
     win.attributes("-topmost", True)
     win.after(50, win.lift)
+    theme.set_window_icon(win)
     return win
 
 
@@ -94,8 +95,15 @@ def run_async(win, fn, on_done, poll_ms: int = 100) -> None:
     win.after(poll_ms, check)
 
 
-def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.BG) -> tk.Canvas:
-    """Mặt trời tròn tự vẽ (không dùng ảnh tải về, không nhân vật có bản quyền)."""
+def mascot(parent, mood: str = "happy", size: int = 96, bg: str = theme.BG):
+    """Con cú OGK (happy | sleep | oops). Thiếu tệp hình thì vẽ mặt tròn đơn giản thay thế."""
+    img = theme.brand_image(f"mascot_{mood}.png") or theme.brand_image("mascot_happy.png")
+    if img is None:
+        return _plain_face(parent, mood, size, bg)
+    return ctk.CTkLabel(parent, text="", fg_color=bg, image=ctk.CTkImage(light_image=img, size=(size, size)))
+
+
+def _plain_face(parent, mood: str, size: int, bg: str) -> tk.Canvas:
     c = tk.Canvas(parent, width=size, height=size, bg=bg, highlightthickness=0)
     s = size / 96
     color = {"happy": theme.SUN, "sleep": "#F2D27A", "oops": "#F4B89F"}.get(mood, theme.SUN)

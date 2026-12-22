@@ -82,7 +82,8 @@ class Child(Base):
     parent_id: Mapped[int] = mapped_column(ForeignKey("parents.id", ondelete="CASCADE"), index=True)
     display_name: Mapped[str] = mapped_column(EncryptedText)
     birth_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    avatar: Mapped[str] = mapped_column(String(16), default="sun")
+    avatar: Mapped[str] = mapped_column(String(16), default="cat")  # tên hình có sẵn, hoặc "photo"
+    avatar_image: Mapped[str | None] = mapped_column(EncryptedText, nullable=True)  # ảnh tải lên (avatar_service)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
 
     parent: Mapped[Parent] = relationship(back_populates="children")

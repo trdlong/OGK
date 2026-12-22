@@ -39,7 +39,7 @@ def seed(db, signer) -> bool:
     db.commit()
     now = utcnow()
     today_local = (now + dt.timedelta(hours=7)).date()
-    kids = [("Na " + SAMPLE_TAG, 2017, "sun"), ("Bin " + SAMPLE_TAG, 2015, "star")]
+    kids = [("Na " + SAMPLE_TAG, 2017, "rabbit"), ("Bin " + SAMPLE_TAG, 2015, "lion")]
     for idx, (name, year, avatar) in enumerate(kids):
         child = Child(parent_id=parent.id, display_name=name, birth_year=year, avatar=avatar)
         db.add(child)

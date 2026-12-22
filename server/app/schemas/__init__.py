@@ -5,6 +5,8 @@ import re
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from ..services.avatar_service import AVATAR_KINDS, PHOTO
+
 _DOMAIN_RE = re.compile(r"^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$")
 _SHA_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -61,7 +63,15 @@ class TotpCodeIn(Strict):
 class ChildIn(Strict):
     display_name: str = Field(min_length=1, max_length=40)
     birth_year: int | None = Field(default=None, ge=2005, le=2030)
-    avatar: str = Field(default="sun", max_length=16)
+    avatar: str = Field(default="cat", max_length=16)
+    avatar_image: str | None = Field(default=None, max_length=300_000)  # data URL; kiểm kỹ ở avatar_service
+
+    @field_validator("avatar")
+    @classmethod
+    def _known_avatar(cls, v: str) -> str:
+        if v != PHOTO and v not in AVATAR_KINDS:
+            raise ValueError("Hình đại diện không có trong danh sách")
+        return v
 
 
 class PairingIn(Strict):

@@ -1,63 +1,57 @@
-// Hình minh họa tự vẽ bằng SVG nội tuyến, nét tròn đơn giản (mục 8.1) — không ảnh tải về,
-// không nhân vật có bản quyền. Màu lấy từ biến CSS.
+// Hình minh họa của OGK (mục 8.1): logo con cú, ba tâm trạng của cú, 12 hình đại diện và bộ biểu tượng nét.
+// Tệp SVG do nhóm tự vẽ bằng tools/build_brand.py — không ảnh tải về, không nhân vật có bản quyền (C3).
+import bear from "../img/avatars/bear.svg";
+import cat from "../img/avatars/cat.svg";
+import cloud from "../img/avatars/cloud.svg";
+import dog from "../img/avatars/dog.svg";
+import fox from "../img/avatars/fox.svg";
+import lion from "../img/avatars/lion.svg";
+import moon from "../img/avatars/moon.svg";
+import panda from "../img/avatars/panda.svg";
+import penguin from "../img/avatars/penguin.svg";
+import rabbit from "../img/avatars/rabbit.svg";
+import star from "../img/avatars/star.svg";
+import sun from "../img/avatars/sun.svg";
+import logo from "../img/logo.svg";
+import happy from "../img/mascot-happy.svg";
+import oops from "../img/mascot-oops.svg";
+import sleep from "../img/mascot-sleep.svg";
 
-export function Mascot({ mood = "happy", size = 64 }: { mood?: "happy" | "sleep" | "oops"; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 96 96" aria-hidden="true">
-      <g stroke="var(--color-sun)" strokeWidth="5" strokeLinecap="round">
-        {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-          <line key={a} x1="48" y1="6" x2="48" y2="14" transform={`rotate(${a} 48 48)`} />
-        ))}
-      </g>
-      <circle cx="48" cy="48" r="30" fill="var(--color-sun)" />
-      {mood === "sleep" ? (
-        <g stroke="#1F2A2E" strokeWidth="3.5" strokeLinecap="round">
-          <line x1="34" y1="44" x2="42" y2="44" />
-          <line x1="54" y1="44" x2="62" y2="44" />
-        </g>
-      ) : (
-        <g fill="#1F2A2E">
-          <circle cx="38" cy="43" r="3.8" />
-          <circle cx="58" cy="43" r="3.8" />
-        </g>
-      )}
-      {mood === "oops" ? (
-        <circle cx="48" cy="60" r="5" fill="none" stroke="#1F2A2E" strokeWidth="3.5" />
-      ) : (
-        <path d="M37 56 Q48 66 59 56" stroke="#1F2A2E" strokeWidth="3.5" fill="none" strokeLinecap="round" />
-      )}
-      <circle cx="31" cy="54" r="4" fill="#F59E7C" opacity="0.6" />
-      <circle cx="65" cy="54" r="4" fill="#F59E7C" opacity="0.6" />
-    </svg>
-  );
+/** Danh sách phải khớp AVATAR_KINDS ở server/app/services/avatar_service.py. */
+export const AVATARS = [
+  { value: "cat", label: "Mèo", src: cat },
+  { value: "dog", label: "Cún", src: dog },
+  { value: "rabbit", label: "Thỏ", src: rabbit },
+  { value: "bear", label: "Gấu", src: bear },
+  { value: "panda", label: "Gấu trúc", src: panda },
+  { value: "fox", label: "Cáo", src: fox },
+  { value: "lion", label: "Sư tử", src: lion },
+  { value: "penguin", label: "Chim cánh cụt", src: penguin },
+  { value: "sun", label: "Mặt trời", src: sun },
+  { value: "moon", label: "Mặt trăng", src: moon },
+  { value: "star", label: "Ngôi sao", src: star },
+  { value: "cloud", label: "Đám mây", src: cloud },
+];
+
+const MOODS = { happy, sleep, oops };
+
+export function Logo({ size = 28 }: { size?: number }) {
+  return <img src={logo} width={size} height={size} alt="" />;
 }
 
-export function Avatar({ kind = "sun", size = 48 }: { kind?: string; size?: number }) {
-  const bg = { sun: "var(--color-sun-soft)", star: "var(--color-primary-soft)", moon: "var(--color-surface-2)", cloud: "var(--color-green-soft)" }[kind] ?? "var(--color-sun-soft)";
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
-      <circle cx="24" cy="24" r="24" fill={bg} />
-      {kind === "star" ? (
-        <path d="M24 10 l4 9 10 1 -7.5 6.8 2.2 9.8L24 31.6 15.3 36.6l2.2-9.8L10 20l10-1z" fill="var(--color-primary)" />
-      ) : kind === "moon" ? (
-        <path d="M30 12a13 13 0 1 0 6 22 11 11 0 1 1-6-22z" fill="var(--chart-2)" />
-      ) : kind === "cloud" ? (
-        <path d="M15 31a7 7 0 0 1 1-14 9 9 0 0 1 17 2 6 6 0 0 1 0 12z" fill="var(--color-green)" />
-      ) : (
-        <>
-          <circle cx="24" cy="24" r="11" fill="var(--color-sun)" />
-          <circle cx="20" cy="22" r="1.8" fill="#1F2A2E" />
-          <circle cx="28" cy="22" r="1.8" fill="#1F2A2E" />
-          <path d="M19.5 27 Q24 31 28.5 27" stroke="#1F2A2E" strokeWidth="2" fill="none" strokeLinecap="round" />
-        </>
-      )}
-    </svg>
-  );
+export function Mascot({ mood = "happy", size = 64 }: { mood?: keyof typeof MOODS; size?: number }) {
+  return <img src={MOODS[mood]} width={size} height={size} alt="" />;
+}
+
+/** kind = "photo" thì dùng ảnh đã tải lên (src); tên lạ thì về hình đầu tiên để không bao giờ trống. */
+export function Avatar({ kind = "cat", src, size = 48 }: { kind?: string; src?: string | null; size?: number }) {
+  const url = kind === "photo" && src ? src : (AVATARS.find((a) => a.value === kind) ?? AVATARS[0]).src;
+  return <img className="avatar-img" src={url} width={size} height={size} alt="" />;
 }
 
 type IconName =
   | "home" | "kids" | "clock" | "apps" | "globe" | "inbox" | "chart" | "star" | "history" | "gear" | "more"
-  | "lock" | "unlock" | "plus" | "logout" | "sun" | "moon" | "shield" | "check" | "x" | "download" | "trash";
+  | "lock" | "unlock" | "plus" | "logout" | "sun" | "moon" | "shield" | "check" | "x" | "download" | "upload" | "edit" | "trash";
 
 const PATHS: Record<IconName, string> = {
   home: "M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
@@ -81,6 +75,8 @@ const PATHS: Record<IconName, string> = {
   check: "M5 12l5 5 9-10",
   x: "M6 6l12 12M18 6 6 18",
   download: "M12 4v11M7 10l5 5 5-5M5 20h14",
+  upload: "M12 16V5M7 10l5-5 5 5M5 20h14",
+  edit: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
 };
 

@@ -20,7 +20,7 @@ from ..schemas import ChildLoginIn
 from ..security.crypto import sha256_hex
 from ..security.deps import client_ip, require_child_view
 from ..security.sessions import create_session
-from ..services import audit, device_service, policy_service, report_service
+from ..services import audit, avatar_service, device_service, policy_service, report_service
 
 router = APIRouter(prefix="/child", tags=["child"])
 
@@ -74,11 +74,19 @@ def me(child_id: int = Depends(require_child_view), db: Session = Depends(get_db
     parent = db.get(Parent, child.parent_id)
     settings = policy_service.policy_settings(policy_service.latest_policy(db, child_id))
     today = report_service.today_report(db, child_id)
-    return {"display_name": child.display_name, "avatar": child.avatar, "rule_owner": parent.display_name,
+    return {"display_name": child.display_name, "avatar": child.avatar,
+            "avatar_url": avatar_service.url(child, "/api/v1/child/avatar"), "rule_owner": parent.display_name,
             "today": today, "time": _time_today(db, child_id, settings, today["minutes_today"]),
             "rules": _rules_summary(settings, {}),
             "pause_until": parent.pause_until.isoformat(timespec="seconds") + "Z"
             if parent.pause_until and parent.pause_until > utcnow() else None}
+
+
+@router.get("/avatar")
+def my_avatar(child_id: int = Depends(require_child_view), db: Session = Depends(get_db)):
+    """Ảnh đại diện của chính trẻ đang đăng nhập (child_id lấy từ phiên, không lấy từ URL)."""
+    raw, mime = avatar_service.content(db.get(Child, child_id))
+    return Response(raw, media_type=mime)
 
 
 @router.get("/report")

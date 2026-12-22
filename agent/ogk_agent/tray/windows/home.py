@@ -34,6 +34,7 @@ WIDTH, HEIGHT = 440, 720
 class ChildHomeWindow:
     def __init__(self, master, *, demo: bool, on_more_time, on_wrong_block, on_web, on_pair=None):
         self.win = ctk.CTkToplevel(master)
+        theme.set_window_icon(self.win)
         self.win.title("OGK — Màn hình của em" + (" (giả lập máy của trẻ)" if demo else ""))
         self.win.configure(fg_color=theme.BG)
         self.win.resizable(False, False)

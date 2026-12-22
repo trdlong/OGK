@@ -27,7 +27,9 @@ GREEN = "#1A7430"
 INK = "#050505"
 MUTED = "#65676B"
 
-FONT_DIR = Path(__file__).resolve().parents[3] / "assets" / "fonts"
+ASSETS = Path(__file__).resolve().parents[3] / "assets"
+FONT_DIR = ASSETS / "fonts"
+BRAND_DIR = ASSETS / "brand"  # logo, nhân vật, biểu tượng khay (vẽ bằng tools/build_brand.py)
 TITLE_FONT = "Nunito"
 BODY_FONT = "Be Vietnam Pro"
 _loaded = False
@@ -50,6 +52,34 @@ def load_fonts() -> None:
     if ok == 0:
         TITLE_FONT = BODY_FONT = "Segoe UI"
     _loaded = True
+
+
+def brand_image(name: str):
+    """Ảnh trong assets/brand dạng RGBA, hoặc None nếu thiếu/hỏng tệp.
+
+    Vì sao không ném lỗi: thiếu một tấm hình không được làm Tray sập, vì mất biểu tượng khay là agent phải tự dừng (F5.9).
+    """
+    from PIL import Image
+    try:
+        with Image.open(BRAND_DIR / name) as img:
+            return img.convert("RGBA")
+    except (OSError, ValueError):
+        return None
+
+
+def set_window_icon(win) -> None:
+    """Đặt logo OGK cho thanh tiêu đề và thanh tác vụ (mặc định là biểu tượng của thư viện customtkinter)."""
+    ico = BRAND_DIR / "ogk.ico"
+
+    def apply() -> None:
+        try:
+            if win.winfo_exists():
+                win.iconbitmap(str(ico))
+        except Exception:  # noqa: BLE001 — chỉ là trang trí, lỗi thì giữ biểu tượng mặc định
+            pass
+
+    if ico.exists():
+        win.after(300, apply)  # customtkinter tự đặt biểu tượng của nó sau 200 ms, nên phải đặt sau đó
 
 
 def fmt_minutes(seconds: int | None) -> str:

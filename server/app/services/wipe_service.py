@@ -1,7 +1,7 @@
 """Xóa toàn bộ dữ liệu của một trẻ trên server VÀ trong cache của agent (F3.4).
 
 Trình tự:
-1. Server xóa sự kiện, thời lượng theo ngày, yêu cầu, nhiệm vụ, lệnh cũ.
+1. Server xóa sự kiện, thời lượng theo ngày, yêu cầu, nhiệm vụ, lệnh cũ và ảnh đại diện đã tải lên.
    Nhật ký kiểm toán KHÔNG bị xóa: F4.4 yêu cầu chỉ-thêm; nhật ký ghi hành động của phụ huynh (đổi luật,
    ra lệnh), không chứa dữ liệu sử dụng của trẻ, và tự hết hạn sau 90 ngày.
 2. Ghi một dòng kiểm toán "data.wipe" gắn với trẻ để trẻ cũng thấy (NT5).
@@ -15,7 +15,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from ..models import Child, ChildRequest, Command, DailyUsage, Event, Parent, Task
-from . import audit, device_service
+from . import audit, avatar_service, device_service
 from .ws_hub import WebSocketHub
 
 
@@ -26,6 +26,7 @@ def wipe_child_data(db: Session, hub: WebSocketHub | None, parent: Parent, child
         "child_requests": db.execute(delete(ChildRequest).where(ChildRequest.child_id == child.id)).rowcount,
         "tasks": db.execute(delete(Task).where(Task.child_id == child.id)).rowcount,
     }
+    avatar_service.remove_photo(child)
     devices = device_service.child_devices(db, child.id)
     for dev in devices:
         db.execute(delete(Command).where(Command.device_id == dev.id))

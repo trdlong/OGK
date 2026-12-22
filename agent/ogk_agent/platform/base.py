@@ -122,3 +122,13 @@ class Platform(ABC):
 
     def fingerprint(self) -> str:
         return machine_fingerprint()
+
+    def flush_dns_cache(self) -> bool:
+        """Xóa địa chỉ Windows đã nhớ (như `ipconfig /flushdns`) khi luật đổi (F2.3).
+
+        Không xóa thì trang vừa bị chặn vẫn mở được cho tới khi địa chỉ cũ hết hạn, vì máy không hỏi lại OGK.
+        """
+        try:
+            return bool(ctypes.windll.dnsapi.DnsFlushResolverCache())
+        except (OSError, AttributeError):
+            return False

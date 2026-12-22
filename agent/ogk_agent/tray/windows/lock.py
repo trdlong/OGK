@@ -32,6 +32,7 @@ class LockOverlay:
     def __init__(self, master, reason: str, reason_text: str, owner: str, emergency: list, on_more_time,
                  demo: bool = False, on_dismiss=None, unlock_text: str | None = None):
         self.win = ctk.CTkToplevel(master)
+        theme.set_window_icon(self.win)
         self.win.configure(fg_color=theme.BG)
         if demo:
             self.win.title("OGK — Màn hình khóa (giả lập máy của trẻ — chế độ demo)")

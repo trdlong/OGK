@@ -91,6 +91,7 @@ export type Child = {
   display_name: string;
   birth_year: number | null;
   avatar: string;
+  avatar_url: string | null;
   policy_version: number;
   quota_today_min: number;
   used_today_min: number;

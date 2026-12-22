@@ -32,7 +32,7 @@ from ..schemas import (
 )
 from ..security.deps import client_ip, owned_child, owned_device, require_admin, require_parent
 from ..security.passwords import verify_password
-from ..services import audit, device_service, policy_service, report_service, wipe_service
+from ..services import audit, avatar_service, device_service, policy_service, report_service, wipe_service
 from ..services.categories import CATEGORY_LABELS_VI
 from ..services.device_service import CONSENT_TEXT
 from ..services.report_export import report_csv, report_pdf
@@ -71,7 +71,8 @@ def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
                               .where(Task.child_id == child.id, Task.status == "reported")) or 0
     used_sec = max((d.used_today_sec for d in devices), default=0)
     return {"id": child.id, "display_name": child.display_name, "birth_year": child.birth_year,
-            "avatar": child.avatar, "policy_version": pol.version if pol else 0,
+            "avatar": child.avatar, "avatar_url": avatar_service.url(child, f"/api/v1/children/{child.id}/avatar"),
+            "policy_version": pol.version if pol else 0,
             "quota_today_min": _quota_today_min(settings), "used_today_min": round(used_sec / 60),
             "devices": [_device_dict(d, ctx) for d in devices],
             "pending_requests": pending, "tasks_to_review": tasks_pending}
@@ -103,8 +104,8 @@ def create_child(body: ChildIn, request: Request, parent: Parent = Depends(requi
     count = db.scalar(select(func.count()).select_from(Child).where(Child.parent_id == parent.id)) or 0
     if count >= 20:
         raise HTTPException(400, "Tối đa 20 hồ sơ trẻ cho mỗi tài khoản.")
-    child = Child(parent_id=parent.id, display_name=body.display_name.strip(), birth_year=body.birth_year,
-                  avatar=body.avatar)
+    child = Child(parent_id=parent.id, display_name=body.display_name.strip(), birth_year=body.birth_year)
+    avatar_service.apply(child, body.avatar, body.avatar_image)
     db.add(child)
     db.commit()
     audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=child.id,
@@ -125,12 +126,20 @@ def update_child(child_id: int, body: ChildIn, request: Request, parent: Parent 
                  db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)):
     child = owned_child(db, parent, child_id)
     old = {"birth_year": child.birth_year, "avatar": child.avatar}
-    child.display_name, child.birth_year, child.avatar = body.display_name.strip(), body.birth_year, body.avatar
+    child.display_name, child.birth_year = body.display_name.strip(), body.birth_year
+    avatar_service.apply(child, body.avatar, body.avatar_image)
     db.commit()
     audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=child.id,
                  ip=client_ip(request), action="child.updated", target=f"child:{child.id}",
                  old=old, new={"birth_year": child.birth_year, "avatar": child.avatar})
     return _child_dict(db, child, ctx)
+
+
+@router.get("/children/{child_id}/avatar")
+def child_avatar(child_id: int, parent: Parent = Depends(require_parent), db: Session = Depends(get_db)):
+    """Ảnh đại diện đã tải lên; chỉ phụ huynh của trẻ này xem được (F5.6)."""
+    raw, mime = avatar_service.content(owned_child(db, parent, child_id))
+    return Response(raw, media_type=mime)
 
 
 # ---------------- Ghép đôi, thiết bị ----------------

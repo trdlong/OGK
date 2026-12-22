@@ -102,7 +102,7 @@ function ChildCard({
     <Card as="article" className="child-card">
       <div className="top">
         <div className="avatar">
-          <Avatar kind={child.avatar} />
+          <Avatar kind={child.avatar} src={child.avatar_url} size={56} />
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div className="name">{child.display_name}</div>
