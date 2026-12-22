@@ -191,7 +191,7 @@ Thời hạn lưu chung: 90 ngày; bị xóa khi "xóa toàn bộ".
 - `duration_sec`: thời lượng tính bằng giây, gồm thời gian chạy ứng dụng (`app_stop`) và 300 giây cho mỗi khoảng `domain_query`. Đối tượng xem: phụ huynh, trẻ (dạng tổng hợp).
 - `policy_id`: phiên bản luật đang áp dụng lúc xảy ra sự kiện, để giải thích được vì sao bị chặn (NT4). Đối tượng xem: nội bộ.
 
-Dashboard và trang của em chỉ hiển thị số liệu tổng hợp từ bảng này (top 10 ứng dụng, top 10 tên miền, số lần bị chặn; `report_service.py::build_report`), không hiển thị danh sách từng sự kiện.
+Dashboard và trang của em chỉ hiển thị số liệu tổng hợp từ bảng này (top 10 ứng dụng, top 10 tên miền, số lần bị chặn; `report_service.py::build_report`), không hiển thị danh sách từng sự kiện. Bảng xếp hạng bỏ chương trình và tên miền do Windows, trình duyệt tự chạy ngầm (`background_noise.py`), giống nhau ở phía phụ huynh và phía trẻ.
 
 ### 4.10. Bảng `daily_usage`: tổng thời gian dùng máy theo ngày (F3.2)
 

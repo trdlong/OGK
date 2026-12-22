@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from ..models import ChildRequest, DailyUsage, Event
 from ..models.core import utcnow
+from .background_noise import HIDDEN_BY_EVENT
 
 TZ_OFFSET_MIN = 420  # UTC+7
 
@@ -57,10 +58,11 @@ def weekly_minutes(db: Session, child_id: int, weeks: int = 8) -> list[dict]:
 
 
 def top_subjects(db: Session, child_id: int, etype: str, days: int = 7, limit: int = 10) -> list[dict]:
-    """Top ứng dụng (app_stop) hoặc tên miền (domain_query) theo tổng thời lượng."""
+    """Top ứng dụng (app_stop) hoặc tên miền (domain_query) theo tổng thời lượng, bỏ thứ Windows tự chạy ngầm."""
     start = _range_start_utc(days)
     rows = db.execute(select(Event.subject, func.sum(Event.duration_sec), func.count())
-                      .where(Event.child_id == child_id, Event.type == etype, Event.ts >= start)
+                      .where(Event.child_id == child_id, Event.type == etype, Event.ts >= start,
+                             func.lower(Event.subject).not_in(HIDDEN_BY_EVENT.get(etype, ())))
                       .group_by(Event.subject)
                       .order_by(func.sum(Event.duration_sec).desc(), func.count().desc())
                       .limit(limit)).all()

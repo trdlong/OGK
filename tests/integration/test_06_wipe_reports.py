@@ -78,19 +78,24 @@ def test_reports_shared_csv_pdf(client):
         {"idem_key": "rep-0001", "ts": time.time(), "type": "app_stop", "subject": "scratch.exe", "duration_sec": 600},
         {"idem_key": "rep-0002", "ts": time.time(), "type": "domain_query", "subject": "olm.vn", "duration_sec": 300},
         {"idem_key": "rep-0003", "ts": time.time(), "type": "blocked_domain", "subject": "tiktok.com"},
+        # Windows/Edge tự chạy ngầm, thời lượng dài hơn hẳn: không được chiếm bảng xếp hạng của trẻ
+        {"idem_key": "rep-0004", "ts": time.time(), "type": "app_stop", "subject": "WidgetBoard.exe", "duration_sec": 3600},
+        {"idem_key": "rep-0005", "ts": time.time(), "type": "domain_query", "subject": "mshome.net", "duration_sec": 3600},
+        {"idem_key": "rep-0006", "ts": time.time(), "type": "blocked_domain", "subject": "msn.com"},
     ]})
     client.post("/api/v1/device/heartbeat", headers=h, json={"policy_version": 1, "state": "active", "used_today_sec": 1500,
                                                               "remaining_sec": 3900, "day": time.strftime("%Y-%m-%d")})
     rep = client.get(f"/api/v1/children/{cid}/report").json()
-    assert rep["top_apps"][0]["subject"] == "scratch.exe" and rep["top_apps"][0]["minutes"] == 10
-    assert rep["top_domains"][0]["subject"] == "olm.vn"
-    assert rep["blocked"]["domains"] == 1
+    assert [(a["subject"], a["minutes"]) for a in rep["top_apps"]] == [("scratch.exe", 10)]
+    assert [d["subject"] for d in rep["top_domains"]] == ["olm.vn"]
+    assert rep["blocked"]["domains"] == 2  # bố mẹ chủ động chặn thì vẫn đếm, kể cả tên miền nền
     # Trẻ xem CÙNG bộ báo cáo (NT5)
     code2 = client.post("/api/v1/device/child-login-code", headers=h).json()["code"]
     from fastapi.testclient import TestClient
     with TestClient(client.app, base_url="https://testserver") as kid:
         kid.post("/api/v1/child/login", json={"code": code2})
         kid_rep = kid.get("/api/v1/child/report").json()
+    assert kid_rep["top_domains"] == rep["top_domains"]
     assert kid_rep["top_apps"] == rep["top_apps"] and kid_rep["blocked"] == rep["blocked"]
     # CSV: UTF-8 có BOM, đúng tiếng Việt
     csv_bytes = client.get(f"/api/v1/children/{cid}/report.csv").content
