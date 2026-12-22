@@ -62,7 +62,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F3.2 | BB | `services/report_service.py::build_report`, `services/background_noise.py` (bỏ mục Windows tự chạy ngầm), `dashboard/src/pages/Reports.tsx`, `Requests.tsx` | I:`test_reports_shared_csv_pdf`; ảnh `reports_*`, `requests_*` | ✔ |
 | F3.3 | BB | `report_service.today_report`, `ChildApp.tsx::Today` | ảnh `child_today_*` | ✔ |
 | F3.4 | BB | `jobs/retention.py::purge_expired` (90 ngày), `services/wipe_service.py` (giữ nhật ký kiểm toán), `runtime.handle_command("wipe")`, `Settings.tsx::WipeCard` (2 bước + mật khẩu), xóa hẳn hồ sơ `parent.py::delete_child` | U:`test_retention_purges_older_than_90_days`; I:`test_6_wipe_server_and_agent`, `test_wipe_keeps_audit_and_clears_unsent_child_text`, `test_delete_child_profile_requires_name_and_password` | ✔ |
-| F3.5 | BB | `docs/PRIVACY.md` (một dòng cho mỗi cột của 15 bảng — đã đối chiếu `Base.metadata`); bỏ cột không dùng `sessions.reauth_at` | U:`test_event_schema_has_exactly_seven_data_columns` | ✔ |
+| F3.5 | BB | `docs/PRIVACY.md` (bảng tổng hợp ở mục 1.1, mục 4 giải thích từng cột của 15 bảng — đã đối chiếu `Base.metadata`); bỏ cột không dùng `sessions.reauth_at` | U:`test_event_schema_has_exactly_seven_data_columns` | ✔ |
 | F3.6 | NÊN | `services/report_export.py::report_csv/report_pdf` (BOM, Be Vietnam Pro) | I:`test_reports_shared_csv_pdf` | ✔ |
 | F3.7 | CTT | `runtime._eye_break`, `policy.eye_break`, công tắc trên trang Thời gian, thông báo Tray | I:`test_f37_eye_break_reminder_and_toggle` | ✔ |
 

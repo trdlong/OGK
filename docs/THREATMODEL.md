@@ -44,29 +44,31 @@ Quy ước:
 
 Các loại STRIDE: S là Spoofing (giả mạo), T là Tampering (sửa đổi), R là Repudiation (chối bỏ), I là Information disclosure (lộ thông tin), D là Denial of service (từ chối dịch vụ), E là Elevation of privilege (nâng quyền).
 
-Danh sách mối đe dọa (chi tiết ở các mục 2.1 đến 2.3):
+Bảng STRIDE gồm 21 mối đe dọa. Mô tả, biện pháp đầy đủ và bằng chứng (mã nguồn, bài kiểm thử) của từng mối đe dọa ở các mục 2.1 đến 2.3. Hai kịch bản bắt buộc là "chính trẻ là người tấn công" (T01 đến T09, T20) và "sản phẩm bị lạm dụng để theo dõi người lớn" (T13).
 
-- T01 (T): Chỉnh đồng hồ hệ thống. Tác nhân: trẻ.
-- T02 (S): Đổi tên tệp game. Tác nhân: trẻ.
-- T03 (T, E): Vượt bộ lọc web. Tác nhân: trẻ.
-- T04 (D): Tắt agent hoặc Tray. Tác nhân: trẻ.
-- T05 (T): Sửa tệp chính sách lưu đệm. Tác nhân: trẻ.
-- T06 (T): Phát lại chính sách cũ. Tác nhân: trẻ.
-- T07 (S, E): Dò mật khẩu gỡ cài đặt. Tác nhân: trẻ.
-- T08 (I, S): Trẻ đọc `token.bin`. Tác nhân: trẻ.
-- T09 (S, E): Tiến trình cục bộ khác lạm dụng API cục bộ. Tác nhân: trẻ, tiến trình cục bộ.
-- T10 (S): Đánh cắp phiên phụ huynh, CSRF. Tác nhân: kẻ tấn công web.
-- T11 (S, D): Dò mật khẩu, nhồi thông tin đăng nhập. Tác nhân: kẻ tấn công mạng.
-- T12 (I, E): IDOR giữa các phụ huynh. Tác nhân: phụ huynh khác, trẻ.
-- T13 (I, E): Cài OGK lên máy của người lớn. Tác nhân: người lớn lạm dụng có quyền Admin trên máy nạn nhân.
-- T14 (T, I): MITM giữa agent và máy chủ. Tác nhân: kẻ tấn công mạng, trẻ.
-- T15 (I): Lộ CSDL. Tác nhân: kẻ đánh cắp CSDL.
-- T16 (T, S): Giả mạo chính sách. Tác nhân: trẻ, kẻ tấn công mạng.
-- T17 (D): Làm ngập API. Tác nhân: kẻ tấn công mạng, thiết bị bị chiếm.
-- T18 (R): Chối bỏ hành động. Tác nhân: phụ huynh, trẻ.
-- T19 (I): Lộ trang của trẻ. Tác nhân: người dùng chung máy, tiến trình cục bộ.
-- T20 (T, D): Rút mạng lâu ngày. Tác nhân: trẻ.
-- T21 (I, E): Proxy HTTP tùy chọn bị dùng để chặn bắt nội dung. Tác nhân: phụ huynh lạm dụng, kẻ tấn công cục bộ.
+| Mã | STRIDE | Mối đe dọa | Tác nhân | Biện pháp chính | Rủi ro còn lại |
+| --- | --- | --- | --- | --- | --- |
+| T01 | T | Chỉnh đồng hồ hệ thống | Trẻ | Giờ tin cậy từ máy chủ và đồng hồ đơn điệu; ghi sự cố | Ngoại tuyến thì nhảy tới vẫn được chấp nhận |
+| T02 | S | Đổi tên tệp game | Trẻ | Nhận diện bằng SHA-256 nội dung tệp | Luật chỉ có tên bị vượt khi đổi tên |
+| T03 | T, E | Vượt bộ lọc web | Trẻ | Tường lửa chặn DNS ngoài và DoT; NXDOMAIN cho DoH | VPN, IP trực tiếp, mạng khác |
+| T04 | D | Tắt agent hoặc Tray | Trẻ | Dịch vụ LocalSystem, tự khởi động lại, mở lại Tray | Trống khoảng 1 phút khi agent tự dừng |
+| T05 | T | Sửa tệp chính sách lưu đệm | Trẻ | ACL thư mục, chữ ký Ed25519, luật dự phòng thận trọng | Luật dự phòng không phải luật riêng của gia đình |
+| T06 | T | Phát lại chính sách cũ | Trẻ | Từ chối phiên bản nhỏ hơn phiên bản đang dùng | Xóa được `agent.db` thì phiên bản về 0 |
+| T07 | S, E | Dò mật khẩu gỡ cài đặt | Trẻ | Cần quyền Admin; Argon2id; giới hạn 5 lần trong 5 phút | Bộ đếm nằm trong RAM của máy chủ |
+| T08 | I, S | Trẻ đọc `token.bin` | Trẻ | ACL thư mục, DPAPI, token có hạn | Phụ thuộc ACL được áp đúng |
+| T09 | S, E | Tiến trình cục bộ khác lạm dụng API cục bộ | Trẻ, tiến trình cục bộ | Chỉ nghe `127.0.0.1`, token ngẫu nhiên, chỉ có quyền của trẻ | Tiến trình của trẻ đọc được token của Tray |
+| T10 | S | Đánh cắp phiên phụ huynh, CSRF | Kẻ tấn công web | Cookie HttpOnly, Secure, SameSite; token CSRF; CSP | Chưa có hạn nhàn rỗi của phiên |
+| T11 | S, D | Dò mật khẩu, nhồi thông tin đăng nhập | Kẻ tấn công mạng | Argon2id, khóa 15 phút sau 5 lần sai, giới hạn tần suất, TOTP | Có thể cố ý làm khóa tạm tài khoản |
+| T12 | I, E | IDOR giữa các phụ huynh | Phụ huynh khác, trẻ | Lọc quyền sở hữu ngay trong câu truy vấn, trả 404 | API mới phải tự theo mẫu này |
+| T13 | I, E | Cài OGK lên máy của người lớn để theo dõi | Người lớn lạm dụng | Biểu tượng luôn hiện, không có chế độ ẩn, tự dừng khi mất biểu tượng, dữ liệu tối thiểu | Người có quyền Admin sửa được mã nguồn |
+| T14 | T, I | MITM giữa agent và máy chủ | Kẻ tấn công mạng, trẻ | TLS 1.2 trở lên, ghim khóa công khai, luật có chữ ký | Đổi chứng chỉ thì phải cấu hình lại pin |
+| T15 | I | Lộ CSDL | Kẻ đánh cắp CSDL | AES-256-GCM, SHA-256, Argon2id; khóa nằm ngoài CSDL | Tên ứng dụng, tên miền, nhật ký lưu bản rõ |
+| T16 | T, S | Giả mạo chính sách | Trẻ, kẻ tấn công mạng | Chữ ký Ed25519, agent chỉ giữ khóa công khai | Chiếm được máy chủ là ký được luật giả |
+| T17 | D | Làm ngập API | Kẻ tấn công mạng, thiết bị bị chiếm | Giới hạn tần suất, kích thước và số sự kiện mỗi lô | Giới hạn nằm trong RAM từng tiến trình |
+| T18 | R | Chối bỏ hành động | Phụ huynh, trẻ | Nhật ký chỉ ghi thêm, có IP, giá trị cũ và mới | Người vận hành sửa được tệp SQLite |
+| T19 | I | Lộ trang của trẻ | Người dùng chung máy, tiến trình cục bộ | Mã 2 phút dùng một lần, phiên 2 giờ chỉ đọc | Phiên còn trên trình duyệt dùng chung |
+| T20 | T, D | Rút mạng lâu ngày | Trẻ | Vẫn áp luật đã lưu; sau 7 ngày giữ chế độ fail-closed có giới hạn | Phụ huynh chọn `fail_open` thì rút mạng đủ ngày là vượt được |
+| T21 | I, E | Proxy HTTP tùy chọn bị dùng để chặn bắt nội dung | Phụ huynh lạm dụng, kẻ tấn công cục bộ | Mặc định tắt, chỉ nghe `127.0.0.1`, không giải mã TLS, không ghi URL | Với HTTP không mã hóa, proxy thấy đường dẫn để so luật |
 
 ### 2.1. Chính trẻ là người tấn công (bắt buộc theo F5.8)
 
@@ -214,7 +216,7 @@ Mô tả: kẻ tấn công dựng Wi-Fi giả, cài CA giả vào máy để ch�
 Mô tả: tệp `ogk.db` hoặc bản sao lưu bị đánh cắp.
 
 - Phân loại: STRIDE I; tác nhân là kẻ đánh cắp CSDL; tài sản A1, A2, A5.
-- Biện pháp: AES-256-GCM (nonce 96 bit ngẫu nhiên, có xác thực) cho `children.display_name`, `parents.totp_secret`, `devices.fingerprint`. SHA-256 cho mã phiên, access token, refresh token, mã ghép đôi và mã đăng nhập của trẻ. Argon2id cho mật khẩu và bản băm gỡ cài đặt. Khóa `OGK_DATA_KEY` lấy từ biến môi trường hoặc `.env` (không ghi cứng trong mã, nằm trong `.gitignore`).
+- Biện pháp: AES-256-GCM (nonce 96 bit ngẫu nhiên, có xác thực) cho `children.display_name`, `children.avatar_image`, `parents.totp_secret`, `devices.fingerprint`. SHA-256 cho mã phiên, access token, refresh token, mã ghép đôi và mã đăng nhập của trẻ. Argon2id cho mật khẩu và bản băm gỡ cài đặt. Khóa `OGK_DATA_KEY` lấy từ biến môi trường hoặc `.env` (không ghi cứng trong mã, nằm trong `.gitignore`).
 - Bằng chứng: `server/app/security/crypto.py::EncryptedText`, `sha256_hex`; `server/app/config.py::get_settings`; `tests/unit/test_server_security.py::test_encrypted_columns_not_plaintext_in_db`, `test_aes_gcm_roundtrip_and_tamper`; `tests/unit/test_forbidden.py::test_no_secrets_committed`.
 - Rủi ro còn lại: email phụ huynh, tên ứng dụng, tên miền, lý do yêu cầu và nhật ký kiểm toán được lưu bản rõ. Nếu toàn bộ máy chủ bị chiếm thì `.env` nằm cùng máy và khóa bị lộ. Chưa có cơ chế xoay vòng khóa.
 

@@ -16,6 +16,81 @@ Tóm tắt các cam kết chính:
 - Quyền xóa: chức năng "Xóa toàn bộ dữ liệu của con tôi" xóa đồng thời trên máy chủ và trong bộ nhớ đệm của máy trẻ (mục 8.1); phụ huynh cũng có thể xóa hẳn hồ sơ trẻ cùng mọi dữ liệu liên quan (mục 8.2).
 - Minh bạch với trẻ: biểu tượng OGK luôn hiện ở khay hệ thống; nếu không hiển thị được biểu tượng, OGK ngừng thu thập và tự dừng (F5.9).
 
+### 1.1. Bảng dữ liệu, mục đích, thời hạn và người xem
+
+Bảng dưới đây gồm đủ 125 trường của 15 bảng trên máy chủ; các trường cùng mục đích được gộp một dòng. Giải thích chi tiết từng trường ở mục 4. "Nội bộ" nghĩa là chỉ mã máy chủ dùng, không hiện trên giao diện nào. "Agent" là phần mềm OGK trên máy của trẻ.
+
+| Bảng | Trường dữ liệu | Mục đích | Thời hạn lưu | Ai xem được |
+| --- | --- | --- | --- | --- |
+| `parents` | `id`, `role` | Liên kết đúng phụ huynh, phân quyền | Đến khi xóa tài khoản | Nội bộ |
+|  | `email` | Tên đăng nhập | Đến khi xóa tài khoản | Phụ huynh |
+|  | `display_name` | Cho trẻ biết ai đặt luật | Đến khi xóa tài khoản | Phụ huynh, trẻ, agent |
+|  | `password_hash` | Xác thực đăng nhập và thao tác nhạy cảm (Argon2id) | Đến khi xóa tài khoản | Nội bộ |
+|  | `totp_secret` | Xác thực hai yếu tố (AES-GCM) | Đến khi tắt TOTP | Phụ huynh, một lần khi bật |
+|  | `totp_enabled` | Có hỏi mã 6 số hay không | Đến khi xóa tài khoản | Phụ huynh |
+|  | `failed_logins`, `locked_until` | Khóa tạm 15 phút sau 5 lần sai | Đến khi đăng nhập đúng | Nội bộ |
+|  | `pause_until` | Hạn của "Tạm nghỉ của phụ huynh", tối đa 2 giờ | Ghi đè mỗi lần bật, tắt | Phụ huynh, trẻ, agent |
+|  | `created_at` | Ngày tạo tài khoản | Đến khi xóa tài khoản | Nội bộ |
+| `sessions` | `id`, `token_hash`, `role`, `parent_id`, `child_id` | Nhận ra phiên và đúng chủ của phiên (SHA-256) | 12 giờ; phiên của trẻ 2 giờ | Nội bộ |
+|  | `csrf_token` | Chống giả mạo yêu cầu (CSRF) | Theo phiên | Trình duyệt của người dùng |
+|  | `created_at`, `expires_at`, `revoked` | Hết hạn và hủy phiên phía máy chủ | Theo phiên | Nội bộ |
+| `children` | `id`, `parent_id`, `created_at` | Liên kết hồ sơ với đúng phụ huynh | Đến khi xóa hồ sơ trẻ | Nội bộ |
+|  | `display_name` | Phân biệt các con (AES-GCM) | Đến khi xóa hồ sơ trẻ | Phụ huynh, trẻ |
+|  | `birth_year` | Gợi ý mức lọc theo tuổi, không bắt buộc | Đến khi xóa hồ sơ trẻ | Phụ huynh |
+|  | `avatar` | Tên hình đại diện | Đến khi xóa hồ sơ trẻ | Phụ huynh, trẻ |
+|  | `avatar_image` | Ảnh đại diện tự tải lên, không bắt buộc (AES-GCM) | Đến khi đổi hình, xóa dữ liệu hoặc xóa hồ sơ | Phụ huynh, trẻ |
+| `devices` | `id` | Định danh thiết bị, gắn token đúng máy | Đến khi xóa hồ sơ trẻ | Nội bộ, agent |
+|  | `child_id`, `parent_id`, `revoked` | Máy thuộc trẻ nào, đã thu hồi chưa | Đến khi xóa hồ sơ trẻ | Nội bộ |
+|  | `name`, `created_at` | Phân biệt các máy, ngày ghép đôi | Đến khi xóa hồ sơ trẻ | Phụ huynh |
+|  | `fingerprint` | Nhận ra máy được ghép lại (đã băm, AES-GCM) | Đến khi xóa hồ sơ trẻ | Nội bộ |
+|  | `refresh_token_hash`, `refresh_expires_at` | Cấp lại token cho thiết bị (SHA-256) | 90 ngày hoặc đến khi thu hồi | Nội bộ |
+|  | `last_seen`, `policy_version_ack`, `state` | Máy có trực tuyến, đã nhận luật mới chưa | Ghi đè mỗi 60 giây | Phụ huynh |
+|  | `used_today_sec`, `remaining_sec` | Số giây đã dùng và còn lại hôm nay | Ghi đè mỗi 60 giây | Phụ huynh |
+|  | `agent_version` | Hỗ trợ kỹ thuật | Ghi đè mỗi 60 giây | Nội bộ |
+|  | `pending_wipe` | Đang chờ máy trẻ xác nhận đã xóa dữ liệu | Đến khi máy xác nhận | Phụ huynh |
+| `access_tokens` | `token_hash`, `device_id`, `expires_at` | Xác thực yêu cầu của agent (SHA-256) | 15 phút | Nội bộ |
+| `consents` | `id`, `parent_id`, `child_id`, `consent_version`, `text_sha256`, `ip`, `created_at` | Bằng chứng đồng ý: ai, cho trẻ nào, văn bản nào, từ đâu, lúc nào | Đến khi xóa hồ sơ trẻ | Nội bộ; phụ huynh xem qua nhật ký |
+| `pairing_codes` | `code_hash` | Đổi mã 8 ký tự lấy thiết bị (SHA-256) | Mã 10 phút, dòng xóa sau 1 ngày | Phụ huynh (mã rõ, một lần) |
+|  | `id`, `parent_id`, `child_id`, `consent_id`, `expires_at`, `used_at` | Ghép đúng gia đình, có đồng ý, dùng một lần | Như trên | Nội bộ |
+|  | `uninstall_verifier` | Kiểm mật khẩu gỡ cài đặt khi ngoại tuyến (Argon2id) | Như trên | Nội bộ, agent |
+| `policies` | `id`, `child_id`, `created_at`, `created_by` | Luật của trẻ nào, ai phát hành | Đến khi xóa hồ sơ trẻ | Nội bộ |
+|  | `version`, `signature` | Chống luật cũ, luật bị sửa (Ed25519) | Đến khi xóa hồ sơ trẻ | Phụ huynh (số phiên bản), agent |
+|  | `body_json` | Nội dung luật | Đến khi xóa hồ sơ trẻ | Phụ huynh, trẻ (bản tóm tắt), agent |
+| `events` | `id`, `idem_key` | Cột kỹ thuật: khóa chính, chống đếm trùng (mục 5.1) | 90 ngày | Nội bộ |
+|  | `ts`, `type`, `duration_sec` | Vẽ biểu đồ sử dụng: lúc nào, việc gì, bao lâu | 90 ngày | Phụ huynh, trẻ (tổng hợp) |
+|  | `subject` | Tên ứng dụng hoặc tên miền cấp hai, không có URL | 90 ngày | Phụ huynh, trẻ (top 10) |
+|  | `device_id`, `child_id`, `policy_id` | Từ máy nào, của trẻ nào, theo luật nào | 90 ngày | Nội bộ |
+| `daily_usage` | `day`, `used_sec` | Tổng thời gian dùng máy mỗi ngày | 90 ngày | Phụ huynh, trẻ |
+|  | `id`, `child_id`, `device_id`, `updated_at` | Liên kết và thời điểm cập nhật | 90 ngày | Nội bộ |
+| `commands` | `id`, `type`, `payload_json` | Lệnh khóa, mở, cộng giờ và lời nhắn | 90 ngày | Agent; trẻ thấy lời nhắn |
+|  | `device_id`, `created_at` | Gửi cho máy nào, lúc nào | 90 ngày | Nội bộ |
+|  | `status`, `acked_at` | Máy đã nhận lệnh chưa | 90 ngày | Phụ huynh |
+| `child_requests` | `id`, `child_id`, `device_id` | Yêu cầu của trẻ nào, từ máy nào | 90 ngày | Nội bộ |
+|  | `kind`, `minutes`, `subject`, `reason`, `status`, `created_at` | Trẻ xin thêm giờ hoặc báo chặn nhầm | 90 ngày | Phụ huynh, trẻ |
+|  | `response_message`, `responded_at` | Phụ huynh trả lời | 90 ngày | Phụ huynh, trẻ |
+| `tasks` | `id`, `child_id` | Nhiệm vụ của trẻ nào | 90 ngày | Nội bộ |
+|  | `title`, `reward_minutes`, `status` | Nhiệm vụ và số phút thưởng | 90 ngày | Phụ huynh, trẻ |
+|  | `created_at`, `reported_at`, `decided_at` | Lúc giao, báo xong, duyệt | 90 ngày | Phụ huynh |
+| `child_login_codes` | `code_hash` | Mở trang của em không cần mật khẩu (SHA-256) | 2 phút | Agent (mã rõ, một lần) |
+|  | `id`, `child_id`, `expires_at`, `used` | Đúng trẻ, dùng một lần | 2 phút | Nội bộ |
+| `audit_log` | `id`, `parent_id`, `child_id` | Lọc quyền xem nhật ký | 90 ngày | Nội bộ |
+|  | `ts`, `actor_type`, `action`, `old_value`, `new_value` | Ai đổi gì, lúc nào, từ giá trị nào sang giá trị nào | 90 ngày | Phụ huynh, trẻ |
+|  | `actor_id`, `ip`, `target` | Truy vết: tài khoản, địa chỉ IP, đối tượng | 90 ngày | Phụ huynh |
+
+Dữ liệu nằm trên máy tính của trẻ (chi tiết ở mục 6):
+
+| Dữ liệu | Mục đích | Thời hạn lưu | Ai xem được |
+| --- | --- | --- | --- |
+| `event_queue` | Sự kiện chờ gửi khi mất mạng | Đến khi máy chủ nhận | Agent |
+| `usage` | Đếm giờ và ngân sách nhóm khi ngoại tuyến | 14 ngày | Agent; trẻ xem qua Tray |
+| `kv.device_id`, `kv.child_id`, `kv.policy_envelope`, `kv.policy_pubkey`, `kv.uninstall_verifier` | Áp đúng luật của đúng trẻ, gỡ cài đặt khi ngoại tuyến | Đến khi gỡ cài đặt | Agent |
+| `kv.pending_requests`, `kv.requests_cache` | Yêu cầu của trẻ và phản hồi gần nhất | Đến khi gửi được, hoặc ghi đè | Trẻ (qua Tray) |
+| `kv.pending_incidents` | Sự cố chờ báo cho phụ huynh | Đến khi gửi được | Agent; phụ huynh xem qua nhật ký |
+| `kv.last_sync_ts`, `kv.last_trusted_ts`, `kv.processed_cmds`, `kv.enforcer`, `kv.uninstalled` | Trạng thái vận hành: giờ tin cậy, lệnh đã làm, trạng thái khóa | Ghi đè | Agent |
+| `token.bin` | Token đăng nhập của thiết bị (DPAPI) | Đến khi gỡ cài đặt | Agent |
+| `ipc/tray_token`, `agent_config.json`, `agent.pid`, `tray.pid` | Cấu hình và liên lạc giữa agent với Tray | Ghi đè hoặc đến khi gỡ cài đặt | Agent, Tray |
+| `agent.log` | Nhật ký vận hành, không có URL hay nội dung | Xoay vòng, tối đa khoảng 4 MB | Quản trị viên máy |
+
 ## 2. Phạm vi sử dụng hợp pháp (F5.9)
 
 OGK chỉ được dùng bởi cha mẹ hoặc người giám hộ hợp pháp để hỗ trợ con chưa thành niên của chính mình sử dụng máy tính hợp lý, trên máy tính mà gia đình có quyền quản lý.
