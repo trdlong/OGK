@@ -112,4 +112,12 @@ Rà soát thủ công từng ảnh ở cả `docs/screenshots/` và `docs/screen
 | 34 | Trung bình | `apps_360` | Thanh 3 tab (`Luôn chặn / Luôn cho phép / Gán nhóm`) bị cắt mất tab thứ 3 trên 360 px | `app.css`: `@media (max-width: 480px)` cho `.tabs` xuống dòng gọn (`flex-wrap: wrap`) → cả 3 tab hiển thị đầy đủ, cân đối |
 | 35 | Nhỏ | `web_360` | Nhóm nút `.seg` (`Cho phép / Chặn`) kéo giãn hết bề rộng thẻ tạo khoảng trắng thừa bên phải | `app.css`: thêm `.cat-row .seg { width: fit-content; }` → khung nút ôm vừa khít chữ |
 
+## Vòng 8: logo mới, hình đại diện mới, tải ảnh lên (109 ảnh Dashboard + 17 ảnh Tray, 2026-12-22)
 
+Nhóm đổi logo sang con cú hình khiên ôm trái tim và thay bộ hình đại diện, nên chụp lại toàn bộ ảnh. Máy đo Dashboard: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang**.
+
+| # | Mức | Màn hình | Thay đổi hoặc lỗi phát hiện | Cách làm & xác minh |
+|---|---|---|---|---|
+| 36 | Trung bình | mọi màn hình | Logo mỗi nơi một kiểu: dashboard dùng mặt trời, cửa sổ Tray dùng biểu tượng mặc định của customtkinter | Một nguồn hình duy nhất `tools/build_brand.py` cho dashboard, Tray, biểu tượng khay và trang chặn web |
+| 37 | Trung bình | `children_*` | Chỉ có 4 hình đại diện, không sửa được hồ sơ sau khi tạo | 12 hình có sẵn, tải ảnh lên, nút **Sửa**; đã thử bằng ảnh JPG 3000 x 2000 có EXIF, ở khổ máy tính và điện thoại |
+| 38 | Trung bình (chưa sửa) | trang của trẻ | Trình duyệt đang đăng nhập phụ huynh thì trang của trẻ báo "Em mở lại từ biểu tượng OGK", vì `/auth/me` ưu tiên phiên phụ huynh | Chỉ gặp khi demo trên một máy; máy của trẻ dùng trình duyệt riêng nên không bị |
