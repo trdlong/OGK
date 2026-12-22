@@ -4,8 +4,8 @@ Vì sao cần: Windows 11 tự mở bảng tiện ích, tự kiểm tra mạng, 
 (CDN, đo lường). Trẻ không mở những thứ này, nên để trong "Ứng dụng em dùng / Trang web em vào" sẽ gây hiểu lầm.
 
 Chỉ lọc khi HIỂN THỊ bảng xếp hạng: luật chặn, số lần bị chặn và tổng thời gian dùng máy không đổi.
-Đánh đổi: Edge gọi bing.com, live.com, office.com mỗi lần mở trang mới, DNS không phân biệt được với lúc trẻ tự vào.
-Để lại thì báo cáo ghi hàng chục phút cho trang trẻ không mở, nên chọn ẩn (SafeSearch của Bing vẫn được cưỡng chế).
+Công cụ tìm kiếm (bing.com, google.com) vẫn hiện vì trẻ dùng để tìm bài, dù Edge cũng tự gọi bing.com khi mở trang mới.
+live.com và office.com thì ẩn: Edge gọi mỗi lần mở trang mới, DNS không phân biệt được với lúc trẻ tự vào.
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ BACKGROUND_DOMAINS = frozenset({
     # Kiểm tra chứng chỉ
     "digicert.com", "lencr.org", "globalsign.com", "sectigo.com",
     # Bảng tin mở sẵn trong trang đầu của Edge và bảng tiện ích
-    "msn.com", "msn.cn", "msftstatic.com", "bing.com", "bing.net", "bingapis.com", "skype.com",
+    "msn.com", "msn.cn", "msftstatic.com", "bing.net", "bingapis.com", "skype.com",
     # Đăng nhập và thanh bên Microsoft 365 của Edge
     "live.com", "office.com", "office.net", "msocdn.com", "microsoftonline.com", "msauth.net",
     # Máy chủ phụ: phân phối nội dung, đo lường
