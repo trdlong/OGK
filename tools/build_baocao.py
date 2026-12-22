@@ -948,8 +948,8 @@ def ch_40_protocol(r: Report) -> None:
 def ch_50_data(r: Report) -> None:
     r.h1("5. Thiết kế dữ liệu")
     r.h2("5.1. Mô hình dữ liệu trên máy chủ")
-    r.p("CSDL SQLite chế độ WAL, ánh xạ bằng SQLAlchemy, quản lý phiên bản lược đồ bằng Alembic (3 migration). Lược đồ có "
-        "**15 bảng, 124 cột** (đếm bằng `Base.metadata`); `docs/PRIVACY.md` có một dòng cho **mỗi cột** với mục đích, thời "
+    r.p("CSDL SQLite chế độ WAL, ánh xạ bằng SQLAlchemy, quản lý phiên bản lược đồ bằng Alembic (4 migration). Lược đồ có "
+        "**15 bảng, 125 cột** (đếm bằng `Base.metadata`); `docs/PRIVACY.md` có một dòng cho **mỗi cột** với mục đích, thời "
         "hạn lưu và ai xem được (F3.5). Quan hệ chính là 1 phụ huynh : n trẻ : m thiết bị (F4.1); các khóa ngoại dùng "
         "`ON DELETE CASCADE` để \"xóa hẳn hồ sơ trẻ\" xóa theo mọi dữ liệu liên quan.")
     r.image(IMG / "erd.png", "Sơ đồ quan hệ thực thể (ERD) của cơ sở dữ liệu máy chủ", max_h=10.6)
@@ -957,7 +957,7 @@ def ch_50_data(r: Report) -> None:
         ["Tài khoản", "`parents`, `sessions`", "Email, bản băm Argon2id, bí mật TOTP (AES-GCM), vai trò; phiên lưu SHA-256 mã phiên",
          "Đến khi xóa tài khoản; phiên 12 giờ"],
         ["Hồ sơ và thiết bị", "`children`, `devices`, `access_tokens`",
-         "Tên hiển thị trẻ (AES-GCM), năm sinh; thiết bị, fingerprint (AES-GCM), bản băm refresh token, hạn 90 ngày",
+         "Tên hiển thị trẻ và ảnh đại diện tự tải lên (AES-GCM), năm sinh; thiết bị, fingerprint (AES-GCM), bản băm refresh token, hạn 90 ngày",
          "Đến khi xóa hồ sơ; token 15 phút"],
         ["Đồng ý và ghép đôi", "`consents`, `pairing_codes`",
          "Ai, trẻ nào, phiên bản văn bản, SHA-256 văn bản, IP, thời điểm; mã ghép đôi (SHA-256), bản băm gỡ cài đặt",
@@ -1033,10 +1033,10 @@ def ch_60_impl(r: Report) -> None:
         "bắt buộc khớp mã băm. Có danh sách tiến trình hệ thống không bao giờ kết thúc (gồm `taskmgr.exe`). Khi chặn: kết thúc tiến "
         "trình và Tray hiện cửa sổ \"Ứng dụng này đang tạm nghỉ\" kèm lý do và người đặt luật.",
         "**DNS proxy (F2.3):** `dns/proxy.py` phục vụ UDP + TCP bằng dnslib, chuyển tiếp lên thượng nguồn có timeout 2 giây và cache "
-        "theo TTL. `dns/matcher.py::DomainMatcher.decide` chuẩn hóa tên (chữ thường, dấu chấm cuối, IDN → punycode), khớp hậu tố "
+        "theo TTL; máy con chỉ được nhớ địa chỉ tối đa 60 giây và bị xóa bộ nhớ DNS khi luật đổi, để luật chặn có hiệu lực sớm. `dns/matcher.py::DomainMatcher.decide` chuẩn hóa tên (chữ thường, dấu chấm cuối, IDN → punycode), khớp hậu tố "
         "theo nhãn (`a.b.example.com` khớp `example.com`, `notexample.com` thì không) theo thứ tự: canary DoH → máy chủ OGK → "
         "**NT6** → tạm nghỉ → danh sách cho phép → danh sách chặn → điểm cuối DoH → nhóm phân loại → mặc định \"chưa phân loại\". "
-        "Bị chặn → trả `127.0.0.1`/`::1` và gọi `runtime.on_domain_blocked` để Tray giải thích (NT4). Cổng bị chiếm → thông báo "
+        "Bị chặn → trả `127.0.0.1`/`::1` và gọi `runtime.on_domain_blocked` để Tray giải thích (NT4); `dns/tls_notice.py` đọc tên trang trong lời chào TLS nên mỗi lần mở lại đều báo, không giải mã. Cổng bị chiếm → thông báo "
         "lỗi tiếng Việt kèm gợi ý.",
         "**Phân loại (F2.4):** `server/data/categories.csv` có 210 mục, 6 nhóm; bản giống hệt đóng gói kèm agent cho chính sách dự "
         "phòng. Mặc định 6–11 tuổi: giáo dục và giải trí phù hợp cho phép; mạng xã hội chặn; trò chơi theo ngân sách 45 phút; "
@@ -1070,7 +1070,8 @@ def ch_60_impl(r: Report) -> None:
     ])
     r.h2("6.4. F4 — Agent, bảng điều khiển, cấu hình từ xa")
     r.bullets([
-        "**1 : n : m (F4.1):** mô hình `Parent` → `Child` → `Device` trong `server/app/models/core.py`.",
+        "**1 : n : m (F4.1):** mô hình `Parent` → `Child` → `Device` trong `server/app/models/core.py`. Hình đại diện của trẻ chọn "
+        "từ 12 hình có sẵn hoặc tải ảnh lên (thu nhỏ còn 256 px, bỏ EXIF, lưu mã hóa; `avatar_service.py`).",
         "**Áp chính sách nhanh (F4.2):** lưu chính sách → `policy_service.publish_policy` ký phiên bản mới và đẩy `policy_update` qua "
         "WebSocket; heartbeat 60 giây là đường dự phòng. Lệnh từ phụ huynh **đánh thức nhịp quyết định ngay** thay vì chờ nhịp 1 giây kế tiếp. "
         "Dashboard hiện \"Đã lưu — sẽ áp dụng trên máy của con trong vòng 1 phút\" rồi cập nhật khi thiết bị xác nhận.",
@@ -1114,22 +1115,22 @@ def ch_70_ui(r: Report) -> None:
         "**Chữ:** Be Vietnam Pro cho thân bài, Nunito (tròn, thân thiện) cho tiêu đề phần của trẻ; phông **đóng gói** qua "
         "`@fontsource` và `assets/fonts` (giấy phép OFL), không tải từ mạng (C3).",
         "**Thành phần dùng chung** (`components/ui.tsx`): Button, Card, Badge, Tabs, Modal, Toast, Switch, bảng phân trang, trạng "
-        "thái rỗng/đang tải/lỗi. Biểu đồ Recharts luôn có nhãn số và \"Xem bảng số liệu\"; hình minh họa tự vẽ bằng SVG nội tuyến.",
+        "thái rỗng/đang tải/lỗi. Biểu đồ Recharts luôn có nhãn số và \"Xem bảng số liệu\"; logo con cú và 12 hình đại diện là SVG tự vẽ (`tools/build_brand.py`), dùng chung cho dashboard và Tray.",
         "**Truy cập được:** tương phản WCAG AA, vùng chạm ≥ 44 px, focus rõ, dùng được bằng bàn phím, nhãn ARIA, tôn trọng "
         "`prefers-reduced-motion`. **Mobile-first:** từ 360 px, điện thoại dùng thanh điều hướng dưới, máy tính dùng thanh bên.",
     ])
     r.h2("7.2. Tự kiểm tra bằng ảnh chụp")
     r.p("Vì đọc mã là chưa đủ để biết giao diện có đúng không, `tools/screenshot_ui.py` (Playwright + Edge có sẵn, chỉ dùng khi "
         "phát triển) khởi động server với dữ liệu mẫu, đi qua mọi màn hình phụ huynh và trang của trẻ ở 360/768/1280 px, sáng và tối, "
-        "cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận, đồng thời ghi lỗi console và mọi yêu cầu mạng. Đã chạy **7 vòng** "
+        "cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận, đồng thời ghi lỗi console và mọi yêu cầu mạng. Đã chạy **8 vòng** "
         "(109 ảnh dashboard mỗi vòng + bộ ảnh cửa sổ Tray ở vòng 6; vòng 7 hoàn thiện 5 hạng mục UI/UX: duyệt nhanh yêu cầu ngay trên "
         "thẻ Tổng quan, ẩn bộ chọn trẻ trên trang xem chung, nhãn rõ cho nút xóa hồ sơ, thanh bên không xuống dòng, lưới lịch tuần "
-        "7×48 chia 4 khung buổi kèm tổng giờ mỗi ngày). Mọi lỗi ở từng vòng đều ghi nhật ký và sửa dứt điểm trong `docs/screenshots/DANH_GIA.md`. "
+        "7×48 chia 4 khung buổi kèm tổng giờ mỗi ngày; vòng 8 chụp lại sau khi đổi logo). Mọi lỗi ở từng vòng đều ghi nhật ký và sửa dứt điểm trong `docs/screenshots/DANH_GIA.md`. "
         "Vòng cuối: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360/768/1280 px**.")
     r.p("Tương phản của tám cặp màu chính đều từ 4,78 : 1 trở lên (WCAG AA yêu cầu 4,5 : 1).")
     r.h2("7.3. Màn hình tiêu biểu")
     r.image(SHOTS / "reports_1280.png", "Báo cáo: thời lượng theo ngày, top 10 ứng dụng, top 10 tên miền, số lần bị chặn, "
-            "xuất PDF/CSV (1280 px)", max_h=9)
+            "xuất PDF/CSV (1280 px)", max_h=8.2)
     r.image_row([(SHOTS / "overview_360.png", "a) Tổng quan: quota, thiết bị, nút nhanh"),
                  (SHOTS / "dialog_pairing_consent_360.png", "b) Nội dung đồng ý trước khi tạo mã"),
                  (SHOTS / "dialog_pairing_code_360.png", "c) Mã ghép đôi, đếm ngược 10 phút")],
@@ -1163,7 +1164,7 @@ def ch_80_security(r: Report) -> None:
          "`test_7_agent_rejects_mismatched_pin`"],
         ["F5.4", "Định danh thiết bị", "Access 15 phút, refresh 90 ngày xoay vòng, chỉ lưu SHA-256; thu hồi khi gỡ; WS kiểm lại token, đóng 4401",
          "`test_device_token_expiry_refresh_and_revocation`, `test_refresh_token_expires_after_90_days`"],
-        ["F5.5", "Dữ liệu lưu trữ", "AES-256-GCM cho bí mật TOTP, tên trẻ, fingerprint; khóa `OGK_DATA_KEY` trong `.env` (không hardcode); DPAPI cho token trên agent",
+        ["F5.5", "Dữ liệu lưu trữ", "AES-256-GCM cho bí mật TOTP, tên trẻ, ảnh đại diện, fingerprint; khóa `OGK_DATA_KEY` trong `.env` (không hardcode); DPAPI cho token trên agent",
          "`test_aes_gcm_roundtrip_and_tamper`, `test_encrypted_columns_not_plaintext_in_db`"],
         ["F5.6", "Phân quyền", "Vai trò `parent`, `child-view`, `admin`; lọc theo `parent_id` ở tầng truy vấn (`owned_child`, `owned_device`), ID lạ trả 404",
          "`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`"],
@@ -1296,11 +1297,11 @@ def ch_A0_testing(r: Report) -> None:
     r.p("Bộ test dùng pytest, chia `tests/unit` và `tests/integration`; chạy bằng `run_tests.bat` (kết quả lưu vào `tests/results/`), "
         "**không cần Internet** (DNS thượng nguồn được giả lập) và **không cần Admin**. Test tích hợp chạy server FastAPI thật có TLS "
         "trong luồng nền và agent thật trong cùng tiến trình.")
-    if (RESULTS / "pytest_pass.png").exists():
+    if (RESULTS / "run_tests_window.png").exists():
         r.note(f"Lần chạy gần nhất: **{ts['total']} test** ({ts['unit']} unit + {ts['integ']} tích hợp), **{ts['failed']} thất bại** "
                "(vượt yêu cầu tối thiểu 15 unit test và 5 kịch bản tích hợp của đề bài).", fill="E3F1EF")
-        r.image(RESULTS / "pytest_pass.png",
-                f"Ảnh chụp kết quả chạy bộ kiểm thử tự động ({ts['total']}/{ts['total']} test đạt, 0 thất bại)", max_h=9.0)
+        r.image(RESULTS / "run_tests_window.png",
+                f"Ảnh chụp cửa sổ run_tests.bat sau khi chạy xong ({ts['total']}/{ts['total']} test đạt, 0 thất bại)", max_h=6.6)
     else:
         r.note(f"Lần chạy gần nhất: {ts['total']} test ({ts['unit']} unit + {ts['integ']} tích hợp), {ts['failed']} thất bại. "
                f"Nhóm tự chụp ảnh màn hình kết quả `run_tests.bat` {MEASURE}. Đặc tả yêu cầu tối thiểu 15 unit test và 5 kịch bản "
@@ -1404,7 +1405,7 @@ def ch_B0_limits(r: Report) -> None:
         "**Lệnh khẩn chậm khi mất WebSocket:** chờ tới 60 giây (số đo ở mục 10.5).",
         "**Trang chặn HTTPS báo lỗi chứng chỉ.** DNS trả `127.0.0.1`; với `http://` trẻ thấy trang giải thích, nhưng với `https://` "
         "trình duyệt báo lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do, người "
-        "đặt luật và nút \"Em nghĩ trang này bị chặn nhầm\" ngay khi DNS chặn (QĐ10).",
+        "đặt luật và nút \"Em nghĩ trang này bị chặn nhầm\" mỗi lần mở trang (QĐ10). Trang khác nhúng nội dung của miền bị chặn cũng có thể làm hiện thông báo.",
         "**Vượt DNS bằng VPN, truy cập thẳng bằng IP**, DoH tới máy chủ ít phổ biến/IP cứng, DNS của router hoặc điểm phát Wi-Fi khác "
         "không lọc được bằng DNS proxy (QĐ2, M3). Tường lửa chỉ chặn danh sách DNS công cộng phổ biến.",
         "Không lọc theo đường dẫn với HTTPS; proxy HTTP tùy chọn (F2.8) chỉ lọc đường dẫn với HTTP thường và mặc định tắt.",
@@ -1474,14 +1475,14 @@ def ch_E0_appendix(r: Report) -> None:
         ["`agent/HUONG_DAN_CAI_DICH_VU.md`", "Cài, kiểm tra, gỡ Windows Service"],
         ["`docs/BaoCaoKyThuatMang.pdf`", "Báo cáo kỹ thuật hệ thống và mạng M1–M6 (luồng gói tin, so sánh 4 phương án lọc, 9 kỹ thuật vượt rào, đo M4, 3 kịch bản lỗi, đồng bộ thời gian)"],
         ["`docs/GIAO_THUC.md`", "Đặc tả giao thức P1–P5: endpoint, mẫu JSON, sơ đồ tuần tự, tham số thời gian"],
-        ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 124 cột); bản cho trẻ đọc"],
+        ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 125 cột); bản cho trẻ đọc"],
         ["`docs/THREATMODEL.md`", "STRIDE 21 mối đe dọa + checklist ASVS + rủi ro còn lại"],
         ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ22 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
         ["`docs/GiaiThichCode.pdf`", "Giải thích từng tệp, từng hàm"],
         ["`docs/AI_USAGE.md`", "Khai báo sử dụng AI"],
-        ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 7 vòng chụp"],
+        ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 8 vòng chụp"],
         ["`tests/results/`", "Kết quả pytest, bộ tên miền, e2e, số đo M4"],
     ], widths=[5.1, 10.9], caption="Tài liệu kèm theo", size=9.5)
     r.h3("B. Video demo và cách chạy")

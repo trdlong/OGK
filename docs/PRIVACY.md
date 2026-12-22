@@ -4,7 +4,7 @@
 
 OGK được xây dựng theo nguyên tắc "Công cụ đồng hành, không phải phần mềm theo dõi lén". Tài liệu này đáp ứng yêu cầu F3.5: mỗi trường dữ liệu OGK lưu đều được nêu mục đích, thời hạn lưu và đối tượng được xem.
 
-Danh mục dữ liệu ở mục 4 được lập từ lược đồ thật trong `server/app/models/core.py`, gồm 15 bảng và 124 cột (đếm bằng `Base.metadata` của SQLAlchemy). Khi lược đồ thay đổi, tài liệu này phải được cập nhật trước khi nộp. Phiên bản văn bản đồng ý đang dùng trong mã là `consent_version = "2026.1"` (`server/app/config.py`).
+Danh mục dữ liệu ở mục 4 được lập từ lược đồ thật trong `server/app/models/core.py`, gồm 15 bảng và 125 cột (đếm bằng `Base.metadata` của SQLAlchemy). Khi lược đồ thay đổi, tài liệu này phải được cập nhật trước khi nộp. Phiên bản văn bản đồng ý đang dùng trong mã là `consent_version = "2026.1"` (`server/app/config.py`).
 
 Tóm tắt các cam kết chính:
 
@@ -33,7 +33,7 @@ OGK được thiết kế để khó bị dùng sai mục đích (chi tiết và
 ## 3. Dữ liệu OGK không bao giờ thu thập
 
 - Nội dung tin nhắn, email, tài liệu (C1). Agent chỉ đọc tên tiến trình và SHA-256 của tệp thực thi (`apps/app_controller.py`), tên miền trong truy vấn DNS (`dns/proxy.py`), và thời điểm thao tác cuối qua `GetLastInputInfo` (`tray/tray_app.py::idle_seconds`, không đọc nội dung phím).
-- Địa chỉ trang đầy đủ (URL). Lược đồ không có cột URL nào. Agent chỉ thấy tên miền qua DNS và không giải mã HTTPS. `EventRecorder.record` (agent) và `event_service.subject_is_safe` (máy chủ) từ chối mọi `subject` chứa `/`, `\`, `?`, `://`, `#`, `@`.
+- Địa chỉ trang đầy đủ (URL). Lược đồ không có cột URL nào. Agent chỉ thấy tên miền qua DNS; với trang đã bị chặn thì thấy thêm tên máy chủ trong lời chào TLS (`dns/tls_notice.py`) để báo lý do cho trẻ. Agent không giải mã HTTPS. `EventRecorder.record` (agent) và `event_service.subject_is_safe` (máy chủ) từ chối mọi `subject` chứa `/`, `\`, `?`, `://`, `#`, `@`.
 - Tiêu đề cửa sổ. Mã không gọi `GetWindowText` hay `GetForegroundWindow`; điều này được kiểm tự động bởi `tests/unit/test_forbidden.py::test_agent_and_server_have_no_surveillance_apis`.
 - Phím gõ. Mã không có `SetWindowsHookEx`, `WH_KEYBOARD`, `pynput`; kiểm bởi cùng test trên.
 - Ảnh chụp màn hình. Thư mục `agent/` và `server/` không có `ImageGrab`, `BitBlt`, `PrintWindow`; kiểm bởi cùng test trên.
@@ -105,7 +105,8 @@ Thời hạn lưu chung: đến khi phụ huynh xóa hồ sơ trẻ (mục 8.2).
 - `parent_id`: trẻ thuộc phụ huynh nào; mọi truy vấn đều lọc theo cột này (`deps.py::owned_child`). Đối tượng xem: nội bộ.
 - `display_name` (AES-GCM): tên gọi ở nhà để phụ huynh phân biệt các con, hiển thị trên trang của em. Khuyến nghị dùng biệt danh, không cần họ tên đầy đủ. "Xóa toàn bộ dữ liệu" giữ lại hồ sơ để máy vẫn được bảo vệ. Đối tượng xem: phụ huynh, trẻ.
 - `birth_year` (không bắt buộc): gợi ý mức lọc theo độ tuổi, hiển thị "Sinh năm …" trên dashboard. Không lưu ngày và tháng sinh. Đối tượng xem: phụ huynh.
-- `avatar`: hình đại diện chọn từ bộ có sẵn, không phải ảnh thật của trẻ. Đối tượng xem: phụ huynh, trẻ.
+- `avatar`: tên hình đại diện trong bộ 12 hình có sẵn, hoặc `photo` nếu phụ huynh tự tải ảnh lên. Đối tượng xem: phụ huynh, trẻ.
+- `avatar_image` (AES-GCM, không bắt buộc, mặc định trống): ảnh đại diện phụ huynh tự tải lên để dễ phân biệt các con. Trình duyệt cắt vuông, thu nhỏ còn 256 px và vẽ lại trước khi gửi nên mất siêu dữ liệu EXIF (vị trí, kiểu máy); máy chủ từ chối ảnh còn EXIF và chỉ nhận PNG, JPEG, WebP tối đa 200 KB (`server/app/services/avatar_service.py`). Khuyến nghị dùng tranh con vẽ hoặc hình đồ vật thay cho ảnh mặt. Không gửi xuống agent, không gửi bên thứ ba. Thời hạn: đến khi chọn hình khác, "Xóa toàn bộ dữ liệu" (mục 8.1) hoặc xóa hồ sơ (mục 8.2). Đối tượng xem: phụ huynh, trẻ.
 - `created_at`: ngày tạo hồ sơ. Đối tượng xem: nội bộ.
 
 ### 4.4. Bảng `devices`: máy tính của trẻ đã ghép đôi

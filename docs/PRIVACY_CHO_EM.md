@@ -4,7 +4,7 @@
 
 Chào em! Đây là trang nói cho em biết OGK làm gì trên máy tính của em.
 
-OGK là bạn đồng hành giúp bố mẹ và em cùng dùng máy tính hợp lý. OGK **không lén lút**. Em luôn thấy biểu tượng mặt trời OGK ở góc dưới màn hình. Nếu biểu tượng không hiện được, OGK sẽ tự dừng và không ghi gì cả.
+OGK là bạn đồng hành giúp bố mẹ và em cùng dùng máy tính hợp lý. OGK **không lén lút**. Em luôn thấy biểu tượng con cú OGK ở góc dưới màn hình. Nếu biểu tượng không hiện được, OGK sẽ tự dừng và không ghi gì cả.
 
 ## 2. Những gì OGK có ghi
 
