@@ -34,6 +34,8 @@ OUT = DOCS / "BaoCao.docx"
 FONT = "Times New Roman"
 CODE_FONT = "Consolas"
 TEAL = RGBColor(0x1F, 0x4E, 0x79)  # Xanh navy học thuật chuẩn mẫu bìa ĐH KHTN (HCMUS)
+LOGO_HCMUS = IMG / "logo_hcmus.png"
+INSTRUCTOR = "Đỗ Hoàng Cường"
 LEGAL = "[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]"
 MEASURE = "[SINH VIÊN ĐO VÀ ĐIỀN]"
 
@@ -51,15 +53,15 @@ TEAM_MEMBERS = [
 
 
 def _add_cover_border(sec) -> None:
-    """Khung viền đôi xanh navy (#1F4E79) cho riêng trang bìa (Section 0) theo mẫu ĐH KHTN TP.HCM."""
+    """Khung viền đôi xanh navy (#1F4E79) thanh mảnh cho riêng trang bìa (Section 0) theo mẫu ĐH KHTN TP.HCM."""
     sect_pr = sec._sectPr
     pg_borders = OxmlElement("w:pgBorders")
     pg_borders.set(qn("w:offsetFrom"), "page")
     for side in ("top", "left", "bottom", "right"):
         b = OxmlElement(f"w:{side}")
         b.set(qn("w:val"), "double")
-        b.set(qn("w:sz"), "12")
-        b.set(qn("w:space"), "24")
+        b.set(qn("w:sz"), "6")
+        b.set(qn("w:space"), "31")
         b.set(qn("w:color"), "1F4E79")
         pg_borders.append(b)
     pg_mar = sect_pr.find(qn("w:pgMar"))
@@ -615,21 +617,31 @@ def render_diagrams() -> None:
 # =============================================================================
 def ch_00_cover(r: Report) -> None:
     d = r.doc
-    r.p("ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=False, after=2)
+    p_top = r.p("ĐẠI HỌC QUỐC GIA TP. HỒ CHÍ MINH", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=False, after=2)
+    p_top.paragraph_format.space_before = Pt(6)
     r.p("TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, bold=True, after=2)
-    r.p("KHOA CÔNG NGHỆ THÔNG TIN", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=10)
-    r.p("————————————", align=WD_ALIGN_PARAGRAPH.CENTER, size=12, after=32)
-    r.p("BÁO CÁO ĐỒ ÁN MÔN HỌC", align=WD_ALIGN_PARAGRAPH.CENTER, size=18, bold=True, after=6)
-    r.p("Môn học: Mạng máy tính", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True, after=18)
+    r.p("KHOA CÔNG NGHỆ THÔNG TIN", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=14)
+    if LOGO_HCMUS.exists():
+        p_logo = d.add_paragraph()
+        p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        p_logo.paragraph_format.space_before = Pt(4)
+        p_logo.paragraph_format.space_after = Pt(24)
+        p_logo.add_run().add_picture(str(LOGO_HCMUS), width=Cm(3.6))
+    else:
+        r.p("————————————", align=WD_ALIGN_PARAGRAPH.CENTER, size=12, after=28)
+    r.p("BÁO CÁO ĐỒ ÁN MÔN HỌC", align=WD_ALIGN_PARAGRAPH.CENTER, size=20, bold=True, after=6)
+    r.p("Môn học: Mạng máy tính", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=16)
     r.p("Đề tài", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True, after=4)
     par = r.p("XÂY DỰNG ỨNG DỤNG HỖ TRỢ QUẢN LÝ VIỆC SỬ DỤNG MÁY TÍNH CỦA TRẺ EM",
-              align=WD_ALIGN_PARAGRAPH.CENTER, size=19, bold=True, after=10)
+              align=WD_ALIGN_PARAGRAPH.CENTER, size=17.5, bold=True, after=8)
+    par.paragraph_format.line_spacing = 1.2
     for run in par.runs:
         run.font.color.rgb = TEAL
-    r.p("Hệ thống OGK: OGK-Agent · OGK-Server · Dashboard", align=WD_ALIGN_PARAGRAPH.CENTER, size=14, after=4)
-    r.p("“Công cụ đồng hành, không phải phần mềm theo dõi lén”", align=WD_ALIGN_PARAGRAPH.CENTER, size=13,
-        italic=True, after=26)
-    r.p("Sinh viên thực hiện (Nhóm: [ĐIỀN TÊN/SỐ NHÓM])", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=8)
+    r.p("Hệ thống OGK: OGK-Agent · OGK-Server · Dashboard", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, after=4)
+    r.p("“Công cụ đồng hành, không phải phần mềm theo dõi lén”", align=WD_ALIGN_PARAGRAPH.CENTER, size=12.5,
+        italic=True, after=24)
+    r.p(f"Giảng viên hướng dẫn: {INSTRUCTOR}", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=14)
+    r.p("Sinh viên thực hiện", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=6)
     t = d.add_table(rows=4, cols=3)
     t.style = "Table Grid"
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -644,9 +656,8 @@ def ch_00_cover(r: Report) -> None:
         t.rows[idx].cells[2].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_inline(t.rows[idx].cells[2].paragraphs[0], mssv, size=12)
     set_widths(t, (1.6, 8.2, 4.7))
-    r.p("", after=22)
-    r.p("Giảng viên hướng dẫn: [ĐIỀN TÊN GIẢNG VIÊN]", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=44)
-    r.p("Tp. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, italic=True)
+    p_date = r.p("Tp. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=0)
+    p_date.paragraph_format.space_before = Pt(115)
     # Phần nội dung là một section mới để bìa không có số trang và chỉ trang bìa mang khung viền đôi.
     new = d.add_section(WD_SECTION.NEW_PAGE)
     _add_cover_border(d.sections[0])

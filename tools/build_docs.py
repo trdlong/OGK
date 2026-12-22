@@ -176,17 +176,18 @@ def latexify(text: str, today: dt.date | None = None) -> tuple[str, list[dict]]:
         course, topic = (x.strip() for x in subs[0].split("—", 1))
     elif subs:
         topic = subs[0]
+    logo = '<img class="uni-logo" src="img/logo_hcmus.png" alt="Logo Trường ĐH KHTN">' if (SRC / "img" / "logo_hcmus.png").exists() else "<hr>"
     page = ['<section class="titlepage"><div class="uni">',
-            f"<div>{UNI_HEADER[0]}</div><div>{UNI_HEADER[1]}</div>",
-            f'<div class="smallcaps">{UNI_HEADER[2]}</div></div><hr>',
+            f'<div class="uni-parent">{UNI_HEADER[0]}</div><div class="uni-school">{UNI_HEADER[1]}</div>',
+            f'<div class="smallcaps">{UNI_HEADER[2]}</div></div>{logo}',
             f"<h1>{title}</h1>"]
     if topic:
         page.append(f'<div class="topic">Đề tài: {topic}</div>')
-    page.append(f'<hr class="bottom"><div class="course">{course}</div>')
+    page.append(f'<div class="course">{course}</div>')
     if len(subs) > 1:
         page.append(f'<div class="tagline">{subs[1]}</div>')
     page += [f'<div class="team">{t}</div>' for t in team]
-    page.append(f'<div class="date">TP. Hồ Chí Minh, tháng {today.month} năm {today.year}</div>')
+    page.append(f'<div class="date">Tp. Hồ Chí Minh, tháng {today.month} năm {today.year}</div>')
     rest = subs[2:] + notes
     if rest:
         page.append('<div class="abstract">' + "".join(r if r.startswith("<div") else f"<p>{r}</p>" for r in rest)
