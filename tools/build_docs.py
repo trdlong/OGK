@@ -130,7 +130,7 @@ def render_m4(src: Path) -> Path:
     m4 = ROOT / "tests" / "results" / "m4"
     env_used = ""
     for marker, fname in [("M4_RESOURCES", "resources_summary.md"), ("M4_DNS", "dns_summary.md"),
-                          ("M4_POLICY", "policy_latency_summary.md")]:
+                          ("M4_POLICY", "policy_latency_summary.md"), ("M4_FALLBACK", "fallback_summary.md")]:
         f = m4 / fname
         env, table = md_table_to_html(f.read_text(encoding="utf-8")) if f.exists() else ("", md_table_to_html("")[1])
         env_used = env_used or env

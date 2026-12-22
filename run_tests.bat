@@ -19,8 +19,7 @@ echo.
 if "%RC%"=="0" (
   echo === TAT CA TEST DEU XANH. Ket qua: tests\results\pytest_output.txt va junit.xml ===
 ) else (
-  echo === CO TEST THAT BAI (ma %RC%). Xem tests\results\pytest_output.txt ===
+  echo === CO TEST THAT BAI ^(ma %RC%^). Xem tests\results\pytest_output.txt ===
 )
 pause
-endlocal
-exit /b %RC%
+endlocal & exit /b %RC%

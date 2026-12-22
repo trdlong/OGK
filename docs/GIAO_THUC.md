@@ -1029,22 +1029,26 @@ Trên máy đo, cả ba loại đều đạt yêu cầu với khoảng cách l�
 
 ### 8.2. Các lần đo một mẫu trước đó
 
-Các số dưới đây là **một mẫu** mỗi loại, ghi trong các tệp kết quả cũ hơn; giữ lại để đối chiếu. **[CHƯA CHẮC]** các lần chạy này diễn ra trước hay sau khi thêm cơ chế đánh thức nhịp ngay — con số 1,12 giây cho thấy nhiều khả năng là trước (độ hạt nhịp 1 giây); nhóm nên chạy lại `tools/e2e_demo_check.py` để cập nhật.
+Các số dưới đây là **một mẫu** mỗi loại. Hai dòng đầu lấy từ lần chạy ngày 22/12/2026, sau khi lệnh khẩn đã đánh thức nhịp quyết định ngay; hai dòng sau lấy từ test tích hợp.
 
 | Đại lượng | Kết quả | Nguồn | Điều kiện đo |
 |---|---|---|---|
-| Đổi chính sách → agent áp dụng (tiến trình thật) | 0,03 giây | `tests/results/e2e_demo.txt` ("Đặt quota 3 phút — agent áp dụng sau 0.03 giây") | `tools/e2e_demo_check.py`: server + agent dev chạy thành tiến trình riêng; đo từ ngay trước `PUT /children/{id}/policy` đến khi `/status` của API cục bộ báo phiên bản mới (hỏi mỗi 0,2 giây) |
-| Phụ huynh duyệt "xin thêm giờ" → máy mở khóa (tiến trình thật) | 1,12 giây | `tests/results/e2e_demo.txt` ("Máy MỞ KHÓA sau 1.12 giây kể từ khi phụ huynh duyệt") | Như trên; đường đi: `POST /requests/{id}/decision` → lệnh `add_time` qua WS → agent → nhịp quyết định kế tiếp (nhịp 1 giây) → `/status` (hỏi mỗi 0,2 giây). Số đo gồm cả độ hạt của nhịp và vòng hỏi |
+| Đổi chính sách → agent áp dụng (tiến trình thật) | 0,26 giây | `tests/results/e2e_demo.txt` ("Đặt quota 3 phút — agent áp dụng sau 0.26 giây") | `tools/e2e_demo_check.py`: server + agent dev chạy thành tiến trình riêng; đo từ ngay trước `PUT /children/{id}/policy` đến khi `/status` của API cục bộ báo phiên bản mới (hỏi mỗi 0,2 giây) |
+| Phụ huynh duyệt "xin thêm giờ" → máy mở khóa (tiến trình thật) | 0,05 giây | `tests/results/e2e_demo.txt` ("Máy MỞ KHÓA sau 0.05 giây kể từ khi phụ huynh duyệt") | Như trên; đường đi: `POST /requests/{id}/decision` → lệnh `add_time` qua WS → agent → nhịp quyết định kế tiếp (nhịp 1 giây) → `/status` (hỏi mỗi 0,2 giây). Số đo gồm cả độ hạt của nhịp và vòng hỏi |
 | Đổi chính sách → agent áp dụng (test tích hợp, agent chạy cùng tiến trình test) | 0,059 giây | `tests/results/pytest_output.txt` (`test_2_policy_change_applied_within_60s`) | Server TLS thật trong luồng nền, agent thật cùng tiến trình pytest |
 | Lệnh khẩn qua WS (test tích hợp) | khóa 0,011 giây; cộng giờ 0,006 giây | `tests/results/pytest_output.txt` (`test_3_emergency_commands_under_5s`) | Như trên; đo đến khi trạng thái nội bộ của agent đổi (`manual_lock`, `bonus_sec`) |
 
-### 8.3. Các ô cần đo thêm
+### 8.3. Khi mất kết nối, và các ô cần đo thêm
+
+Ba dòng đầu đo ngày 22/12/2026 bằng `tools/measure_fallback.py`: 30 agent thật song song với một server, cùng một máy; mẫu thô ở `tests/results/m4/fallback_samples.csv`. Mất mạng được tạo bằng cách ngắt bộ chuyển tiếp TCP, chưa phải rút cáp thật. Các dòng còn lại chưa đo.
 
 Dùng cùng công cụ `tools/measure_policy_latency.py` (≥ 30 mẫu) hoặc phương pháp tương đương; ghi rõ điều kiện đo.
 
 | Đại lượng | Trung vị | p95 | Lớn nhất | Số mẫu |
 |---|---|---|---|---|
-| Độ trễ lệnh khi mất WS (chỉ còn heartbeat) | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
+| Độ trễ lệnh khi mất WS (chỉ còn heartbeat) | 27,10 giây | 52,83 giây | 60,12 giây | 30 |
+| WebSocket nối lại sau khi có mạng (mất mạng 5–60 giây) | 5,20 giây | 25,11 giây | 27,32 giây | 30 |
+| Heartbeat đầu tiên sau khi có mạng | 18,88 giây | 40,19 giây | 46,20 giây | 30 |
 | Áp chính sách khi server và máy trẻ ở hai máy khác nhau trong LAN | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
 | Lệnh `lock`/`unlock` qua LAN | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
 | Áp chính sách / lệnh khẩn với agent chạy chế độ **service** (Windows service, cổng DNS 53) | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |

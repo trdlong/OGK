@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f4e79"/></marker><marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" orient="auto"><path d="M1,1 L11,6 L1,11 z" fill="#fff" stroke="#1f4e79"/></marker><marker id="dia" viewBox="0 0 16 10" refX="1" refY="5" markerWidth="14" markerHeight="9" orient="auto"><path d="M1,5 L8,1 L15,5 L8,9 z" fill="#1f4e79"/></marker><marker id="many" viewBox="0 0 12 12" refX="12" refY="6" markerWidth="12" markerHeight="12" orient="auto"><path d="M0,6 L12,0 M0,6 L12,6 M0,6 L12,12" fill="none" stroke="#1f4e79" stroke-width="1.4"/></marker></defs><rect width="1200" height="700" fill="#fff"/><rect x="470" y="250" width="260" height="138" rx="3" fill="#e7f0ff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="600.0" y="270" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">AgentRuntime</text>
+<path d="M470,279 L730,279" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="479" y="296" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ run(), tick(), stop()</text>
+<text x="479" y="313" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ pair(mã), fetch_policy()</text>
+<text x="479" y="330" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ apply_envelope(gói)</text>
+<text x="479" y="347" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ handle_command(lệnh)</text>
+<text x="479" y="364" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ request_more_time()</text>
+<text x="479" y="381" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ status_dict()</text>
+<path d="M470,315 L300,315" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-start="url(#dia)"/>
+<path d="M300,60 L300,630" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<path d="M730,315 L900,315" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-start="url(#dia)"/>
+<path d="M900,60 L900,559" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<rect x="20" y="20" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">ClockGuard</text>
+<path d="M20,49 L260,49" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ trusted_now()</text>
+<text x="29" y="83" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ on_server_time(ts)</text>
+<path d="M300,60 L262,60" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="20" y="134" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="154" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">Timekeeper</text>
+<path d="M20,163 L260,163" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="180" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ tick(), remaining_sec()</text>
+<text x="29" y="197" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ add_bonus(giây)</text>
+<path d="M300,174 L262,174" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="20" y="248" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="268" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">Enforcer</text>
+<path d="M20,277 L260,277" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="294" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ step() → Decision</text>
+<text x="29" y="311" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ lock_now(), on_bonus()</text>
+<path d="M300,288 L262,288" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="20" y="362" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="382" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">Policy</text>
+<path d="M20,391 L260,391" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="408" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ quota_minutes()</text>
+<text x="29" y="425" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ schedule_allowed()</text>
+<path d="M300,402 L262,402" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="20" y="476" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="496" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">EventRecorder</text>
+<path d="M20,505 L260,505" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="522" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ record(loại, chủ đề)</text>
+<text x="29" y="539" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ domain_seen()</text>
+<path d="M300,516 L262,516" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="20" y="590" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="140.0" y="610" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">AppController</text>
+<path d="M20,619 L260,619" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="29" y="636" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ scan_once()</text>
+<text x="29" y="653" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ flush_all()</text>
+<path d="M300,630 L262,630" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="20" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">ApiClient</text>
+<path d="M940,49 L1180,49" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ enroll(), heartbeat()</text>
+<text x="949" y="83" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ get_policy()</text>
+<path d="M900,60 L938,60" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="130" width="240" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="150" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">SyncLoop «Thread»</text>
+<path d="M940,159 L1180,159" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="176" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ sync_once(), kick()</text>
+<path d="M900,170 L938,170" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="223" width="240" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="243" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">WsClient «Thread»</text>
+<path d="M940,252 L1180,252" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="269" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ run(), poke()</text>
+<path d="M900,263 L938,263" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="316" width="240" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="336" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">LocalStore</text>
+<path d="M940,345 L1180,345" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="362" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ get(), set()</text>
+<text x="949" y="379" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ enqueue_event()</text>
+<path d="M900,356 L938,356" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="426" width="240" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="446" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">SecretStore</text>
+<path d="M940,455 L1180,455" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="472" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ load(), save()</text>
+<path d="M900,466 L938,466" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="940" y="519" width="240" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="1060.0" y="539" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">LocalApiServer</text>
+<path d="M940,548 L1180,548" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="949" y="565" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ start(), stop()</text>
+<path d="M900,559 L938,559" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<rect x="330" y="20" width="160" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="410.0" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">DnsProxy</text>
+<path d="M330,49 L490,49" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="339" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ start(), stop()</text>
+<rect x="520" y="20" width="160" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="600.0" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">DnsResolver</text>
+<path d="M520,49 L680,49" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="529" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ handle(gói)</text>
+<text x="529" y="83" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ forward(gói)</text>
+<rect x="710" y="20" width="160" height="70" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="790.0" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">DomainMatcher</text>
+<path d="M710,49 L870,49" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="719" y="66" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ decide(tên miền)</text>
+<text x="719" y="83" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ update_policy()</text>
+<rect x="520" y="140" width="160" height="53" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="600.0" y="160" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">DnsCache</text>
+<path d="M520,169 L680,169" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="529" y="186" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ get(), put()</text>
+<path d="M490,46 L518,46" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M680,46 L708,46" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)"/>
+<path d="M600,90 L600,138" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#dia)"/>
+<path d="M500,250 L410,200 L410,75" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#dia)"/>
+<path d="M700,250 L790,200 L790,92" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#dia)"/>
+<rect x="470" y="460" width="260" height="87" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="600.0" y="480" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle" font-style="italic">Platform «abstract»</text>
+<path d="M470,489 L730,489" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="479" y="506" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ session_locked()</text>
+<text x="479" y="523" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ launch_tray()</text>
+<text x="479" y="540" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">+ disconnect_session()</text>
+<path d="M600,388 L600,458" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#a)" marker-start="url(#dia)"/>
+<rect x="345" y="620" width="230" height="53" rx="3" fill="#fff4d6" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="460.0" y="640" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">DevPlatform</text>
+<path d="M345,649 L575,649" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="354" y="666" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">không cần Admin</text>
+<rect x="620" y="620" width="250" height="53" rx="3" fill="#fff4d6" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="745.0" y="640" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">WindowsServicePlatform</text>
+<path d="M620,649 L870,649" fill="none" stroke="#1f4e79" stroke-width="1.7"/>
+<text x="629" y="666" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="start">LocalSystem, WTS, SCM</text>
+<path d="M460,620 L460,590 L580,590 L580,549" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#tri)"/>
+<path d="M745,620 L745,590 L620,590 L620,549" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#tri)"/></svg>
