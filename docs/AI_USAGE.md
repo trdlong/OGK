@@ -10,7 +10,7 @@
 | Mô hình | **Claude Opus 5.5** (`claude-opus-5-5`), **Claude Opus 5.6** (`claude-opus-5-6`, các phiên từ 22/12) và mô hình ngôn ngữ lớn trong **Google Antigravity** |
 | Thời gian | Nhiều phiên từ 16/11 đến 23/12/2026 (theo lịch sử commit: 16–17/11, 20/11, 05–06/12, 10/12, 19–23/12) |
 | Đầu vào | Tệp yêu cầu `PROMPT_OGK.md` do nhóm soạn (tệp nội bộ, đã gỡ khỏi bản nộp ngày 23/12/2026 cùng `KichBanDemo.md`, `GiaiThichCode.pdf`, `workload/`; vẫn xem được trong lịch sử commit). Trong các phiên 16–20/11 **chưa có** tệp đề trong thư mục (xem `docs/QUYET_DINH_THIET_KE.md` QĐ0); tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được nhóm thêm ngày 22/11/2026 và dùng để rà soát, đối chiếu trong các phiên tháng 12 |
-| Quyền | AI chạy lệnh trên máy phát triển **không có quyền Administrator**; người dùng cho phép tải Node.js bản zip chính thức (đã kiểm SHA-256) |
+| Quyền | AI chạy lệnh trên máy phát triển **không có quyền Administrator**; việc cần quyền này (chép tệp vào máy ảo, đo trong máy ảo ngày 23/12) do người dùng bấm duyệt từng lần; người dùng cho phép tải Node.js bản zip chính thức (đã kiểm SHA-256) |
 
 ## 2. Phần nào do AI sinh
 
@@ -27,7 +27,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | Các tệp `.bat`, `tools/dns_config.ps1` | Sinh mã | Phần cần Admin đã chạy trên máy ảo | Đã kiểm định dạng ASCII + CRLF bằng `tools/check_bat.py` (15/15 tệp, 0 lỗi — 21/12/2026) |
 | `README.md`, `docs/QUYET_DINH_THIET_KE.md`, `docs/TRACEABILITY.md`, `docs/CHUA_KIEM_CHUNG.md`, `agent/HUONG_DAN_CAI_DICH_VU.md`, `demo/KichBanDemo.md`, tệp này | Bản nháp do AI hỗ trợ viết | | Minh đã rà, cập nhật `KichBanDemo.md`, `PRIVACY_CHO_EM.md`, `DANH_GIA.md`, `TRACEABILITY.md`, `workload/MINH_Frontend_Realtime.md`, `AI_USAGE.md` khớp mã nguồn thật (21/12/2026) |
 | `docs/GIAO_THUC.md`, `docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`, `docs/THREATMODEL.md` | Bản nháp do subagent viết, phiên chính rà | Hai lượt rà này phát hiện 15+ điểm mã lệch đặc tả, đã sửa (QĐ16) | Minh đã đối chiếu `PRIVACY_CHO_EM.md` với `ChildApp.tsx` và `PRIVACY.md` (21/12/2026); phần pháp lý Luật 91/2025/QH15 đã kiểm 19/12/2026 |
-| `docs/BaoCaoKyThuatMang.pdf` (M1–M6) | Bản nháp; **số đo M4 là số chạy thật** ở chế độ dev | Ảnh Wireshark, thử vượt rào, đo chế độ service: chưa làm | *(Chờ Bảo đo thực nghiệm M1/M3/M4 chế độ service & LAN)* |
+| `docs/BaoCaoKyThuatMang.pdf` (M1–M6) | AI viết, đo và chụp; **mọi số đo là số chạy thật** ở chế độ dev và với dịch vụ trong máy ảo | Ảnh Wireshark, thử vượt rào, đo dịch vụ: AI viết bộ đo và chạy ngày 23/12/2026, sinh viên đăng nhập máy ảo và duyệt quyền quản trị | *(Chờ Bảo xem lại kết quả gốc trong `tests/results/`)* |
 | `docs/BaoCao.docx`, `docs/GiaiThichCode.pdf` | Bản nháp do AI hỗ trợ viết | Mục phân công/đóng góp **để trống** cho nhóm điền | Minh đã rà và sửa 12 điểm lỗi thời trong `tools/build_baocao.py`, dựng lại `docs/BaoCao.docx` kèm ảnh Vòng 7 và ảnh kết quả test thật 125/125 (21/12/2026) |
 | `GeminiWork/` — bản dựng lại độc lập "OpenGuard Kids Studio v3" (115 tệp), nhóm thêm ngày 07/12/2026 | **Không** do các phiên Claude Code ghi trong tệp này tạo ra | Đã xóa khỏi repo ngày 19/12/2026 (commit `2e96064`), không thuộc bản nộp; chỉ còn trong lịch sử commit | |
 
@@ -47,7 +47,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 ## 3. Những gì AI KHÔNG làm / không bịa
 
 - Không bịa số liệu: mọi số đo trong tài liệu lấy từ tệp kết quả thật trong `tests/results/` (ghi rõ điều kiện đo: chế độ dev hoặc dịch vụ trong máy ảo). Ô chưa đo ghi `[SINH VIÊN ĐO VÀ ĐIỀN]`.
-- Không tự điền: tên thành viên, phân công, phần trăm đóng góp, ảnh Wireshark, kết quả thử vượt rào chưa chạy.
+- Không tự điền: tên thành viên, phân công, phần trăm đóng góp, kết quả của phép thử chưa chạy (ví dụ khởi động từ USB). Ảnh Wireshark lấy từ gói tin bắt thật (`tests/results/m1_dns_may_ao.pcap`).
 - Không tự khẳng định số điều khoản pháp luật: viện dẫn chưa kiểm chứng có nhãn `[SINH VIÊN KIỂM CHỨNG HIỆU LỰC VÀ SỐ ĐIỀU KHOẢN]`. Luật 91/2025/QH15 (Điều 24), Nghị định 356/2025/NĐ-CP và tên miền Tổng đài 111 đã được nhóm kiểm chứng ngày 19/12/2026 nên đã bỏ nhãn; các văn bản còn lại ở chương 9 của `docs/BaoCao.docx` vẫn giữ nhãn.
 - Không thử trên trẻ em thật hay máy người khác (C4); dữ liệu mẫu đều gắn nhãn "(dữ liệu mẫu)".
 
