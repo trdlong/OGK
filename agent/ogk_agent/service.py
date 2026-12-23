@@ -9,7 +9,7 @@
   "đã dừng bình thường" → SCM coi là lỗi và khởi động lại sau 1 phút theo Recovery Options.
 
 Cài/gỡ (cần Admin): xem install_agent_service.bat và agent/HUONG_DAN_CAI_DICH_VU.md.
-[CẦN ADMIN ĐỂ KIỂM CHỨNG] — docs/CHUA_KIEM_CHUNG.md.
+Đã chạy thật trên máy ảo từ 21/12/2026; mục nào chưa thử xem docs/CHUA_KIEM_CHUNG.md.
 """
 from __future__ import annotations
 

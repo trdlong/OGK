@@ -1,7 +1,7 @@
 """Trang giải thích cục bộ cho trang web bị chặn (NT4) — HTTP trên 127.0.0.1:80 (service) / :8081 (dev).
 
 DNS trả 127.0.0.1 cho miền bị chặn → trình duyệt mở http://<miền>/ → tới trang này, hiện lý do và
-ai đặt luật. Với HTTPS, trình duyệt sẽ báo lỗi chứng chỉ (OGK KHÔNG can thiệp TLS), nên Tray UI
+ai đặt luật. Với HTTPS, trình duyệt chỉ báo lỗi kết nối (OGK KHÔNG giải mã TLS), nên Tray UI
 đồng thời bật thông báo "Trang X bị chặn vì … — luật do … đặt" (xem runtime.on_domain_blocked).
 Trang này chỉ đọc header Host để biết tên miền; KHÔNG ghi lại đường dẫn hay URL (NT2).
 """

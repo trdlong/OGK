@@ -78,7 +78,7 @@ HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm t
 
 ## QĐ10. Trang chặn HTTPS
 
-DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do và nút "Em nghĩ trang này bị chặn nhầm" ngay khi DNS chặn. Trình duyệt nhớ địa chỉ nên lần mở sau không hỏi DNS nữa; `dns/tls_notice.py` nghe `127.0.0.1:443`, chỉ đọc tên trang trong lời chào TLS (trường SNI) rồi từ chối, để lần nào mở lại trẻ cũng thấy lý do.
+DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS thì trình duyệt chỉ báo lỗi kết nối vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do và nút "Em nghĩ trang này bị chặn nhầm" ngay khi DNS chặn. Trình duyệt nhớ địa chỉ nên lần mở sau không hỏi DNS nữa; `dns/tls_notice.py` nghe `127.0.0.1:443`, chỉ đọc tên trang trong lời chào TLS (trường SNI) rồi từ chối, để lần nào mở lại trẻ cũng thấy lý do.
 
 ## QĐ11. Bộ dữ liệu kiểm thử
 
@@ -90,9 +90,9 @@ DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng c
 - Zalo → "mạng xã hội" (bị chặn mặc định) dù nhiều lớp học dùng Zalo: phụ huynh thêm vào "Luôn cho phép" nếu cần.
 - YouTube → "giải trí" kèm Restricted Mode qua DNS.
 
-## QĐ13. Dịch vụ Windows chạy bằng `python.exe -m ogk_agent.service`
+## QĐ13. Dịch vụ Windows chạy bằng `pythonservice.exe` của môi trường ảo
 
-Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trường ảo dưới LocalSystem). Mã được chép vào `%ProgramFiles%\OGK` để tài khoản trẻ không sửa được. Đã cài và chạy trên máy ảo từ 21/12/2026 (danh sách mục đã thấy chạy: đầu `docs/CHUA_KIEM_CHUNG.md`).
+Dự định ban đầu là `python.exe -m ogk_agent.service` vì lo `pythonservice.exe` không tìm được DLL/`sys.path` trong môi trường ảo. Khi đo trên máy ảo ngày 23/12/2026 thì thấy pywin32 thực tế đăng ký `.venv\pythonservice.exe`, và dịch vụ chạy ổn định dưới LocalSystem, nên giữ cách này và sửa lại mã, tài liệu cho khớp. Mã được chép vào `%ProgramFiles%\OGK` để tài khoản trẻ không sửa được. Đã cài và chạy trên máy ảo từ 21/12/2026 (danh sách mục đã thấy chạy: đầu `docs/CHUA_KIEM_CHUNG.md`).
 
 ## QĐ14. Cổng DNS ở chế độ dev: 5353, dự phòng 15353
 

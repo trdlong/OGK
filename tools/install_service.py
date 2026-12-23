@@ -1,7 +1,8 @@
 """Đăng ký / gỡ Windows Service OGKAgent (gọi từ install_agent_service.bat / uninstall_agent.bat — CẦN ADMIN).
 
-Dịch vụ chạy bằng chính python.exe của môi trường ảo: `python.exe -m ogk_agent.service` (không dùng
-pythonservice.exe để tránh lỗi đường dẫn DLL/sys.path khi chạy dưới LocalSystem).
+Dịch vụ chạy bằng `.venv\\pythonservice.exe` của pywin32; chương trình này đọc tên lớp
+`ogk_agent.service.OGKAgentService` trong registry rồi nạp lớp đó.
+Đã chạy thật dưới LocalSystem trên máy ảo từ 21/12/2026.
 Dịch vụ HIỆN BÌNH THƯỜNG trong services.msc với tên và mô tả rõ ràng — không ẩn (C2).
 
 Chạy: python tools/install_service.py install|remove --dest "C:\\Program Files\\OGK"
@@ -34,7 +35,6 @@ def install(dest: Path) -> None:
         serviceName=SERVICE,
         displayName=DISPLAY,
         startType=win32service.SERVICE_AUTO_START,
-        exeName=f'"{python}"',
         exeArgs="-m ogk_agent.service",
         description=DESCRIPTION,
     )

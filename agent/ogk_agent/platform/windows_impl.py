@@ -25,6 +25,16 @@ log = logging.getLogger("ogk.platform.service")
 PROGRAM_DATA = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "OGK"
 
 
+def tray_python(agent_dir: Path, exe: Path) -> Path:
+    """Chọn pythonw.exe để mở Tray. Trong dịch vụ, `sys.executable` là `.venv\\pythonservice.exe` chứ không phải Python:
+    lấy tệp cạnh nó thì mở nhầm chương trình, Tray bị tắt sẽ không bao giờ hiện lại và agent tự dừng (F5.9)."""
+    for p in (agent_dir.parent / ".venv" / "Scripts" / "pythonw.exe", exe.parent / "Scripts" / "pythonw.exe",
+              exe.with_name("pythonw.exe")):
+        if p.exists():
+            return p
+    raise FileNotFoundError(f"không tìm thấy pythonw.exe cạnh {exe}")
+
+
 class WindowsServicePlatform(Platform):
     name = "service"
     dns_port = 53
@@ -52,10 +62,8 @@ class WindowsServicePlatform(Platform):
                 return False  # chưa ai đăng nhập
             token = win32ts.WTSQueryUserToken(session)
             env = win32profile.CreateEnvironmentBlock(token, False)
-            exe = Path(sys.executable)
-            pyw = exe.with_name("pythonw.exe")
             agent_dir = Path(__file__).resolve().parents[2]
-            cmd = f'"{pyw if pyw.exists() else exe}" -m ogk_agent.tray --data-dir "{PROGRAM_DATA}"'
+            cmd = f'"{tray_python(agent_dir, Path(sys.executable))}" -m ogk_agent.tray --data-dir "{PROGRAM_DATA}"'
             si = win32process.STARTUPINFO()
             si.lpDesktop = "winsta0\\default"
             win32process.CreateProcessAsUser(token, None, cmd, None, None, False,

@@ -25,7 +25,7 @@ Nhấp đúp `install_agent_service.bat` → chấp nhận hộp thoại UAC. Sc
 | 2 | Tạo `%ProgramData%\OGK`, ACL: chỉ SYSTEM + Administrators; Users không có quyền, trừ thư mục con `ipc` được đọc | F5.7: trẻ không đọc được token, không sửa được chính sách và bộ đếm |
 | 3 | Lưu DNS hiện tại của các card mạng vào `dns_backup.json` | Để khôi phục khi gỡ |
 | 4 | Hỏi địa chỉ server và mã ghép đôi, chạy `python -m ogk_agent pair <MÃ> --service …` | P1: ghép đôi, nhận khóa công khai ký chính sách |
-| 5 | Đăng ký dịch vụ **OGKAgent** (tự khởi động) chạy `python.exe -m ogk_agent.service` | Dịch vụ hiện bình thường trong `services.msc` (không ẩn — C2) |
+| 5 | Đăng ký dịch vụ **OGKAgent** (tự khởi động) chạy `.venv\pythonservice.exe` | Dịch vụ hiện bình thường trong `services.msc` (không ẩn — C2) |
 | 6 | `sc failure … restart/60000` và `sc failureflag OGKAgent 1` | Tự khởi động lại bằng Recovery Options của SCM |
 | 7 | Đặt DNS các card về `127.0.0.1`/`::1`; thêm quy tắc tường lửa chặn TCP 853, cổng 53 tới các DNS công cộng phổ biến và UDP 443 (QUIC, để ngắt được trang đang mở khi vừa bị chặn) | F2.3, F2.7 |
 | 8 | `tools\browser_policy.bat`: tắt DoH trong Chrome/Edge/Firefox | F2.6 |
