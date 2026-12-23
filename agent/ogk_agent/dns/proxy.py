@@ -69,7 +69,8 @@ class DnsResolver:
     def __init__(self, matcher: DomainMatcher, upstreams: list[tuple[str, int]], timeout: float = 2.0,
                  on_blocked: Callable[[str, Decision], None] | None = None,
                  on_allowed: Callable[[str], None] | None = None,
-                 filtering_enabled: Callable[[], bool] = lambda: True):
+                 filtering_enabled: Callable[[], bool] = lambda: True,
+                 on_answer: Callable[[str, list[str]], None] | None = None):
         self.matcher = matcher
         self.upstreams = upstreams
         self.timeout = timeout
@@ -77,6 +78,7 @@ class DnsResolver:
         self.on_blocked = on_blocked or (lambda sld, d: None)
         self.on_allowed = on_allowed or (lambda sld: None)
         self.filtering_enabled = filtering_enabled
+        self.on_answer = on_answer or (lambda name, ips: None)  # địa chỉ thật vừa trả cho máy (để ngắt nếu bị chặn sau)
 
     # ---------- thượng nguồn ----------
     def forward(self, raw: bytes) -> bytes:
@@ -145,12 +147,17 @@ class DnsResolver:
             if qtype == QTYPE.AAAA:
                 return reply.pack()  # chỉ trả IPv4 của máy SafeSearch → buộc đi đường an toàn
             try:
-                for ip in self._resolve_a(decision.target):
+                ips = self._resolve_a(decision.target)
+                self.on_answer(decision_name(qname), ips)
+                for ip in ips:
                     reply.add_answer(RR(request.q.qname, QTYPE.A, rdata=A(ip), ttl=CLIENT_TTL_MAX))
             except OSError:
                 reply.header.rcode = RCODE.SERVFAIL
             return reply.pack()
-        return self._safe_forward(request).pack()
+        answer = self._safe_forward(request)
+        if qtype == QTYPE.A:
+            self.on_answer(decision_name(qname), [str(rr.rdata) for rr in answer.rr if rr.rtype == QTYPE.A])
+        return answer.pack()
 
     def _safe_forward(self, request: DNSRecord) -> DNSRecord:
         try:

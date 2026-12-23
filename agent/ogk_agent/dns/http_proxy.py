@@ -149,7 +149,7 @@ class HttpFilterProxy:
             def handle(self):
                 try:
                     proxy.handle(self.request)
-                except OSError:
+                except (OSError, ValueError):  # ValueError: cổng trong yêu cầu CONNECT không phải số
                     pass
 
         class Server(socketserver.ThreadingTCPServer):

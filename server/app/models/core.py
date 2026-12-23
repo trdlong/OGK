@@ -204,7 +204,7 @@ class Command(Base):
     device_id: Mapped[str] = mapped_column(ForeignKey("devices.id", ondelete="CASCADE"), index=True)
     type: Mapped[str] = mapped_column(String(20))
     payload_json: Mapped[str] = mapped_column(Text, default="{}")
-    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending | acked
+    status: Mapped[str] = mapped_column(String(12), default="pending")  # pending | acked | expired
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
     acked_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
 

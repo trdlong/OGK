@@ -16,8 +16,9 @@ export function DecideRequestModal({
   onDone: () => void;
 }) {
   const toast = useToast();
+  const isApp = req.subject.endsWith(".exe");
   const [msg, setMsg] = useState(
-    approve ? (req.kind === "more_time" ? "Bố mẹ đồng ý, con dùng tiếp nhé!" : "Bố mẹ đã mở trang này cho con.") : "",
+    approve ? (req.kind === "more_time" ? "Bố mẹ đồng ý, con dùng tiếp nhé!" : isApp ? "Bố mẹ đã mở ứng dụng này cho con." : "Bố mẹ đã mở trang này cho con.") : "",
   );
   const [minutes, setMinutes] = useState(req.minutes || 15);
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ export function DecideRequestModal({
           </Field>
         )}
         {approve && req.kind === "wrong_block" && (
-          <p className="small muted">“{req.subject}” sẽ được thêm vào danh sách luôn cho phép.</p>
+          <p className="small muted">{isApp ? `“${req.subject}” sẽ không còn bị chặn.` : `“${req.subject}” sẽ được thêm vào danh sách luôn cho phép.`}</p>
         )}
         <Field label="Lời nhắn cho con (bắt buộc)" htmlFor="dec-msg" hint="Con sẽ thấy lời nhắn này trên máy tính.">
           <textarea

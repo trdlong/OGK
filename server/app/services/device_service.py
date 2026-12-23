@@ -19,6 +19,7 @@ from ..models.core import utcnow
 from ..security.crypto import new_token, sha256_hex
 from ..security.passwords import hash_password
 from . import audit
+from .report_service import is_local_today
 from .ws_hub import WebSocketHub
 
 PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
@@ -141,6 +142,15 @@ def command_dict(cmd: Command) -> dict:
 
 
 def pending_commands(db: Session, device: Device) -> list[dict]:
+    """Lệnh chưa tới máy. "Mở khóa đến hết hôm nay" và "cộng giờ" chỉ có nghĩa trong ngày bấm: máy tắt tới hôm sau mới
+    bật thì bỏ, nếu không con được mở cả ngày hôm sau. "Khóa ngay" vẫn giữ cho tới khi bố mẹ mở."""
+    stale = [c for c in db.scalars(select(Command).where(Command.device_id == device.id, Command.status == "pending",
+                                                         Command.type.in_(("unlock", "add_time"))))
+             if not is_local_today(c.created_at)]
+    if stale:
+        for c in stale:
+            c.status = "expired"
+        db.commit()
     rows = db.scalars(select(Command).where(Command.device_id == device.id, Command.status == "pending")
                       .order_by(Command.id).limit(50))
     return [command_dict(c) for c in rows]

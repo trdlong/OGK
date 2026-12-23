@@ -84,6 +84,29 @@ def policy_settings(policy: Policy | None) -> dict:
     return {k: body[k] for k in DEFAULT_SETTINGS if k in body}
 
 
+def allow_subject(settings: dict, subject: str) -> bool:
+    """Bố mẹ đồng ý "bị chặn nhầm": mở đúng thứ con báo. Trả True nếu luật có thay đổi.
+
+    Con báo được cả ứng dụng lẫn trang web, và hai loại nằm ở hai danh sách khác nhau.
+    """
+    if subject.endswith(".exe"):
+        apps = settings["apps"]
+        kept = [r for r in apps["block"] if r["name"] != subject]
+        if len(kept) < len(apps["block"]):
+            apps["block"] = kept
+        elif all(r["name"] != subject for r in apps["allow"]):
+            apps["allow"].append({"name": subject, "sha256": None, "group": None, "reason": ""})  # hết giờ của nhóm
+        else:
+            return False
+        return True
+    web = settings["web"]
+    if subject in web["allow"]:
+        return False
+    web["allow"].append(subject)
+    web["block"] = [x for x in web["block"] if x != subject]
+    return True
+
+
 def envelope(policy: Policy) -> dict:
     """Gói gửi xuống agent: nội dung + chữ ký."""
     return {"body": json.loads(policy.body_json), "signature": policy.signature}

@@ -109,6 +109,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for r in (auth.router, parent.router, device.router, child.router):
         app.include_router(r, prefix=API_PREFIX)
 
+    @app.exception_handler(OverflowError)
+    async def number_too_big(request: Request, exc: OverflowError):
+        """Mã số vượt 64 bit (gõ bừa trên URL): SQLite không nhận → báo lỗi dữ liệu thay vì lỗi 500."""
+        return JSONResponse({"detail": "Số quá lớn."}, status_code=422)
+
     @app.get(f"{API_PREFIX}/health")
     def health():
         return {"status": "ok"}

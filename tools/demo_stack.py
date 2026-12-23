@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,12 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 PY = sys.executable
 PASSWORD = "MatKhauDo@2026"
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
 
 
 @dataclass
@@ -71,14 +78,17 @@ class Stack:
 
 def start_stack(log=print) -> Stack:
     tmp = Path(tempfile.mkdtemp(prefix="ogk_stack_"))
-    env = dict(os.environ, PYTHONUTF8="1", OGK_DB_PATH=str(tmp / "stack.db"), OGK_INSTANCE_DIR=str(tmp))
+    port = free_port()  # không dùng 8443: có thể đang là server demo thật, số đo và tài khoản thử sẽ lẫn vào đó
+    url = f"https://localhost:{port}"
+    env = dict(os.environ, PYTHONUTF8="1", OGK_DB_PATH=str(tmp / "stack.db"), OGK_INSTANCE_DIR=str(tmp),
+               OGK_PORT=str(port))
     server = subprocess.Popen([PY, "-m", "server.app.main"], cwd=ROOT, env=env,
                               stdout=open(tmp / "server.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT)
     st = Stack(tmp=tmp, server=server, data_dir=tmp / "devdata")
-    if subprocess.call([PY, str(ROOT / "tools" / "wait_server.py")], cwd=ROOT) != 0:
+    if subprocess.call([PY, str(ROOT / "tools" / "wait_server.py"), url + "/api/v1/health"], cwd=ROOT) != 0:
         st.stop()
         raise RuntimeError("Server không khởi động (xem server.log)")
-    c = httpx.Client(base_url="https://localhost:8443/api/v1", verify=str(ROOT / "certs" / "ca.crt"), timeout=15)
+    c = httpx.Client(base_url=url + "/api/v1", verify=str(ROOT / "certs" / "ca.crt"), timeout=15)
     r = c.post("/auth/register", json={"email": f"do{int(time.time() * 1000)}@example.com", "password": PASSWORD,
                                        "display_name": "Mẹ"})
     r.raise_for_status()
@@ -89,7 +99,7 @@ def start_stack(log=print) -> Stack:
     code = c.post(f"/children/{st.child_id}/pairing", json={"password": PASSWORD, "consent_accepted": True,
                                                              "consent_version": ver}).json()["code"]
     aenv = dict(env, PYTHONPATH=str(ROOT / "agent"))
-    st.agent = subprocess.Popen([PY, "-m", "ogk_agent", "run", "--console", "--server", "https://localhost:8443",
+    st.agent = subprocess.Popen([PY, "-m", "ogk_agent", "run", "--console", "--server", url,
                                  "--pin-file", "certs/server_pin.txt", "--ca-file", "certs/ca.crt",
                                  "--data-dir", str(st.data_dir), "--no-tray-launch", code],
                                 cwd=ROOT, env=aenv, stdin=subprocess.DEVNULL,

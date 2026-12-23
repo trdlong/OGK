@@ -85,6 +85,8 @@ if ($Set) {
   if ($exempt.Count -gt 0) {
     Write-Output "Khong chan $($exempt -join ', ') vi day la DNS thuong nguon cua OGK"
   }
+  # QUIC (HTTP/3) di qua UDP: OGK khong ngat duoc trang dang mo khi bo me vua chan -> cho trinh duyet quay ve TCP.
+  New-NetFirewallRule -DisplayName "${rulePrefix}chan QUIC (UDP 443)" -Direction Outbound -Protocol UDP -RemotePort 443 -Action Block | Out-Null
   if ($blocked.Count -gt 0) {
     New-NetFirewallRule -DisplayName "${rulePrefix}chan DNS cong cong UDP 53" -Direction Outbound -Protocol UDP -RemotePort 53 -RemoteAddress $blocked -Action Block | Out-Null
     New-NetFirewallRule -DisplayName "${rulePrefix}chan DNS cong cong TCP 53" -Direction Outbound -Protocol TCP -RemotePort 53 -RemoteAddress $blocked -Action Block | Out-Null

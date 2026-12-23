@@ -77,6 +77,31 @@ def query_session_locked(session_id: int) -> bool | None:
         return None
 
 
+class _TcpRow(ctypes.Structure):
+    """MIB_TCPROW: một kết nối TCP IPv4 trong bảng của Windows."""
+    _fields_ = [(n, wintypes.DWORD) for n in ("state", "local_addr", "local_port", "remote_addr", "remote_port")]
+
+
+def close_tcp_connections(ips: set[str]) -> int:
+    """Đóng các kết nối TCP IPv4 đang mở tới những địa chỉ này; trả về số kết nối đã đóng. Cần quyền Admin/SYSTEM.
+
+    Dùng SetTcpEntry với trạng thái DELETE_TCB của Windows: trình duyệt thấy kết nối bị ngắt và tự nối lại.
+    Windows không có hàm tương ứng cho IPv6.
+    """
+    import socket
+
+    import psutil
+    closed = 0
+    for c in psutil.net_connections(kind="tcp4"):
+        if not c.raddr or c.raddr.ip not in ips or c.raddr.ip.startswith("127."):
+            continue
+        row = _TcpRow(12, int.from_bytes(socket.inet_aton(c.laddr.ip), "little"), socket.htons(c.laddr.port),
+                      int.from_bytes(socket.inet_aton(c.raddr.ip), "little"), socket.htons(c.raddr.port))
+        if ctypes.windll.iphlpapi.SetTcpEntry(ctypes.byref(row)) == 0:
+            closed += 1
+    return closed
+
+
 def machine_fingerprint() -> str:
     """Định danh thiết bị = SHA-256 của MachineGuid (không gửi giá trị gốc). Server mã hóa thêm AES-GCM."""
     try:
@@ -122,6 +147,13 @@ class Platform(ABC):
 
     def fingerprint(self) -> str:
         return machine_fingerprint()
+
+    def cut_connections(self, ips: set[str]) -> int:
+        """Đóng kết nối đang mở tới các địa chỉ của trang vừa bị chặn. Chế độ dev không có quyền nên không làm gì."""
+        return 0
+
+    def block_quic(self) -> None:
+        """Bảo đảm trình duyệt dùng TCP (xem dns/connection_guard.py). Chỉ có tác dụng ở chế độ service."""
 
     def flush_dns_cache(self) -> bool:
         """Xóa địa chỉ Windows đã nhớ (như `ipconfig /flushdns`) khi luật đổi (F2.3).

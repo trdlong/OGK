@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import re
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from ..services.avatar_service import AVATAR_KINDS, PHOTO
 
@@ -29,6 +30,11 @@ def normalize_domain_input(value: str) -> str:
     return v
 
 
+def _text(max_length: int):
+    """Chuỗi bắt buộc có chữ: bỏ khoảng trắng hai đầu TRƯỚC khi kiểm độ dài, nên "   " bị từ chối."""
+    return Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=max_length)]
+
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -37,7 +43,7 @@ class Strict(BaseModel):
 class RegisterIn(Strict):
     email: str = Field(min_length=3, max_length=254)
     password: str = Field(min_length=1, max_length=256)
-    display_name: str = Field(default="Bố/mẹ", min_length=1, max_length=60)
+    display_name: _text(60) = "Bố/mẹ"
 
 
 class LoginIn(Strict):
@@ -61,7 +67,7 @@ class TotpCodeIn(Strict):
 
 # ---------- Trẻ, ghép đôi ----------
 class ChildIn(Strict):
-    display_name: str = Field(min_length=1, max_length=40)
+    display_name: _text(40)
     birth_year: int | None = Field(default=None, ge=2005, le=2030)
     avatar: str = Field(default="cat", max_length=16)
     avatar_image: str | None = Field(default=None, max_length=300_000)  # data URL; kiểm kỹ ở avatar_service
@@ -219,12 +225,12 @@ class CommandIn(Strict):
 
 class RequestDecisionIn(Strict):
     approve: bool
-    message: str = Field(min_length=1, max_length=300)  # BẮT BUỘC có lời nhắn phản hồi (NT3)
+    message: _text(300)  # BẮT BUỘC có lời nhắn phản hồi (NT3)
     minutes: int | None = Field(default=None, ge=1, le=240)
 
 
 class TaskIn(Strict):
-    title: str = Field(min_length=1, max_length=120)
+    title: _text(120)
     reward_minutes: int = Field(default=15, ge=1, le=120)
 
 
@@ -273,7 +279,7 @@ class HeartbeatIn(Strict):
 
 class EventIn(Strict):
     idem_key: str = Field(min_length=8, max_length=64)
-    ts: float
+    ts: float = Field(ge=0, le=4_102_444_800, allow_inf_nan=False)  # 1970–2100; ngoài khoảng này là dữ liệu hỏng
     type: str
     subject: str = Field(max_length=120)
     duration_sec: int = Field(default=0, ge=0, le=86400)

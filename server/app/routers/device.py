@@ -219,14 +219,18 @@ async def device_ws(websocket: WebSocket):
     try:
         with new_session() as db:
             dev = device_from_token(db, token)
-            device_id = dev.id
+            device_id, child_id = dev.id, dev.child_id
             pending = device_service.pending_commands(db, dev)
     except HTTPException:
         await websocket.close(code=4401)
         return
     ctx.hub.register(device_id, websocket)
     try:
-        await websocket.send_json({"type": "hello", "server_time": time.time()})
+        # Đọc phiên bản luật SAU khi đã đăng ký vào hub: luật đổi đúng lúc máy con đang nối lại cũng không bị sót.
+        with new_session() as db:
+            pol = policy_service.latest_policy(db, child_id)
+            version = pol.version if pol else 0
+        await websocket.send_json({"type": "hello", "server_time": time.time(), "policy_version": version})
         for cmd in pending:  # giao ngay các lệnh còn chờ
             await websocket.send_json({"type": "command", "command": cmd})
         while True:

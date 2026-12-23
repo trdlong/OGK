@@ -6,7 +6,6 @@ import { Avatar, KidPicto, Mascot } from "../components/Illustrations";
 import { Button, ErrorState, LoadingState, useLoad, useToast } from "../components/ui";
 import { appName, minutesText, shortDay } from "../format";
 import { navigate, Route } from "../router";
-import { useApp } from "../state";
 
 type Me = {
   display_name: string;
@@ -27,7 +26,8 @@ const PAGES = [
 ];
 
 export default function ChildApp({ route }: { route: Route }) {
-  const { me, loadingMe, refreshMe } = useApp();
+  // Phiên của em tách khỏi phiên phụ huynh: demo một máy thì cả hai cùng mở trong một trình duyệt.
+  const [session, setSession] = useState<"loading" | "ok" | "none">("loading");
   const [loginError, setLoginError] = useState<string | null>(null);
   const code = route.query.get("code");
 
@@ -35,8 +35,8 @@ export default function ChildApp({ route }: { route: Route }) {
     if (route.path !== "/child/login" || !code) return;
     api<any>("/child/login", { method: "POST", body: { code } })
       .then(async (r) => {
-        setCsrf(r.csrf_token);
-        await refreshMe();
+        setCsrf(r.csrf_token, "child");
+        setSession("ok");
         const next = route.query.get("next") || "today";
         navigate(`/child/${next}`);
       })
@@ -44,6 +44,18 @@ export default function ChildApp({ route }: { route: Route }) {
     // chỉ chạy một lần cho mỗi mã
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [code]);
+
+  useEffect(() => {
+    if (route.path === "/child/login" && code) return;
+    api<{ csrf_token: string }>("/child/session")
+      .then((r) => {
+        setCsrf(r.csrf_token, "child");
+        setSession("ok");
+      })
+      .catch(() => setSession((s) => (s === "ok" ? s : "none")));
+    // chỉ hỏi một lần khi mở trang
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (route.path === "/child/login" && !loginError) {
     return (
@@ -56,8 +68,8 @@ export default function ChildApp({ route }: { route: Route }) {
       </div>
     );
   }
-  if (loadingMe) return <div className="kid auth-page"><LoadingState /></div>;
-  if (loginError || me?.role !== "child-view") {
+  if (session === "loading" && !loginError) return <div className="kid auth-page"><LoadingState /></div>;
+  if (loginError || session !== "ok") {
     return (
       <div className="kid auth-page">
         <div className="auth-card card stack" style={{ textAlign: "center", alignItems: "center" }}>
@@ -245,7 +257,7 @@ function Tasks() {
       toast(e.message, "error");
     }
   };
-  const label: Record<string, string> = { assigned: "Chưa làm", reported: "Đang chờ bố mẹ xem", approved: "Đã được thưởng", rejected: "Bố mẹ chưa duyệt" };
+  const label: Record<string, string> = { assigned: "Chưa làm", reported: "Đang chờ bố mẹ xem", approved: "Đã được thưởng", rejected: "Bố mẹ chưa duyệt, em làm lại rồi báo nhé" };
   return (
     <section className="card">
       <h2>Nhiệm vụ của em</h2>
@@ -261,7 +273,7 @@ function Tasks() {
                 <strong style={{ fontSize: "var(--text-lg)" }}>{t.title}</strong>
                 <div className="small">Thưởng {t.reward_minutes} phút · {label[t.status] ?? t.status}</div>
               </div>
-              {t.status === "assigned" && <Button variant="sun" onClick={() => done(t.id)}>Em làm xong rồi</Button>}
+              {(t.status === "assigned" || t.status === "rejected") && <Button variant="sun" onClick={() => done(t.id)}>Em làm xong rồi</Button>}
             </li>
           ))}
         </ul>

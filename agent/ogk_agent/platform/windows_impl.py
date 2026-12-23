@@ -14,10 +14,11 @@ from __future__ import annotations
 
 import logging
 import os
+import subprocess
 import sys
 from pathlib import Path
 
-from .base import Platform
+from .base import Platform, close_tcp_connections
 
 log = logging.getLogger("ogk.platform.service")
 
@@ -65,6 +66,22 @@ class WindowsServicePlatform(Platform):
         except Exception as exc:
             log.warning("Không mở được Tray UI trong phiên người dùng: %s", exc)
             return False
+
+    def cut_connections(self, ips: set[str]) -> int:
+        return close_tcp_connections(ips)
+
+    def block_quic(self) -> None:
+        """Thêm luật tường lửa chặn UDP 443 nếu chưa có (máy cài bản cũ). Gỡ OGK thì dns_config.ps1 -Restore xóa luật
+        này cùng các luật "OGK - …" khác."""
+        name = 'name=OGK - chan QUIC (UDP 443)'
+        base = ["netsh", "advfirewall", "firewall"]
+        try:
+            if subprocess.run([*base, "show", "rule", name], capture_output=True, timeout=20).returncode != 0:
+                subprocess.run([*base, "add", "rule", name, "dir=out", "action=block", "protocol=UDP", "remoteport=443"],
+                               capture_output=True, timeout=20, check=True)
+                log.info("Đã thêm luật tường lửa chặn QUIC")
+        except (OSError, subprocess.SubprocessError) as exc:
+            log.warning("Không thêm được luật chặn QUIC: %s", exc)
 
     def disconnect_session(self) -> None:
         try:

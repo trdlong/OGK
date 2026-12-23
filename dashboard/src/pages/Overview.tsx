@@ -6,7 +6,7 @@ import { api, Child, ChildRequest } from "../api";
 import { DecideRequestModal } from "../components/DecideRequestModal";
 import { Avatar, Icon } from "../components/Illustrations";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressRing, useToast } from "../components/ui";
-import { minutesText, relative, timeOnly } from "../format";
+import { minutesText, relative, timeOnly, upcoming } from "../format";
 import { navigate } from "../router";
 import { useApp } from "../state";
 
@@ -218,7 +218,7 @@ export default function Overview() {
   const { children, childrenError, childrenLoaded, refreshChildren, me } = useApp();
   const [pendingReqs, setPendingReqs] = useState<ChildRequest[]>([]);
   const [deciding, setDeciding] = useState<{ req: ChildRequest; approve: boolean } | null>(null);
-  const pause = me?.parent?.pause_until;
+  const pause = upcoming(me?.parent?.pause_until);
   const pendingTotal = children.reduce((s, c) => s + c.pending_requests, 0);
 
   const loadPending = useCallback(async () => {

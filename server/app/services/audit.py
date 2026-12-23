@@ -49,7 +49,7 @@ _ACTION_TEXT = {
     "task.approved": "duyệt nhiệm vụ và thưởng giờ",
     "pause.start": "tạm tắt kiểm soát",
     "pause.stop": "bật lại kiểm soát",
-    "task.rejected": "chưa duyệt nhiệm vụ, em xem lời nhắn nhé",
+    "task.rejected": "chưa duyệt nhiệm vụ, em làm lại rồi báo nhé",
     "task.created": "giao một nhiệm vụ mới cho em",
     "task.reported": "báo đã làm xong nhiệm vụ",
     "device.paired": "được ghép đôi với OGK",

@@ -18,6 +18,11 @@ export function timeOnly(iso: string | null | undefined): string {
   return new Date(iso).toLocaleTimeString("vi-VN", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
 }
 
+/** Mốc giờ còn ở tương lai không (vd "tạm nghỉ đến 15:00" đã qua thì không hiện nữa). */
+export function upcoming(iso: string | null | undefined): string | null {
+  return iso && new Date(iso).getTime() > Date.now() ? iso : null;
+}
+
 export function relative(iso: string | null | undefined): string {
   if (!iso) return "chưa kết nối";
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;

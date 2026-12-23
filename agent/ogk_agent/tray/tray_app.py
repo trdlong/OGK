@@ -58,7 +58,8 @@ def idle_seconds() -> float:
     lii.cbSize = ctypes.sizeof(LASTINPUTINFO)
     if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(lii)):
         return 0.0
-    return max(0.0, (ctypes.windll.kernel32.GetTickCount() - lii.dwTime) / 1000.0)
+    # Hai số đếm 32 bit quay về 0 sau 49,7 ngày (và ctypes đọc GetTickCount thành số âm sau 24,8 ngày) → trừ theo modulo
+    return ((ctypes.windll.kernel32.GetTickCount() - lii.dwTime) & 0xFFFFFFFF) / 1000.0
 
 
 def current_session_id() -> int:
@@ -292,6 +293,9 @@ class TrayApp:
         if not s.get("paired"):
             if self.pair_window is None or not self.pair_window.win.winfo_exists():
                 self.pair_window = PairWindow(self.root, self.do_pair)
+        if s.get("last_notification_id", self.last_note) < self.last_note:
+            # Agent vừa khởi động lại nên đánh số thông báo từ đầu; giữ mốc cũ thì em không thấy thông báo nào nữa
+            self.last_note = 0
         for n in s.get("notifications", []):
             self.last_note = max(self.last_note, n["id"])
             self._handle_note(n)
@@ -331,8 +335,10 @@ class TrayApp:
         elif kind in ("blocked_app", "blocked_domain"):
             subject = n.get("app") or n.get("domain") or ""
             old = self.block_windows.pop(subject, None)
-            if old is not None:
-                old.close()  # em mở lại cùng một trang: thay cửa sổ cũ, không chồng thêm
+            if old is not None and old.win.winfo_exists():
+                self.block_windows[subject] = old  # cửa sổ của trang này còn đang mở: đưa lên trên, không mở thêm
+                old.win.lift()
+                return
             self.block_windows[subject] = BlockWindow(self.root, kind, subject, n.get("message", ""),
                                                       self.open_wrong_block)
         elif kind == "response":

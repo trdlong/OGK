@@ -13,6 +13,8 @@ Sự kiện chỉ ghi TÊN ứng dụng (không ghi đường dẫn, tham số d
 Thời lượng tính theo ỨNG DỤNG, không theo tiến trình (F3.1): trình duyệt như Chrome/Edge chạy hàng chục tiến trình
 cùng tên; nếu ghi mỗi tiến trình một phiên rồi cộng lại thì 5 phút dùng Chrome có thể thành 30–50 phút. Phiên của
 một ứng dụng bắt đầu khi tiến trình ĐẦU TIÊN mang tên đó xuất hiện và kết thúc khi tiến trình CUỐI CÙNG tắt.
+Chỉ cộng lúc trẻ thật sự dùng máy (cùng điều kiện với bộ đếm giờ F1.3): trình duyệt mở suốt đêm không thành 10 tiếng.
+Ứng dụng đang mở thì cứ 10 phút dùng lại chốt một lần app_stop, để báo cáo có số liệu mà không phải đợi tắt ứng dụng.
 """
 from __future__ import annotations
 
@@ -44,6 +46,9 @@ BACKGROUND = frozenset({
     "smartscreen.exe", "searchindexer.exe", "backgroundtaskhost.exe", "widgets.exe", "phoneexperiencehost.exe",
     "gamebar.exe", "useroobebroker.exe", "node.exe", "git.exe", "code.exe", "msedge.exe:background",
 })
+
+
+CHECKPOINT_SEC = 600  # đang mở mà dùng đủ 10 phút thì ghi phần đã dùng
 
 
 @dataclass
@@ -98,7 +103,7 @@ class AppController:
                  group_exhausted: Callable[[str], bool], hash_cache: HashCache | None = None,
                  process_lister: Callable[[], list[dict]] | None = None,
                  killer: Callable[[int], None] | None = None,
-                 enforcement_enabled: Callable[[], bool] = lambda: True):
+                 enforcement_enabled: Callable[[], bool] = lambda: True, max_gap: float | None = None):
         self.rules_getter = rules_getter
         self.recorder = recorder
         self.on_blocked = on_blocked
@@ -107,11 +112,25 @@ class AppController:
         self.list_processes = process_lister or default_process_lister
         self.kill = killer or default_killer
         self.enforcement_enabled = enforcement_enabled
-        self.sessions: dict[str, tuple[float, str | None]] = {}  # tên ứng dụng → (thời điểm bắt đầu, nhóm)
+        self.max_gap = max_gap  # hai lượt quét cách nhau lâu hơn (máy ngủ) thì chỉ tính chừng này giây
+        self.sessions: dict[str, float] = {}  # tên ứng dụng đang mở → số giây đã dùng mà chưa ghi
+        self._last_scan: float | None = None
         self._own_pids = {os.getpid(), os.getppid()}
 
-    def scan_once(self, now: float) -> set[str]:
-        """Quét một lượt. Trả về tập nhóm ứng dụng đang chạy (để đếm ngân sách nhóm)."""
+    def _add_time(self, now: float, active: bool) -> None:
+        gap = max(0.0, now - self._last_scan) if self._last_scan is not None else 0.0
+        self._last_scan = now
+        if active:
+            gap = gap if self.max_gap is None else min(gap, self.max_gap)
+            for shown in self.sessions:
+                self.sessions[shown] += gap
+
+    def scan_once(self, now: float, active: bool = True) -> set[str]:
+        """Quét một lượt. Trả về tập nhóm ứng dụng đang chạy (để đếm ngân sách nhóm).
+
+        active: trẻ có đang dùng máy không (máy khóa, không thao tác quá 5 phút… thì không cộng giờ).
+        """
+        self._add_time(now, active)
         rules = self.rules_getter()
         seen: dict[str, str | None] = {}  # tên ứng dụng đang chạy (dù có bao nhiêu tiến trình) → nhóm
         groups: set[str] = set()
@@ -139,14 +158,17 @@ class AppController:
             seen.setdefault(verdict.display_name, verdict.group)
             if verdict.group:
                 groups.add(verdict.group)
-        for shown, group in seen.items():
+        for shown in seen:
             if shown not in self.sessions:
-                self.sessions[shown] = (now, group)
+                self.sessions[shown] = 0.0
                 self.recorder.record("app_start", shown, 0)
         for shown in list(self.sessions):
             if shown not in seen:  # tiến trình cuối cùng của ứng dụng đã tắt (hoặc bị chặn)
-                started, _g = self.sessions.pop(shown)
-                self.recorder.record("app_stop", shown, int(now - started))
+                self.recorder.record("app_stop", shown, int(self.sessions.pop(shown)))
+            elif self.sessions[shown] >= CHECKPOINT_SEC:
+                done = int(self.sessions[shown])
+                self.sessions[shown] -= done
+                self.recorder.record("app_stop", shown, done)
         return groups
 
     def _block(self, pid: int, shown: str, reason: str) -> None:
@@ -157,11 +179,11 @@ class AppController:
         self.recorder.record("blocked_app", shown, 0)
         self.on_blocked(shown, reason)
 
-    def flush_all(self, now: float) -> None:
+    def flush_all(self, now: float, active: bool = True) -> None:
         """Khi agent dừng: ghi app_stop cho mọi ứng dụng đang theo dõi."""
+        self._add_time(now, active)
         for shown in list(self.sessions):
-            started, _g = self.sessions.pop(shown)
-            self.recorder.record("app_stop", shown, int(now - started))
+            self.recorder.record("app_stop", shown, int(self.sessions.pop(shown)))
 
 
 def _is_system_path(exe: str | None) -> bool:

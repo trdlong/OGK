@@ -18,6 +18,7 @@ EVENT_TYPES = frozenset({
 })
 EVENT_FIELDS = ("ts", "device_id", "child_id", "type", "subject", "duration_sec", "policy_id")
 DOMAIN_BUCKET_SEC = 300
+MAX_DURATION_SEC = 86400  # máy chủ từ chối sự kiện dài hơn 24 giờ
 
 
 class EventRecorder:
@@ -47,7 +48,7 @@ class EventRecorder:
         now = self.clock()
         event = {"idem_key": str(uuid.uuid4()), "ts": round(now, 3), "device_id": device_id,
                  "child_id": child_id, "type": etype, "subject": subject,
-                 "duration_sec": int(max(0, duration_sec)), "policy_id": self.policy_id_getter()}
+                 "duration_sec": int(min(MAX_DURATION_SEC, max(0, duration_sec))), "policy_id": self.policy_id_getter()}
         self.store.enqueue_event(_to_wire(event), now)
         return event
 

@@ -1,10 +1,12 @@
 // Lớp gọi API của OGK-Server. Cookie phiên HttpOnly do trình duyệt tự gửi; mã CSRF giữ trong bộ nhớ
 // và gửi qua header X-CSRF-Token cho mọi thao tác ghi (F5.2). Chỉ gọi tới chính máy chủ (C3).
 
-let csrfToken = "";
+// Phụ huynh và trang của trẻ là hai phiên (hai cookie) có thể cùng mở trong một trình duyệt khi demo một máy, nên mỗi
+// phiên giữ mã CSRF riêng.
+const csrf = { parent: "", child: "" };
 
-export function setCsrf(token: string) {
-  csrfToken = token;
+export function setCsrf(token: string, who: "parent" | "child" = "parent") {
+  csrf[who] = token;
 }
 
 export class ApiError extends Error {
@@ -35,7 +37,8 @@ export async function api<T = any>(path: string, options: { method?: string; bod
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
-  if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+  const token = path.startsWith("/child/") ? csrf.child : csrf.parent;
+  if (method !== "GET" && token) headers["X-CSRF-Token"] = token;
   let res: Response;
   try {
     res = await fetch(`/api/v1${path}`, {
@@ -82,7 +85,7 @@ export type Device = {
   state: string;
   policy_version_ack: number;
   used_today_sec: number;
-  remaining_sec: number;
+  remaining_sec: number | null;
   pending_wipe: boolean;
 };
 

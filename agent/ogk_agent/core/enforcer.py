@@ -68,7 +68,7 @@ class Enforcer:
             self.grace_end = None
         sched_override = self.schedule_override_until is not None and self.schedule_override_until > now
         d = self._decide(now, remaining_quota, schedule_ok or sched_override, secs_to_schedule_block,
-                         paused, expired_fail_open, sched_override)
+                         paused, expired_fail_open, self.schedule_override_until - now if sched_override else 0)
         # Phát tín hiệu "locked" khi vừa chuyển sang khóa (hoặc đổi lý do khóa)
         if d.state == "locked" and (self._last_state != "locked" or self._last_reason != d.reason):
             d.signals.append(("locked", d.reason))
@@ -77,7 +77,7 @@ class Enforcer:
         self._last_state, self._last_reason = d.state, d.reason
         return d
 
-    def _decide(self, now, remaining_quota, schedule_ok, secs_to_block, paused, fail_open, sched_override) -> Decision:
+    def _decide(self, now, remaining_quota, schedule_ok, secs_to_block, paused, fail_open, override_left) -> Decision:
         if paused or fail_open:
             return Decision("paused", "pause" if paused else "expired_open", remaining_quota)
         if self.manual_lock:
@@ -90,8 +90,9 @@ class Enforcer:
 
         # Thời gian còn lại hiệu dụng = min(quota, tới lúc hết khung giờ)
         effective = remaining_quota
-        if secs_to_block is not None and not sched_override:
-            effective = min(effective, secs_to_block)
+        # (giờ bố mẹ cho thêm có thể kéo dài quá khung giờ → mốc khóa là mốc đến SAU, vẫn phải nhắc trước mốc đó)
+        if secs_to_block is not None:
+            effective = min(effective, max(secs_to_block, override_left))
         d = Decision("active", "", effective)
         self._warnings(effective, d)
 

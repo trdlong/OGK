@@ -70,6 +70,10 @@ export function Seg<T extends string>({ items, value, onChange, label, disabled 
 export function Modal({ open, title, onClose, children, actions, labelledBy }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; labelledBy?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
+  // Giữ onClose mới nhất trong ref: trang cha tự làm mới 15 giây một lần và tạo hàm onClose mới; nếu để nó trong
+  // danh sách phụ thuộc thì hộp thoại đặt lại con trỏ về ô đầu tiên trong lúc người dùng đang gõ mật khẩu.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const prev = document.activeElement as HTMLElement | null;
@@ -77,7 +81,7 @@ export function Modal({ open, title, onClose, children, actions, labelledBy }: {
     const focusables = () => Array.from(el?.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])") ?? []).filter((x) => !x.hasAttribute("disabled"));
     setTimeout(() => focusables()[0]?.focus(), 30);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") close.current();
       if (e.key === "Tab") {
         const f = focusables();
         if (!f.length) return;
@@ -97,7 +101,7 @@ export function Modal({ open, title, onClose, children, actions, labelledBy }: {
       document.body.style.overflow = "";
       prev?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

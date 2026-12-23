@@ -18,7 +18,7 @@ from ..models import AuditLog, Child, ChildLoginCode, Parent, Task
 from ..models.core import utcnow
 from ..schemas import ChildLoginIn
 from ..security.crypto import sha256_hex
-from ..security.deps import client_ip, require_child_view
+from ..security.deps import Principal, client_ip, current_principal, require_child_view
 from ..security.sessions import create_session
 from ..services import audit, avatar_service, device_service, policy_service, report_service
 
@@ -61,11 +61,19 @@ def _time_today(db: Session, child_id: int, settings: dict, minutes_today: int) 
     q = settings["quota"]
     quota = q["weekend_min"] if report_service.local_today().weekday() >= 5 else q["weekday_min"]
     fresh = [d for d in device_service.child_devices(db, child_id)
-             if d.last_seen and d.last_seen > utcnow() - dt.timedelta(minutes=15) and d.remaining_sec is not None]
+             if d.last_seen and d.last_seen > utcnow() - dt.timedelta(minutes=15) and d.remaining_sec is not None
+             and report_service.is_local_today(d.last_seen)]
     if fresh:
         dev = max(fresh, key=lambda d: d.last_seen)
         return {"quota_min": quota, "remaining_min": max(0, dev.remaining_sec // 60), "from_device": True}
     return {"quota_min": quota, "remaining_min": max(0, quota - minutes_today), "from_device": False}
+
+
+@router.get("/session")
+def child_session(p: Principal = Depends(current_principal), _child_id: int = Depends(require_child_view)):
+    """Trang của trẻ tải lại: còn phiên không, và mã CSRF của PHIÊN TRẺ. Không dùng /auth/me vì đường dẫn đó ưu tiên
+    phiên phụ huynh đang mở trong cùng trình duyệt (demo một máy)."""
+    return {"csrf_token": p.session.csrf_token, "child_id": p.child_id}
 
 
 @router.get("/me")
@@ -125,7 +133,7 @@ def report_task(task_id: int, request: Request, child_id: int = Depends(require_
     t = db.scalar(select(Task).where(Task.id == task_id, Task.child_id == child_id))
     if t is None:
         raise HTTPException(404, "Không tìm thấy nhiệm vụ.")
-    if t.status != "assigned":
+    if t.status not in ("assigned", "rejected"):  # bố mẹ chưa duyệt thì em làm lại rồi báo lại được
         raise HTTPException(409, "Nhiệm vụ này đã được báo rồi.")
     t.status = "reported"
     t.reported_at = utcnow()

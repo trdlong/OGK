@@ -31,6 +31,7 @@ from .core.policy import (EMERGENCY_NUMBERS, Policy, PolicyRejected, default_unp
                           verify_envelope)
 from .core.timekeeper import Timekeeper
 from .dns.blockpage import BlockPageServer
+from .dns.connection_guard import ConnectionGuard
 from .dns.tls_notice import TlsNoticeServer
 from .dns.matcher import Decision as DnsDecision
 from .dns.matcher import DomainMatcher
@@ -47,6 +48,8 @@ log = logging.getLogger("ogk.runtime")
 
 # Một lần mở trang sinh ra nhiều kết nối (Edge thử https 2–8 lần rồi mới sang http) → gộp thành một lần báo.
 BLOCK_NOTIFY_GAP_SEC = 3
+BLOCK_NOTIFY_WINDOW_SEC, BLOCK_NOTIFY_MAX = 120, 8  # một trang: tối đa 8 lần báo trong 2 phút
+APP_SCAN_MAX_GAP = 10  # hai lượt quét ứng dụng cách nhau lâu hơn 10 giây (máy ngủ) thì chỉ tính 10 giây
 
 STATE_TEXT = {
     "active": "Đang dùng máy",
@@ -103,19 +106,22 @@ class AgentRuntime:
         server_host = self.api.host
         self.matcher = DomainMatcher(self.policy, {server_host}, games_exhausted=lambda: self.group_exhausted("games"),
                                      paused=self.is_paused, expired_limited=self.expired_limited)
+        self.guard = ConnectionGuard(self._must_cut, lambda ips: self.platform.cut_connections(ips), mono)
         self.resolver = DnsResolver(self.matcher, [(h, 53) for h in cfg.upstream_dns], cfg.upstream_timeout,
                                     on_blocked=self.on_domain_blocked, on_allowed=self.recorder.domain_seen,
-                                    filtering_enabled=lambda: self.paired and not self.expired_fail_open())
+                                    filtering_enabled=self.filtering_on, on_answer=self.guard.remember)
         self.apps = AppController(lambda: AppRules(self.policy.body), self.recorder, self.on_app_blocked,
-                                  self.group_exhausted, enforcement_enabled=lambda: self.paired and not self.is_paused() and not self.expired_fail_open())
+                                  self.group_exhausted, max_gap=APP_SCAN_MAX_GAP, enforcement_enabled=lambda: self.paired and not self.is_paused() and not self.expired_fail_open())
         self.status = Decision("unpaired" if not self.paired else "active")
         self.notifications: collections.deque = collections.deque(maxlen=50)
         self._notif_id = 0
         self._block_reasons: dict[str, str] = {}
-        self._block_notified: dict[str, float] = {}  # lần báo gần nhất theo miền (đồng hồ đơn điệu)
+        # tên miền → (lần chạm gần nhất, các lần đã báo gần đây) theo đồng hồ đơn điệu
+        self._block_notified: dict[str, tuple[float, list[float]]] = {}
         self._processed_cmds: set[int] = set(self.store.get("processed_cmds", []))
         self._pending_acks: list[int] = []
         self._running_groups: set[str] = set()
+        self._counting = True  # nhịp gần nhất có tính giờ không (con có đang thật sự dùng máy)
         self.tray = {"last_beat": None, "idle_sec": 0.0, "session_locked": False, "icon_visible": False,
                      "overlay_visible": False, "pid": None}
         self._start_mono = mono()
@@ -191,6 +197,7 @@ class AgentRuntime:
             self.notify("info", "Luật mới", f"{self.policy.rule_owner} vừa cập nhật luật dùng máy.")
             self.sync.kick()  # báo lại ngay cho server biết đã nhận phiên bản mới
             self.platform.flush_dns_cache()  # quên địa chỉ cũ để luật chặn có hiệu lực ngay
+            self.guard.kick()  # ngắt luôn trang đang mở nếu trang đó vừa bị chặn
         return True
 
     def fetch_policy(self) -> None:
@@ -266,6 +273,7 @@ class AgentRuntime:
             self.policy = default_unpaired_policy()
             self.matcher.update_policy(self.policy)
             self.resolver.cache.clear()
+            self.guard.forget()
             self.enforcer = Enforcer()
             self.status = Decision("unpaired")
         self.notify("info", "Đã ngắt kết nối với bố mẹ",
@@ -300,7 +308,10 @@ class AgentRuntime:
             self.notify("info", "Đã mở khóa", f"{who} đã mở khóa máy đến hết hôm nay.")
         elif ctype == "add_time":
             minutes = int(payload.get("minutes", 15))
-            self.timekeeper.add_bonus(minutes * 60)
+            # Đã dùng quá hạn mức (phút ân hạn, hoặc bố mẹ vừa hạ hạn mức) thì bù phần thiếu, để con có đủ số phút
+            # được cho; không bù thì máy báo "đã cộng 15 phút" mà vẫn khóa.
+            over = max(0.0, -self.timekeeper.remaining_sec(self.policy.quota_minutes(self.local_now())))
+            self.timekeeper.add_bonus(minutes * 60 + over)
             self.enforcer.on_bonus(now, minutes)
             self.recorder.record("override_granted", f"+{minutes}")
             self.notify("info", "Thêm giờ", f"{who} đã cộng thêm {minutes} phút cho em.")
@@ -399,6 +410,12 @@ class AgentRuntime:
         return f"{self.cfg.server_url}/#/child/login?code={code}"
 
     # ================= chặn web / ứng dụng (NT4) =================
+    def filtering_on(self) -> bool:
+        return self.paired and not self.expired_fail_open()
+
+    def _must_cut(self, name: str) -> bool:
+        return self.filtering_on() and self.matcher.decide(name).action == "block"
+
     def on_domain_blocked(self, sld: str, decision: DnsDecision) -> None:
         self._block_reasons[sld] = decision.reason
         if self.recorder.blocked_domain(sld):
@@ -416,12 +433,17 @@ class AgentRuntime:
         self._notify_blocked_domain(sld, decision.reason)
 
     def _notify_blocked_domain(self, sld: str, reason: str) -> None:
+        # Đo từ lần CHẠM gần nhất, không phải lần báo gần nhất: tab YouTube vừa bị ngắt tự thử lại vài giây một lần,
+        # em không làm gì mà cửa sổ cứ hiện lại thì rất phiền. Em tự mở lại trang thì luôn có một khoảng nghỉ trước đó.
         now = self.mono()
         with self._lock:
-            last = self._block_notified.get(sld)
-            if last is not None and now - last < BLOCK_NOTIFY_GAP_SEC:
-                return
-            self._block_notified[sld] = now
+            last, shown = self._block_notified.get(sld, (None, []))
+            shown = [t for t in shown if now - t < BLOCK_NOTIFY_WINDOW_SEC]
+            quiet = last is None or now - last >= BLOCK_NOTIFY_GAP_SEC
+            show = quiet and len(shown) < BLOCK_NOTIFY_MAX
+            self._block_notified[sld] = (now, [*shown, now] if show else shown)
+        if not show:
+            return
         self.notify("blocked_domain", f"Trang {sld} đang tạm nghỉ", reason, domain=sld)
 
     def block_reason(self, host: str) -> str:
@@ -554,6 +576,7 @@ class AgentRuntime:
             session_locked = self.tray["session_locked"] or self._platform_session_locked()
         active = Timekeeper.is_active(session_locked, idle, self.cfg.idle_limit_seconds,
                                       self.status.state == "locked", paused)
+        self._counting = active
         self.timekeeper.tick(now_mono, active, self._running_groups)
         quota_min = self.policy.quota_minutes(local)
         remaining = self.timekeeper.remaining_sec(quota_min)
@@ -684,6 +707,8 @@ class AgentRuntime:
                 self.blockpage.start()
             except OSError as exc:
                 log.error("Không mở được trang giải thích ở cổng %s: %s", self.cfg.block_port, exc)
+            self.guard.start()
+            threading.Thread(target=self.platform.block_quic, name="ogk-quic", daemon=True).start()
             if self.cfg.tls_notice_port:
                 try:
                     self.tls_notice = TlsNoticeServer(self.cfg.tls_notice_port, self.on_block_page_visit)
@@ -708,7 +733,7 @@ class AgentRuntime:
         while not self._stop.is_set():
             try:
                 if self.paired:  # việc chặn/ghi thật do enforcement_enabled và collecting() quyết định
-                    self._running_groups = self.apps.scan_once(self.clock.trusted_now())
+                    self._running_groups = self.apps.scan_once(self.clock.trusted_now(), active=self._counting)
             except Exception:
                 log.exception("Lỗi khi quét ứng dụng")
             self._stop.wait(self.cfg.app_scan_seconds)
@@ -736,7 +761,7 @@ class AgentRuntime:
 
     def shutdown(self) -> None:
         try:
-            self.apps.flush_all(self.clock.trusted_now())
+            self.apps.flush_all(self.clock.trusted_now(), active=self._counting)
         except Exception:
             pass
         self.timekeeper.persist()
@@ -744,7 +769,7 @@ class AgentRuntime:
         self._save_enforcer()
         self.sync.stop()
         self.ws.stop()
-        for comp in (self.dns_proxy, self.blockpage, self.tls_notice, self.local_api, self.http_proxy):
+        for comp in (self.guard, self.dns_proxy, self.blockpage, self.tls_notice, self.local_api, self.http_proxy):
             if comp is not None:
                 try:
                     comp.stop()

@@ -99,6 +99,7 @@ export default function WebPage() {
           fn(next);
           setDraft(next);
         };
+        // Hai danh sách loại trừ nhau: "Luôn cho phép" được xét trước, nên trang nằm ở cả hai chỗ sẽ không bị chặn.
         const labels = meta?.category_labels ?? {};
         return (
           <>
@@ -123,10 +124,10 @@ export default function WebPage() {
             </Card>
             <div className="grid grid-2">
               <Card title="Luôn cho phép">
-                <DomainList id="allow-domain" label="Thêm tên miền luôn cho phép" items={draft.web.allow} placeholder="ví dụ: scratch.mit.edu" onChange={(v) => set((d) => (d.web.allow = v))} />
+                <DomainList id="allow-domain" label="Thêm tên miền luôn cho phép" items={draft.web.allow} placeholder="ví dụ: scratch.mit.edu" onChange={(v) => set((d) => { d.web.allow = v; d.web.block = d.web.block.filter((x) => !v.includes(x)); })} />
               </Card>
               <Card title="Luôn chặn">
-                <DomainList id="block-domain" label="Thêm tên miền luôn chặn" items={draft.web.block} placeholder="ví dụ: trangkhongphuhop.test" onChange={(v) => set((d) => (d.web.block = v))} />
+                <DomainList id="block-domain" label="Thêm tên miền luôn chặn" items={draft.web.block} placeholder="ví dụ: trangkhongphuhop.test" onChange={(v) => set((d) => { d.web.block = v; d.web.allow = d.web.allow.filter((x) => !v.includes(x)); })} />
               </Card>
             </div>
             <Card title="Tìm kiếm an toàn">

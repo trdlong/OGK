@@ -49,9 +49,11 @@ def _iso(t: dt.datetime | None) -> str | None:
 
 def _device_dict(dev: Device, ctx: AppContext) -> dict:
     online = ctx.hub.is_online(dev.id) or bool(dev.last_seen and dev.last_seen > utcnow() - dt.timedelta(seconds=150))
+    today = report_service.is_local_today(dev.last_seen)
     return {"id": dev.id, "name": dev.name, "online": online, "last_seen": _iso(dev.last_seen),
             "state": dev.state, "policy_version_ack": dev.policy_version_ack,
-            "used_today_sec": dev.used_today_sec, "remaining_sec": dev.remaining_sec,
+            # Máy chưa báo gì trong hôm nay thì hai số này là của hôm trước, không được coi là "hôm nay"
+            "used_today_sec": dev.used_today_sec if today else 0, "remaining_sec": dev.remaining_sec if today else None,
             "pending_wipe": dev.pending_wipe, "created_at": _iso(dev.created_at)}
 
 
@@ -69,7 +71,7 @@ def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
                         .where(ChildRequest.child_id == child.id, ChildRequest.status == "pending")) or 0
     tasks_pending = db.scalar(select(func.count()).select_from(Task)
                               .where(Task.child_id == child.id, Task.status == "reported")) or 0
-    used_sec = max((d.used_today_sec for d in devices), default=0)
+    used_sec = max((d.used_today_sec for d in devices if report_service.is_local_today(d.last_seen)), default=0)
     return {"id": child.id, "display_name": child.display_name, "birth_year": child.birth_year,
             "avatar": child.avatar, "avatar_url": avatar_service.url(child, f"/api/v1/children/{child.id}/avatar"),
             "policy_version": pol.version if pol else 0,
@@ -262,9 +264,7 @@ def decide_request(request_id: int, body: RequestDecisionIn, request: Request,
                                                                      "request_id": req.id})
     elif body.approve and req.kind == "wrong_block" and req.subject:
         settings = policy_service.policy_settings(policy_service.latest_policy(db, req.child_id))
-        if req.subject not in settings["web"]["allow"]:
-            settings["web"]["allow"].append(req.subject)
-            settings["web"]["block"] = [x for x in settings["web"]["block"] if x != req.subject]
+        if policy_service.allow_subject(settings, req.subject):
             policy_service.publish_policy(db, signer=ctx.signer, hub=ctx.hub, child=child, parent=parent,
                                           settings=settings, ip=client_ip(request))
     # Luôn gửi phản hồi về máy trẻ để Tray UI hiện lời nhắn (NT3)

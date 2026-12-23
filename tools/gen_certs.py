@@ -69,6 +69,12 @@ def generate(out: Path, force: bool = False, extra_hosts: list[str] | None = Non
         print(f"Chung chi da ton tai, giu nguyen. Pin: {pin}")
         return pin
 
+    pin_file = out / "server_pin.txt"
+    if pin_file.exists() and (out / "ca.crt").exists() and not (out / "ca.key").exists() and not force:
+        # Máy của trẻ: pin và CA vừa được chép từ máy chủ sang. Sinh bộ mới ở đây sẽ ghi đè và làm hỏng việc ghép đôi.
+        print("Day la may cua tre (co server_pin.txt va ca.crt cua may chu) - giu nguyen.")
+        return pin_file.read_text(encoding="ascii").strip()
+
     now = dt.datetime.now(dt.timezone.utc)
     ca_key = ec.generate_private_key(ec.SECP256R1())
     ca_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "OGK Lab CA"),

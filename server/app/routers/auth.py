@@ -9,12 +9,12 @@ import re
 
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ..context import AppContext, get_ctx
 from ..db import get_db
-from ..models import Parent
+from ..models import Parent, WebSession
 from ..models.core import utcnow
 from ..schemas import ChangePasswordIn, LoginIn, PasswordIn, RegisterIn, TotpCodeIn
 from ..security.deps import Principal, client_ip, current_principal, require_parent
@@ -128,12 +128,15 @@ def me(request: Request, db: Session = Depends(get_db)):
 
 @router.post("/change-password")
 def change_password(body: ChangePasswordIn, request: Request, parent: Parent = Depends(require_parent),
-                    db: Session = Depends(get_db)):
+                    p: Principal = Depends(current_principal), db: Session = Depends(get_db)):
     if not verify_password(body.old_password, parent.password_hash):
         raise HTTPException(403, "Mật khẩu hiện tại không đúng.")
     if err := validate_password_policy(body.new_password):
         raise HTTPException(422, err)
     parent.password_hash = hash_password(body.new_password)
+    # Đổi mật khẩu thường vì nghi bị lộ → đăng xuất mọi trình duyệt khác, chỉ giữ phiên đang dùng.
+    db.execute(update(WebSession).where(WebSession.parent_id == parent.id, WebSession.role != "child-view",
+                                        WebSession.id != p.session.id).values(revoked=True))
     db.commit()
     audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, ip=client_ip(request),
                  action="account.password_changed", target=f"parent:{parent.id}")

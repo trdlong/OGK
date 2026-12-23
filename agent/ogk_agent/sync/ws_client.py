@@ -68,6 +68,7 @@ class WsClient(threading.Thread):
                     self.handler.on_policy_update(int(msg.get("version", 0)))
                 elif mtype == "hello":
                     self.handler.on_server_hello(float(msg.get("server_time", 0)))
+                    self.handler.on_policy_update(int(msg.get("policy_version", 0)))  # luật đổi lúc đang mất kết nối
 
     def run(self) -> None:
         backoff = 1.0

@@ -51,6 +51,13 @@ export function PolicyFrame({ title, subtitle, children }: { title: string; subt
 }
 
 function SaveBar({ p }: { p: ReturnType<typeof usePolicy> }) {
+  const devices = p.data?.devices ?? [];
+  const synced = devices.every((d) => d.policy_version_ack >= (p.data?.version ?? 0));
+  const syncText = !devices.length
+    ? "Chưa có máy nào ghép đôi."
+    : synced
+      ? "Máy của con đã cập nhật."
+      : "Máy của con chưa nhận bản này (đang tắt hoặc mất mạng), sẽ nhận khi kết nối lại.";
   return (
     <div className="card row-between savebar">
       <span className="small" aria-live="polite">
@@ -59,7 +66,7 @@ function SaveBar({ p }: { p: ReturnType<typeof usePolicy> }) {
         ) : p.ackPending ? (
           "Đã lưu — đang chờ máy của con xác nhận (trong vòng 1 phút)…"
         ) : (
-          <span className="muted">Chính sách phiên bản {p.data?.version}. {p.data?.devices.length ? "Máy của con đã cập nhật." : "Chưa có máy nào ghép đôi."}</span>
+          <span className="muted">Chính sách phiên bản {p.data?.version}. {syncText}</span>
         )}
       </span>
       <div className="row">

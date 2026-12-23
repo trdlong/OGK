@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import sys
 import tempfile
@@ -48,18 +49,29 @@ def local_api(data_dir: Path):
     return call
 
 
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
 def main() -> int:
     tmp = Path(tempfile.mkdtemp(prefix="ogk_e2e_"))
     data_dir = tmp / "devdata"
-    env = dict(os.environ, PYTHONUTF8="1", OGK_DB_PATH=str(tmp / "e2e.db"), OGK_INSTANCE_DIR=str(tmp))
+    # Cổng riêng: cổng 8443 có thể đang là server demo thật. Dùng chung thì server tạm không mở được cổng, và bài
+    # kiểm tra lặng lẽ ghi tài khoản thử vào CSDL thật.
+    port = free_port()
+    url = f"https://localhost:{port}"
+    env = dict(os.environ, PYTHONUTF8="1", OGK_DB_PATH=str(tmp / "e2e.db"), OGK_INSTANCE_DIR=str(tmp),
+               OGK_PORT=str(port))
     server = subprocess.Popen([PY, "-m", "server.app.main"], cwd=ROOT, env=env,
                               stdout=open(tmp / "server.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT)
     agent = None
     ok = False
     try:
-        if subprocess.call([PY, str(ROOT / "tools" / "wait_server.py")], cwd=ROOT) != 0:
+        if subprocess.call([PY, str(ROOT / "tools" / "wait_server.py"), url + "/api/v1/health"], cwd=ROOT) != 0:
             raise RuntimeError("Server không khởi động")
-        c = httpx.Client(base_url="https://localhost:8443/api/v1", verify=str(ROOT / "certs" / "ca.crt"), timeout=15)
+        c = httpx.Client(base_url=url + "/api/v1", verify=str(ROOT / "certs" / "ca.crt"), timeout=15)
         r = c.post("/auth/register", json={"email": f"e2e{int(time.time())}@example.com",
                                            "password": "MatKhauE2E@2026", "display_name": "Mẹ"})
         r.raise_for_status()
@@ -72,7 +84,7 @@ def main() -> int:
         log(f"Tạo mã ghép đôi {code} (đã ghi bản ghi đồng ý)")
 
         aenv = dict(env, PYTHONPATH=str(ROOT / "agent"))
-        agent = subprocess.Popen([PY, "-m", "ogk_agent", "run", "--console", "--server", "https://localhost:8443",
+        agent = subprocess.Popen([PY, "-m", "ogk_agent", "run", "--console", "--server", url,
                                   "--pin-file", "certs/server_pin.txt", "--ca-file", "certs/ca.crt",
                                   "--data-dir", str(data_dir), "--no-tray-launch", code],
                                  cwd=ROOT, env=aenv, stdin=subprocess.DEVNULL,
@@ -177,9 +189,9 @@ def main() -> int:
                 except subprocess.TimeoutExpired:
                     p.kill()
         out = ROOT / "tests" / "results" / "e2e_demo.txt"
-        out.write_text("\n".join(LOG) + f"\nKẾT QUẢ: {'ĐẠT' if ok else 'CHƯA ĐẠT'}\nNhật ký tiến trình: {tmp}\n",
+        out.write_text("\n".join(LOG) + f"\nKẾT QUẢ: {'ĐẠT' if ok else 'CHƯA ĐẠT'}\n",
                        encoding="utf-8")
-        log(f"Ghi kết quả vào {out}")
+        log(f"Ghi kết quả vào {out}; nhật ký tiến trình ở {tmp}")
     return 0 if ok else 1
 
 

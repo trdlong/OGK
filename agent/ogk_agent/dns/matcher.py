@@ -17,7 +17,7 @@ Khớp theo NHÃN: luật `example.com` khớp `example.com` và `a.b.example.co
 """
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Container
 from dataclasses import dataclass
 
 from ..core.policy import Policy
@@ -28,6 +28,17 @@ from .safesearch import safesearch_target
 CATEGORY_LABELS_VI = {
     "education": "Giáo dục", "entertainment": "Giải trí", "social": "Mạng xã hội", "games": "Trò chơi",
     "inappropriate": "Không phù hợp lứa tuổi", "uncategorized": "Chưa phân loại",
+}
+
+
+# Một dịch vụ dùng nhiều tên miền: bố mẹ chỉ biết tên chính. Chặn youtube.com mà không chặn máy chủ video thì đoạn đang
+# phát vẫn chạy tiếp. Tên miền nào bố mẹ đặt riêng trong "Luôn cho phép" thì vẫn được mở.
+SAME_SERVICE: dict[str, tuple[str, ...]] = {
+    "youtube.com": ("youtu.be", "ytimg.com", "googlevideo.com", "youtube-nocookie.com", "youtubei.googleapis.com",
+                    "youtube.googleapis.com"),
+    "facebook.com": ("fb.com", "fbcdn.net", "facebook.net", "messenger.com"),
+    "instagram.com": ("cdninstagram.com",),
+    "tiktok.com": ("tiktokcdn.com", "tiktokv.com"),
 }
 
 
@@ -56,7 +67,7 @@ def normalize_name(name: str) -> str:
     return n
 
 
-def matches_any(name: str, rules: set[str]) -> str | None:
+def matches_any(name: str, rules: Container[str]) -> str | None:
     """Trả về luật khớp (theo hậu tố nhãn) hoặc None."""
     for suffix in label_suffixes(name):
         if suffix in rules:
@@ -80,7 +91,9 @@ class DomainMatcher:
         self.owner = policy.rule_owner
         self.safe = {normalize_name(d) for d in policy.safe_domains()}
         self.allow = {normalize_name(d) for d in web.get("allow", [])}
-        self.block = {normalize_name(d) for d in web.get("block", [])}
+        # tên miền → luật bố mẹ đã đặt (để lời giải thích nói đúng tên trang bố mẹ chặn)
+        chosen = [normalize_name(d) for d in web.get("block", [])]
+        self.block = {extra: d for d in chosen for extra in SAME_SERVICE.get(d, ())} | {d: d for d in chosen}
         self.cat_actions: dict[str, str] = dict(web.get("categories", {}))
         self.cat_actions["inappropriate"] = "block"  # luôn chặn, kể cả chính sách thiếu
         self.safesearch = bool(web.get("safesearch", True))
@@ -101,7 +114,7 @@ class DomainMatcher:
             return self._finish(name, Decision("allow", "parent_allow"))
         if rule := matches_any(name, self.block):
             return Decision("block", "parent_block",
-                            f"{self.owner} đã chặn trang {rule}.", self.categories.category_of(name))
+                            f"{self.owner} đã chặn trang {self.block[rule]}.", self.categories.category_of(name))
         if matches_any(name, self.doh):
             return Decision("nxdomain", "doh", "Chặn DNS mã hóa để bộ lọc hoạt động đúng")
         cat = self.categories.category_of(name)

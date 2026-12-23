@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api";
 import { Badge, Button, Card, Field, Modal, useToast } from "../components/ui";
-import { timeOnly } from "../format";
+import { timeOnly, upcoming } from "../format";
 import { useApp, useCurrentChild } from "../state";
 import { passwordStrength } from "./Login";
 
@@ -112,7 +112,7 @@ function PauseCard() {
   const { me, refreshMe } = useApp();
   const toast = useToast();
   const [pw, setPw] = useState("");
-  const pause = me?.parent?.pause_until;
+  const pause = upcoming(me?.parent?.pause_until);
   const set = async (minutes: number) => {
     try {
       await api("/settings/pause", { method: "POST", body: { password: pw, minutes } });

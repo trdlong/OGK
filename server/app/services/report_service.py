@@ -21,6 +21,11 @@ def local_today() -> dt.date:
     return (utcnow() + dt.timedelta(minutes=TZ_OFFSET_MIN)).date()
 
 
+def is_local_today(ts: dt.datetime | None) -> bool:
+    """Mốc giờ UTC này có thuộc ngày hôm nay (giờ Việt Nam) không."""
+    return ts is not None and (ts + dt.timedelta(minutes=TZ_OFFSET_MIN)).date() == local_today()
+
+
 def _range_start_utc(days: int) -> dt.datetime:
     start_local = dt.datetime.combine(local_today() - dt.timedelta(days=days - 1), dt.time())
     return start_local - dt.timedelta(minutes=TZ_OFFSET_MIN)
@@ -66,7 +71,14 @@ def top_subjects(db: Session, child_id: int, etype: str, days: int = 7, limit: i
                       .group_by(Event.subject)
                       .order_by(func.sum(Event.duration_sec).desc(), func.count().desc())
                       .limit(limit)).all()
-    return [{"subject": s, "minutes": round((d or 0) / 60), "count": c} for s, d, c in rows]
+    opens = {}
+    if etype == "app_stop" and rows:
+        # Ứng dụng mở lâu được chốt app_stop nhiều lần (10 phút một lần) → "số lần" phải đếm theo lần MỞ
+        opens = dict(db.execute(select(Event.subject, func.count())
+                                .where(Event.child_id == child_id, Event.type == "app_start", Event.ts >= start,
+                                       Event.subject.in_([r[0] for r in rows]))
+                                .group_by(Event.subject)).all())
+    return [{"subject": s, "minutes": round((d or 0) / 60), "count": opens.get(s, c)} for s, d, c in rows]
 
 
 def blocked_counts(db: Session, child_id: int, days: int = 7) -> dict:

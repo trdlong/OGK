@@ -34,6 +34,8 @@ const ACTION_VI: Record<string, string> = {
   "incident.agent_self_stop": "Sự cố: agent tự dừng",
   "incident.tray_missing": "Sự cố: mất biểu tượng khay",
   "incident.uninstall_denied": "Sự cố: gỡ cài đặt bị từ chối",
+  "incident.uninstall": "Gỡ cài đặt trên máy trẻ (lúc mất mạng)",
+  "incident.admin_user_warning": "Cảnh báo: con dùng tài khoản quản trị",
   "seed.sample_data": "Nạp dữ liệu mẫu",
   "child.deleted": "Xóa hồ sơ trẻ",
   "device.replaced": "Thay bản ghi thiết bị (ghép lại cùng máy)",

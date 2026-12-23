@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import csv
 import io
+from html import escape
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -19,12 +20,17 @@ FONT_DIR = Path(__file__).resolve().parents[3] / "assets" / "fonts"
 _fonts_registered = False
 
 
+def _cell(value):
+    """Excel coi ô bắt đầu bằng = + - @ là công thức; thêm dấu nháy để tên lạ không chạy thành lệnh."""
+    return "'" + value if isinstance(value, str) and value[:1] in ("=", "+", "-", "@") else value
+
+
 def report_csv(db: Session, child: Child) -> bytes:
     """Báo cáo 7 ngày dạng CSV: các khối 'Theo ngày', 'Top ứng dụng', 'Top tên miền', 'Bị chặn'."""
     rep = build_report(db, child.id, 7)
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["Báo cáo tuần OGK", child.display_name, rep["today"]])
+    w.writerow(["Báo cáo tuần OGK", _cell(child.display_name), rep["today"]])
     w.writerow([])
     w.writerow(["Ngày", "Phút sử dụng"])
     for d in rep["daily"][-7:]:
@@ -32,11 +38,11 @@ def report_csv(db: Session, child: Child) -> bytes:
     w.writerow([])
     w.writerow(["Top ứng dụng", "Phút", "Số lần"])
     for a in rep["top_apps"]:
-        w.writerow([a["subject"], a["minutes"], a["count"]])
+        w.writerow([_cell(a["subject"]), a["minutes"], a["count"]])
     w.writerow([])
     w.writerow(["Top tên miền", "Phút (ước lượng)", "Số khoảng 5 phút"])
     for a in rep["top_domains"]:
-        w.writerow([a["subject"], a["minutes"], a["count"]])
+        w.writerow([_cell(a["subject"]), a["minutes"], a["count"]])
     w.writerow([])
     w.writerow(["Số lần bị chặn", "Ứng dụng", rep["blocked"]["apps"], "Tên miền", rep["blocked"]["domains"]])
     return ("﻿" + buf.getvalue()).encode("utf-8")
@@ -86,7 +92,7 @@ def report_pdf(db: Session, child: Child) -> bytes:
     doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=18 * mm, rightMargin=18 * mm,
                             topMargin=16 * mm, bottomMargin=16 * mm, title="Báo cáo tuần OGK")
     story = [
-        Paragraph(f"Báo cáo tuần — {child.display_name}", h1),
+        Paragraph(f"Báo cáo tuần — {escape(child.display_name)}", h1),  # reportlab đọc <…> như thẻ
         Paragraph(f"Ngày lập: {rep['today']}. Dữ liệu gồm: tên ứng dụng, tên miền cấp hai, thời lượng, "
                   "thời điểm. OGK không ghi nội dung tin nhắn, chữ gõ, hình màn hình hay địa chỉ trang cụ thể.", body),
         Paragraph("Thời gian dùng máy theo ngày", h2),
