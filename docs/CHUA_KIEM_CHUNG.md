@@ -1,8 +1,18 @@
 # Những gì CHƯA được kiểm chứng trong phiên phát triển (cần quyền Admin hoặc thao tác tay)
 
-Phiên phát triển chạy **không có quyền Administrator** trên máy của nhà phát triển (không phải máy ảo). Mọi thứ dưới đây **đã có mã** nhưng **chưa chạy thật**. Tệp này là đầu vào của phiên thứ hai (`PROMPT_OGK_SERVICE.md`, chạy trong terminal Administrator trên **máy ảo** Windows 10/11).
+Phiên phát triển chạy **không có quyền Administrator** trên máy của nhà phát triển (không phải máy ảo). Mọi thứ dưới đây **đã có mã** nhưng **chưa chạy thật**, trừ những mục nêu trong phần cập nhật bên dưới. Tệp này là đầu vào của phiên thứ hai (`PROMPT_OGK_SERVICE.md`, chạy trong terminal Administrator trên **máy ảo** Windows 10/11).
 
 Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan**, **Rủi ro đã biết**. Khi kiểm chứng xong, ghi kết quả thật vào cột "Kết quả" của `docs/TRACEABILITY.md`.
+
+**Cập nhật 23/12/2026.** Từ ngày 21/12/2026 OGK-Agent đã được cài làm dịch vụ trên máy ảo Windows (Hyper-V), tài khoản dùng máy là `be-thu` (tài khoản chuẩn). Những mục đã thấy chạy đúng khi tập demo:
+
+- Dịch vụ tự chạy lại sau mỗi lần khởi động máy ảo; Tray tự mở trong phiên `be-thu`, chưa ghép đôi thì hiện cửa sổ nhập mã (mục 1.2, 4.1).
+- Edge vào trang bị chặn (`example.com`, `youtube.com`) thì bị chặn qua DNS cổng 53 và có cửa sổ giải thích ghi rõ ai đặt luật (mục 2.10, 2.11).
+- YouTube báo "Restricted Mode is enabled by your network administrator" (mục 2.6).
+- Luật mới tới máy con và chặn được trang trong khoảng 11 giây kể từ lúc bố mẹ bấm lưu.
+- Bố mẹ xóa hồ sơ thì máy con tự quay về trạng thái chưa ghép đôi.
+
+Các mục còn lại trong tệp này vẫn chưa kiểm chứng.
 
 ## 0. Chuẩn bị máy ảo
 

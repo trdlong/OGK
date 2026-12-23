@@ -95,9 +95,9 @@ Mô tả: trẻ đổi tên tệp, ví dụ từ `game.exe` thành `notepad.exe`
 Mô tả: trẻ đổi DNS của card mạng, dùng DoH hoặc DoT, VPN, proxy, truy cập thẳng bằng IP, hoặc phát Wi-Fi từ điện thoại.
 
 - Phân loại: STRIDE T, E; tác nhân là trẻ; tài sản A3.
-- Biện pháp: tài khoản chuẩn không đổi được DNS. Tường lửa chặn cổng 53 tới các DNS công cộng phổ biến và cổng 853 (DoT) (`tools/dns_config.ps1 -Set`). Miền canary `use-application-dns.net` và 16 điểm cuối DoH trả về NXDOMAIN. Chính sách trình duyệt tắt DoH (`tools/browser_policy.bat`). SafeSearch được bắt buộc qua DNS.
+- Biện pháp: tài khoản chuẩn không đổi được DNS. Tường lửa chặn cổng 53 tới các DNS công cộng phổ biến và cổng 853 (DoT) (`tools/dns_config.ps1 -Set`). Miền canary `use-application-dns.net` và 16 điểm cuối DoH trả về NXDOMAIN. Chính sách trình duyệt tắt DoH (`tools/browser_policy.bat`). SafeSearch được bắt buộc qua DNS. Trang đang mở mà vừa bị chặn thì agent đóng các kết nối TCP tới trang đó; tường lửa chặn UDP 443 để trình duyệt không dùng QUIC (`dns/connection_guard.py`, chế độ service).
 - Bằng chứng: `agent/ogk_agent/dns/doh.py`, `dns/matcher.py::DomainMatcher.decide` (bước 1 và 7); `tests/unit/test_filtering.py::test_doh_canary_and_endpoints_nxdomain`, `test_safesearch_mapping`; `tests/integration/test_08_domains.py::test_tcp_and_safesearch_and_aaaa`.
-- Rủi ro còn lại: VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (QĐ2, M3). Tường lửa và chính sách trình duyệt: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 3.1 đến 3.6.
+- Rủi ro còn lại: kết nối IPv6 đang mở không ngắt được (Windows không có hàm tương ứng); VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (QĐ2, M3). Tường lửa và chính sách trình duyệt: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 3.1 đến 3.6.
 
 #### T04. Tắt agent hoặc Tray
 
@@ -180,7 +180,7 @@ Mã T13 dành cho kịch bản stalkerware ở mục 2.2; các mã còn lại đ
 Mô tả: kẻ tấn công dùng XSS lấy cookie, dùng trang độc gửi POST thay phụ huynh, hoặc dùng lại cookie sau khi đăng xuất.
 
 - Phân loại: STRIDE S; tác nhân là kẻ tấn công web; tài sản A2.
-- Biện pháp: cookie `ogk_session` (phụ huynh) và `ogk_child_session` (trang của trẻ, tách riêng để không ghi đè phiên phụ huynh) đều có `HttpOnly`, `Secure`, `SameSite=Lax`, hạn 12 giờ và 2 giờ. Phiên được lưu phía máy chủ (bảng `sessions`); cookie chỉ mang mã ngẫu nhiên 256 bit và máy chủ chỉ giữ SHA-256. Đăng xuất hủy phiên phía máy chủ. Token CSRF đồng bộ qua header `X-CSRF-Token` được kiểm ở middleware cho mọi POST, PUT, PATCH, DELETE. CSP có `script-src 'self'` và `frame-ancestors 'none'`. React tự thoát ký tự. Thao tác nhạy cảm (ghép đôi, xóa dữ liệu, tạm nghỉ, tắt TOTP) yêu cầu nhập lại mật khẩu.
+- Biện pháp: cookie `ogk_session` (phụ huynh) và `ogk_child_session` (trang của trẻ, tách riêng để không ghi đè phiên phụ huynh) đều có `HttpOnly`, `Secure`, `SameSite=Lax`, hạn 12 giờ và 2 giờ. Phiên được lưu phía máy chủ (bảng `sessions`); cookie chỉ mang mã ngẫu nhiên 256 bit và máy chủ chỉ giữ SHA-256. Đăng xuất hủy phiên phía máy chủ; đổi mật khẩu hủy mọi phiên phụ huynh khác. Token CSRF đồng bộ qua header `X-CSRF-Token` được kiểm ở middleware cho mọi POST, PUT, PATCH, DELETE. CSP có `script-src 'self'` và `frame-ancestors 'none'`. React tự thoát ký tự. Thao tác nhạy cảm (ghép đôi, xóa dữ liệu, tạm nghỉ, tắt TOTP) yêu cầu nhập lại mật khẩu.
 - Bằng chứng: `server/app/security/sessions.py`, `security/deps.py::load_session`, `main.py::security_middleware`; `tests/unit/test_server_security.py::test_session_cookie_flags`, `test_logout_revokes_server_session`, `test_csrf_required_for_writes`, `test_security_headers`.
 - Rủi ro còn lại: chưa có hạn nhàn rỗi (idle timeout); phiên không gắn với IP hay thiết bị; `style-src 'unsafe-inline'` còn mở; `/child/login` được miễn CSRF (login CSRF chỉ dẫn vào phiên `child-view` chỉ đọc).
 

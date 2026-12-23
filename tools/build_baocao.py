@@ -273,6 +273,8 @@ class Report:
         c = t.rows[0].cells[0]
         shade(c, fill)
         c.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        # khung không bị cắt đôi giữa hai trang
+        t.rows[0]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         add_inline(c.paragraphs[0], text, size=12)
         self._spacer()
 
@@ -744,7 +746,7 @@ def ch_10_intro(r: Report) -> None:
          "Tin nhắn, email, tài liệu, tiêu đề cửa sổ, phím gõ, ảnh màn hình, clipboard (C1)"],
         ["Máy chủ tự vận hành trong LAN hoặc VPS phòng lab, TLS với CA tự ký",
          "Dịch vụ đám mây bên thứ ba, analytics, CDN, phông tải từ mạng (C3)"],
-        ["Chế độ dev (không Admin) đã chạy kiểm chứng; chế độ Windows Service đã có mã đầy đủ",
+        ["Chế độ dev (không Admin) đã chạy kiểm chứng; chế độ Windows Service đã cài và chạy trên máy ảo (mục 10.6)",
          "Chống gỡ kiểu mã độc, ẩn tiến trình/dịch vụ, chặn Task Manager hay Ctrl+Alt+Del (C2)"],
     ], widths=[8, 8], caption="Phạm vi của đồ án")
     r.p("Báo cáo này là tài liệu chính. Chi tiết kỹ thuật nằm trong các tài liệu kèm theo (Phụ lục A): đặc tả giao thức "
@@ -850,7 +852,7 @@ def ch_30_architecture(r: Report) -> None:
         ["Agent — ứng dụng (`apps/`)", "Quét tiến trình 2 giây, nhận diện bằng tên + SHA-256, kết thúc tiến trình bị chặn",
          "`app_controller.py`, `hashing.py`"],
         ["Agent — DNS (`dns/`)", "DNS proxy UDP+TCP, khớp hậu tố nhãn, phân loại, SafeSearch, DoH, trang giải thích, proxy HTTP tùy chọn",
-         "`proxy.py`, `matcher.py`, `categories.py`, `safesearch.py`, `doh.py`, `blockpage.py`, `http_proxy.py`"],
+         "`proxy.py`, `matcher.py`, `categories.py`, `safesearch.py`, `doh.py`, `blockpage.py`, `tls_notice.py`, `connection_guard.py`, `http_proxy.py`"],
         ["Agent — đồng bộ (`sync/`)", "Client HTTPS ghim chứng chỉ, heartbeat, WebSocket, hàng đợi ngoại tuyến",
          "`api_client.py`, `pinning.py`, `heartbeat.py`, `ws_client.py`, `offline_queue.py`"],
         ["Agent — lưu trữ (`storage/`)", "SQLite cục bộ; token bảo vệ bằng DPAPI", "`local_db.py`, `secrets.py`"],
@@ -874,7 +876,7 @@ def ch_30_architecture(r: Report) -> None:
         ["Khóa máy", "Cửa sổ giả lập máy của trẻ (QĐ17; đặt `OGK_TRAY_FULLSCREEN=1` để phủ toàn màn hình khi quay video)",
          "Lớp phủ toàn màn hình + `WTSDisconnectSession` dự phòng mỗi 5 giây"],
         ["Phát hiện khóa phiên", "Tray báo mỗi 5 giây (QĐ15)", "Tray + `SERVICE_CONTROL_SESSIONCHANGE` + `WTSQuerySessionInformation`"],
-        ["Trạng thái kiểm chứng", "Đã chạy thật trên một máy và trên hai máy (máy ảo)", "Đã có mã, chưa cài thử (mục 10.6)"],
+        ["Trạng thái kiểm chứng", "Đã chạy thật trên một máy và trên hai máy (máy ảo)", "Đã cài và chạy trên máy ảo; còn các mục chưa thử (mục 10.6)"],
     ], widths=[3.2, 6.0, 6.8], caption="Hai chế độ chạy của OGK-Agent", size=10.5)
     r.h2("3.4. Biểu đồ lớp của agent")
     r.p("`AgentRuntime` là lớp điều phối: mỗi giây gọi `tick()`, hỏi các lớp con rồi quyết định. Các lớp quyết định (cột trái) không gọi "
@@ -993,7 +995,7 @@ def ch_50_data(r: Report) -> None:
         "ngày và nhóm, giữ tối đa 14 ngày), bảng `kv` (chính sách đã ký, khóa công khai, mốc giờ tin cậy, sự cố chờ báo, yêu cầu chưa gửi…).",
         "`token.bin`: access/refresh token mã hóa **DPAPI**; không có pywin32 thì từ chối lưu chứ không lưu bản rõ.",
         "`ipc/tray_token`: cổng + token API cục bộ, sinh mới mỗi lần khởi động; là tệp duy nhất tài khoản Users được đọc.",
-        "Chỉ trong RAM: bộ đệm DNS, bộ đệm SHA-256 theo đường dẫn tệp, bộ gộp `domain_query` 5 phút.",
+        "Chỉ trong RAM: bộ đệm DNS và địa chỉ vừa trả lời cho từng tên miền, bộ đệm SHA-256 theo đường dẫn tệp, bộ gộp `domain_query` 5 phút.",
     ])
     r.h2("5.4. Lưu trữ 90 ngày và xóa dữ liệu (F3.4)")
     r.p("Tác vụ `server/app/jobs/retention.py::purge_expired` chạy khi máy chủ khởi động và mỗi 6 giờ, xóa `events`, "
@@ -1036,7 +1038,7 @@ def ch_60_impl(r: Report) -> None:
         "theo TTL; máy con chỉ được nhớ địa chỉ tối đa 60 giây và bị xóa bộ nhớ DNS khi luật đổi, để luật chặn có hiệu lực sớm. `dns/matcher.py::DomainMatcher.decide` chuẩn hóa tên (chữ thường, dấu chấm cuối, IDN → punycode), khớp hậu tố "
         "theo nhãn (`a.b.example.com` khớp `example.com`, `notexample.com` thì không) theo thứ tự: canary DoH → máy chủ OGK → "
         "**NT6** → tạm nghỉ → danh sách cho phép → danh sách chặn → điểm cuối DoH → nhóm phân loại → mặc định \"chưa phân loại\". "
-        "Bị chặn → trả `127.0.0.1`/`::1` và gọi `runtime.on_domain_blocked` để Tray giải thích (NT4); `dns/tls_notice.py` đọc tên trang trong lời chào TLS nên mỗi lần mở lại đều báo, không giải mã. Cổng bị chiếm → thông báo "
+        "Bị chặn → trả `127.0.0.1`/`::1` và gọi `runtime.on_domain_blocked` để Tray giải thích (NT4); `dns/tls_notice.py` đọc tên trang trong lời chào TLS nên mỗi lần mở lại đều báo, không giải mã. Trang đang mở mà vừa bị chặn thì `dns/connection_guard.py` ngắt kết nối TCP tới trang đó. Cổng bị chiếm → thông báo "
         "lỗi tiếng Việt kèm gợi ý.",
         "**Phân loại (F2.4):** `server/data/categories.csv` có 210 mục, 6 nhóm; bản giống hệt đóng gói kèm agent cho chính sách dự "
         "phòng. Mặc định 6–11 tuổi: giáo dục và giải trí phù hợp cho phép; mạng xã hội chặn; trò chơi theo ngân sách 45 phút; "
@@ -1047,7 +1049,7 @@ def ch_60_impl(r: Report) -> None:
         "**DoH và đổi DNS (F2.6, F2.7):** `dns/doh.py` trả NXDOMAIN cho 16 điểm cuối DoH phổ biến và miền canary "
         "`use-application-dns.net`; `tools/browser_policy.bat` đặt chính sách tắt DoH cho Chrome/Edge/Firefox; `tools/dns_config.ps1` "
         "đặt DNS card mạng về 127.0.0.1 và thêm quy tắc tường lửa chặn cổng 853 và cổng 53 tới DNS công cộng phổ biến. Biện pháp "
-        "chính vẫn là tài khoản chuẩn không đổi được DNS. Phần đặt DNS và tường lửa cần Admin nên chưa chạy thử (mục 10.6).",
+        "chính vẫn là tài khoản chuẩn không đổi được DNS. Phần đặt DNS đã chạy trên máy ảo; các luật tường lửa chưa thử hết (mục 10.6).",
         "**Proxy HTTP tùy chọn (F2.8):** `dns/http_proxy.py::HttpFilterProxy`, **mặc định tắt** (`--http-proxy`, cổng 8899). Với "
         "HTTP thường lọc theo đường dẫn; với HTTPS chỉ xét tên máy trong lệnh `CONNECT` rồi chuyển nguyên byte — **không giải mã "
         "TLS, không ghi URL**. Không làm MITM vì phải cài CA giả lên máy trẻ, vừa trái NT2 vừa làm yếu bảo mật của chính máy đó.",
@@ -1074,7 +1076,7 @@ def ch_60_impl(r: Report) -> None:
         "từ 12 hình có sẵn hoặc tải ảnh lên (thu nhỏ còn 256 px, bỏ EXIF, lưu mã hóa; `avatar_service.py`).",
         "**Áp chính sách nhanh (F4.2):** lưu chính sách → `policy_service.publish_policy` ký phiên bản mới và đẩy `policy_update` qua "
         "WebSocket; heartbeat 60 giây là đường dự phòng. Lệnh từ phụ huynh **đánh thức nhịp quyết định ngay** thay vì chờ nhịp 1 giây kế tiếp. "
-        "Dashboard hiện \"Đã lưu — sẽ áp dụng trên máy của con trong vòng 1 phút\" rồi cập nhật khi thiết bị xác nhận.",
+        "Dashboard hiện \"Đã lưu — đang chờ máy của con xác nhận (trong vòng 1 phút)…\" rồi cập nhật khi thiết bị xác nhận.",
         "**Toàn vẹn (F4.3):** chữ ký Ed25519 + kiểm phiên bản (mục 4.3).",
         "**Kiểm toán (F4.4):** `services/audit.py::record` chỉ thêm; API chỉ có GET. Trẻ xem bản diễn đạt lại, ví dụ \"Thứ Ba 12/11, "
         "Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút\" (`friendly_text`), không thấy IP và các dòng đăng nhập.",
@@ -1190,7 +1192,7 @@ def ch_80_security(r: Report) -> None:
         ["T05–T06", "Sửa hoặc phát lại chính sách cache", "ACL; kiểm chữ ký mỗi lần khởi động; từ chối phiên bản cũ; chính sách dự phòng thận trọng",
          "Ngoại tuyến dùng chính sách dự phòng mặc định thay cho luật riêng"],
         ["T07–T09", "Dò mật khẩu gỡ, đọc token, lạm dụng API cục bộ", "Gỡ cần Admin + mật khẩu; giới hạn lần thử; ACL; API cục bộ chỉ mức quyền của trẻ",
-         "ACL mới chưa chạy thật; tiến trình của trẻ đọc được `tray_token` và có thể giả nhịp biểu tượng"],
+         "ACL chưa kiểm bằng tay; tiến trình của trẻ đọc được `tray_token` và có thể giả nhịp biểu tượng"],
         ["T20", "Rút mạng lâu ngày để chính sách hết hạn", "Mặc định fail-closed có giới hạn sau 7 ngày", "Trẻ vẫn bị giữ hạn mức cũ dù phụ huynh đã đổi luật, cho tới khi có mạng"],
     ], widths=[1.6, 3.4, 6.0, 5.0], caption="Kịch bản \"chính trẻ là người tấn công\" (rút gọn từ THREATMODEL mục 2.1)", size=10)
     r.h3("b) Sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn (T13)")
@@ -1210,8 +1212,8 @@ def ch_80_security(r: Report) -> None:
         "không xác minh được tuổi hay quan hệ). Windows 11 có thể đưa biểu tượng mới vào vùng tràn \"^\" của khay. Mức \"theo dõi\" "
         "tối đa vẫn chỉ là tên ứng dụng, tên miền và thời lượng.")
     r.h2("8.3. Các phát hiện sau rà soát đã sửa (QĐ16)")
-    r.p("Hai lượt rà soát tài liệu (giao thức; quyền riêng tư + STRIDE) đối chiếu mã với yêu cầu và tìm ra các điểm dưới đây — "
-        "tất cả đã sửa và có test; bảng nêu các điểm quan trọng nhất (`tests/integration/test_p5_and_hardening.py`, `test_privacy_hardening.py`).")
+    r.p("Hai lượt rà soát tài liệu (giao thức; quyền riêng tư + STRIDE) đối chiếu mã với yêu cầu và tìm ra các điểm dưới đây, "
+        "cộng một lượt rà mã cuối tháng 12; tất cả đã sửa và có test; bảng nêu các điểm quan trọng nhất (`tests/integration/test_p5_and_hardening.py`, `test_privacy_hardening.py`).")
     r.table(["Phát hiện", "Cách sửa"], [
         ["ACL cho Users đọc cả `%ProgramData%\\OGK` → trẻ đọc được `token.bin` (DPAPI phạm vi máy) và bản băm gỡ cài đặt",
          "Users không có quyền trên `OGK`; chỉ thư mục con `ipc` (chứa duy nhất `tray_token`) cho Users đọc"],
@@ -1219,6 +1221,8 @@ def ch_80_security(r: Report) -> None:
          "`fallback_paired_policy()`: hạn mức mặc định, chặn mạng xã hội/không phù hợp, bảng phân loại đóng gói kèm agent"],
         ["P5: agent không báo hết hạn; fail-open chỉ bỏ khóa thời gian", "Sự cố `policy_expired` + thông báo; fail-open tắt cả lọc web và chặn ứng dụng"],
         ["Lệnh khẩn chờ nhịp 1 giây kế tiếp (~1 s)", "Lệnh đánh thức nhịp chính ngay → p50 ≈ 30 ms (số đo M4)"],
+        ["Rà soát 23/12/2026: một sự kiện sai định dạng (ứng dụng mở quá 24 giờ) làm kẹt cả hàng đợi; cộng giờ khi đã dùng quá hạn mức mà máy vẫn khóa; trang đang mở vẫn dùng được sau khi bị chặn",
+         "Chia đôi lô để bỏ riêng sự kiện hỏng; bù phần dùng quá khi cộng giờ; ngắt kết nối đang mở (QĐ23, QĐ24; `test_ra_soat_2312.py`)"],
     ], widths=[8.2, 7.8], caption="Phát hiện sau rà soát và cách sửa (QĐ16)", size=10)
 
 
@@ -1385,14 +1389,14 @@ def ch_A0_testing(r: Report) -> None:
         "TCP trong 5–60 giây, chưa phải rút cáp thật.")
     r.p("**Chưa đo:** hiệu năng ở chế độ service, độ trễ qua LAN giữa hai máy thật, thời gian Windows khởi động lại dịch vụ khi bị kết thúc.")
     r.h2("10.6. Những gì đã và chưa chạy trên máy ảo")
-    r.p("**Đã chạy:** ngày 20–21/12/2026, agent ở chế độ dev trên máy ảo Windows (Hyper-V, đóng vai máy của con) đã ghép đôi với máy chủ trên máy thật "
-        "qua mạng ảo, gửi heartbeat đều và chặn được `facebook.com`; sự kiện hiện trên dashboard.")
-    r.p("**Chưa chạy:** các hạng mục cần quyền Administrator dưới đây đã có mã nhưng chưa thử. Các bước kiểm tra và kết quả mong đợi nằm trong "
-        "`docs/CHUA_KIEM_CHUNG.md`.")
+    r.p("**Đã chạy** (20–23/12/2026, máy ảo Hyper-V đóng vai máy của con, tài khoản chuẩn, máy chủ trên máy thật): agent cài làm dịch vụ Windows, tự chạy lại "
+        "sau khi khởi động; Tray tự mở trong phiên của trẻ; ghép đôi và heartbeat qua mạng ảo; Edge bị chặn `example.com`, `youtube.com` qua DNS cổng 53, có cửa "
+        "sổ giải thích; YouTube bật Restricted Mode; luật mới có hiệu lực sau khoảng 11 giây; xóa hồ sơ thì máy con tự về trạng thái chưa ghép đôi.")
+    r.p("**Chưa thử:** các hạng mục dưới đây đã có mã. Các bước kiểm tra và kết quả mong đợi nằm trong `docs/CHUA_KIEM_CHUNG.md`.")
     r.bullets([
-        "Cài dịch vụ, Recovery Options, ACL `C:\\ProgramData\\OGK` (mục 1); DNS cổng 53, `nslookup`, trang chặn HTTP cổng 80 (mục 2).",
+        "Recovery Options khi dịch vụ bị kết thúc, ACL `C:\\ProgramData\\OGK` (mục 1).",
         "Đổi DNS sang 8.8.8.8, chính sách tắt DoH trong Chrome/Edge/Firefox, DoT 853 (mục 3).",
-        "Tray trong phiên người dùng, mở lại khi bị tắt, agent tự dừng khi không có biểu tượng (mục 4).",
+        "Tray mở lại khi bị tắt, agent tự dừng khi không có biểu tượng (mục 4).",
         "Khóa máy thật, `WTSDisconnectSession`, lùi đồng hồ bằng Admin, sai số đếm giờ 60 phút (mục 5); chặn `notepad.exe` đổi tên (mục 6); gỡ hợp pháp (mục 7).",
     ])
 
@@ -1414,7 +1418,7 @@ def ch_B0_limits(r: Report) -> None:
     ])
     r.h2("11.2. Phần chưa kiểm chứng")
     r.bullets([
-        "**Chế độ service chưa được kiểm chứng** (danh sách ở mục 10.6). Đường dẫn cài đặt có dấu tiếng Việt có thể làm lỗi `robocopy` hoặc "
+        "**Chế độ service chưa kiểm chứng hết** (danh sách ở mục 10.6). Đường dẫn cài đặt có dấu tiếng Việt có thể làm lỗi `robocopy` hoặc "
         "`powershell -File`.",
         "**Kiểm tra hiển thị trực tiếp ở máy thật**: cửa sổ Tray đã được chụp và xem ở chế độ dev (`docs/screenshots/tray/`), "
         "còn cần kiểm bằng mắt trên máy trẻ thật ở các tỉ lệ DPI khác; biểu tượng đổi màu theo trạng thái và thanh dính khi cuộn "
@@ -1426,7 +1430,7 @@ def ch_B0_limits(r: Report) -> None:
     ])
     r.h2("11.3. Rủi ro còn lại về bảo mật và quyền riêng tư")
     r.bullets([
-        "ACL mới (Users không đọc được `agent.db`, `token.bin`) chưa chạy thật; DPAPI phạm vi máy chỉ an toàn nhờ ACL (ưu tiên cao).",
+        "ACL (Users không đọc được `agent.db`, `token.bin`) chưa kiểm bằng tay trên máy ảo; DPAPI phạm vi máy chỉ an toàn nhờ ACL (ưu tiên cao).",
         "Mọi tiến trình chạy dưới tài khoản trẻ đọc được `tray_token`: có thể giả nhịp \"biểu tượng đang hiện\" (làm yếu F5.9 nếu kẻ "
         "lạm dụng cố ý viết công cụ giả); riêng thao tác gửi yêu cầu và ghép đôi đã được giới hạn tần suất (10 lần/60 giây).",
         "Bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mã TOTP dùng lại được trong cửa sổ hiệu lực.",
@@ -1463,7 +1467,7 @@ def ch_D0_team(r: Report) -> None:
     rows.append(["", "**Tổng cộng**", "", "Hoàn thiện toàn bộ hệ thống OGK (Server, Agent, Dashboard, Kiểm thử & Tài liệu)", "**100%**", ""])
     r.table(["STT", "Họ và tên", "MSSV", "Nhiệm vụ phụ trách", "Tỉ lệ (%)", "Tự đánh giá"],
             rows,
-            widths=[1.0, 3.3, 2.1, 5.4, 1.8, 2.4], caption="Phân công và tự đánh giá đóng góp của nhóm", size=10)
+            widths=[1.3, 3.2, 2.1, 5.2, 1.8, 2.4], caption="Phân công và tự đánh giá đóng góp của nhóm", size=10)
     r.p("Nhận xét chung của nhóm về quá trình làm việc, khó khăn và bài học: [NHÓM ĐIỀN THÊM NẾU CẦN]", italic=True)
 
 
@@ -1477,7 +1481,7 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/GIAO_THUC.md`", "Đặc tả giao thức P1–P5: endpoint, mẫu JSON, sơ đồ tuần tự, tham số thời gian"],
         ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 125 cột); bản cho trẻ đọc"],
         ["`docs/THREATMODEL.md`", "STRIDE 21 mối đe dọa + checklist ASVS + rủi ro còn lại"],
-        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ22 và lập luận"],
+        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ24 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
         ["`docs/GiaiThichCode.pdf`", "Giải thích từng tệp, từng hàm"],

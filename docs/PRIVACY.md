@@ -263,7 +263,7 @@ Thời hạn lưu chung: 90 ngày; bị xóa khi "xóa toàn bộ".
 - `child_id`: sự kiện của trẻ nào; máy chủ lấy từ thiết bị, không tin giá trị agent gửi. Đối tượng xem: nội bộ.
 - `type`: một trong 9 loại `app_start`, `app_stop`, `domain_query`, `blocked_app`, `blocked_domain`, `quota_warning`, `locked`, `unlock_request`, `override_granted`; loại khác bị từ chối. Đối tượng xem: phụ huynh, trẻ (dạng tổng hợp).
 - `subject`: tên ứng dụng hoặc tên miền cấp hai, không bao giờ là URL (từ chối các ký tự `/ \ ? :// # @`). `domain_query` được gộp tối đa 1 sự kiện cho mỗi miền trong 5 phút. Đối tượng xem: phụ huynh, trẻ (top 10, số lần bị chặn).
-- `duration_sec`: thời lượng tính bằng giây, gồm thời gian chạy ứng dụng (`app_stop`) và 300 giây cho mỗi khoảng `domain_query`. Đối tượng xem: phụ huynh, trẻ (dạng tổng hợp).
+- `duration_sec`: thời lượng tính bằng giây, gồm thời gian trẻ thật sự dùng máy khi ứng dụng đang mở (`app_stop`, ghi khi tắt ứng dụng hoặc sau mỗi 10 phút dùng) và 300 giây cho mỗi khoảng `domain_query`. Đối tượng xem: phụ huynh, trẻ (dạng tổng hợp).
 - `policy_id`: phiên bản luật đang áp dụng lúc xảy ra sự kiện, để giải thích được vì sao bị chặn (NT4). Đối tượng xem: nội bộ.
 
 Dashboard và trang của em chỉ hiển thị số liệu tổng hợp từ bảng này (top 10 ứng dụng, top 10 tên miền, số lần bị chặn; `report_service.py::build_report`), không hiển thị danh sách từng sự kiện. Bảng xếp hạng bỏ chương trình và tên miền do Windows, trình duyệt tự chạy ngầm (`background_noise.py`), giống nhau ở phía phụ huynh và phía trẻ.
@@ -287,7 +287,7 @@ Thời hạn lưu chung: 90 ngày; "xóa toàn bộ" xóa các lệnh cũ của 
 - `device_id`: gửi cho máy nào. Đối tượng xem: nội bộ.
 - `type`: `lock`, `unlock`, `add_time`, `wipe`, `request_update` hoặc `policy_update`. Đối tượng xem: agent.
 - `payload_json`: tham số của lệnh, gồm số phút, tên người ra lệnh (`by`) và phản hồi yêu cầu (có lời nhắn của phụ huynh). Đối tượng xem: agent, sau đó trẻ qua thông báo trên Tray.
-- `status`: `pending` hoặc `acked`, cho biết lệnh đã tới máy hay chưa. Đối tượng xem: phụ huynh.
+- `status`: `pending`, `acked` hoặc `expired`, cho biết lệnh đã tới máy hay chưa; `expired` là lệnh mở khóa hoặc cộng giờ của hôm trước mà máy chưa kịp nhận. Đối tượng xem: phụ huynh.
 - `created_at`: thời điểm ra lệnh. Đối tượng xem: nội bộ.
 - `acked_at`: thời điểm máy xác nhận. Đối tượng xem: phụ huynh.
 
@@ -399,7 +399,7 @@ Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL ch�
 - `agent.log` (cùng các bản `agent.log.1` đến `agent.log.3`). Nội dung: nhật ký vận hành (khởi động, lỗi mạng, áp chính sách, cảnh báo); có thể chứa tên ứng dụng khi không kết thúc được tiến trình; không chứa URL, nội dung hay phím gõ. Bảo vệ: ACL của thư mục. Thời hạn: xoay vòng bằng `RotatingFileHandler`, 1 MB cho mỗi bản, tối đa 3 bản (`agent/ogk_agent/__main__.py`, `service.py`), tổng tối đa khoảng 4 MB; không theo hạn 90 ngày và không bị "xóa toàn bộ" xóa; xóa khi gỡ cài đặt (mục 13).
 - `agent.pid`, `tray.pid`. Nội dung: số hiệu tiến trình, chỉ có ở chế độ dev để `stop_demo.bat` sử dụng. Thời hạn: ghi đè.
 
-Dữ liệu chỉ nằm trong RAM, không ghi xuống đĩa: bộ đệm DNS (`dns/proxy.py::DnsCache`), bộ đệm SHA-256 theo đường dẫn tệp (`apps/hashing.py`), danh sách 50 thông báo gần nhất cho Tray (bị xóa khi "xóa toàn bộ"), bộ gộp `domain_query` theo khoảng 5 phút.
+Dữ liệu chỉ nằm trong RAM, không ghi xuống đĩa: bộ đệm DNS (`dns/proxy.py::DnsCache`), địa chỉ IP vừa trả lời cho từng tên miền (`dns/connection_guard.py`, để ngắt trang đang mở khi trang đó bị chặn; tối đa 2000 tên miền, xóa khi gỡ ghép đôi hoặc tắt agent), bộ đệm SHA-256 theo đường dẫn tệp (`apps/hashing.py`), danh sách 50 thông báo gần nhất cho Tray (bị xóa khi "xóa toàn bộ"), bộ gộp `domain_query` theo khoảng 5 phút.
 
 ## 7. Thời hạn lưu và tác vụ tự xóa
 

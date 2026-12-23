@@ -137,7 +137,7 @@ Tất cả đường dẫn REST có tiền tố **`/api/v1`**. Cột "Xác thự
 | POST | `/auth/login` | — (rate limit auth) | Đăng nhập (mật khẩu + TOTP nếu đã bật), khóa 15 phút sau 5 lần sai | F5.1, F5.2 |
 | POST | `/auth/logout` | Phiên P hoặc C + CSRF | Hủy phiên phía máy chủ, xóa cookie | F5.2 |
 | GET | `/auth/me` | — (đọc cookie nếu có) | Trạng thái đăng nhập; chưa đăng nhập vẫn trả 200 với `authenticated: false` | F5.2 |
-| POST | `/auth/change-password` | Phiên P + CSRF | Đổi mật khẩu (cần mật khẩu cũ) | F5.1 |
+| POST | `/auth/change-password` | Phiên P + CSRF | Đổi mật khẩu (cần mật khẩu cũ), đăng xuất các trình duyệt khác | F5.1 |
 | POST | `/auth/totp/setup` | Phiên P + CSRF | Sinh bí mật TOTP (chưa bật), trả `secret`, `otpauth_uri` | F5.1 |
 | POST | `/auth/totp/enable` | Phiên P + CSRF | Bật TOTP sau khi nhập đúng mã | F5.1 |
 | POST | `/auth/totp/disable` | Phiên P + CSRF | Tắt TOTP (cần mật khẩu) | F5.1 |
@@ -156,7 +156,7 @@ Tất cả đường dẫn REST có tiền tố **`/api/v1`**. Cột "Xác thự
 | GET | `/children/{child_id}/policy` | Phiên P | Cài đặt chính sách hiện hành, phiên bản, phiên bản từng thiết bị đã xác nhận | F4.2 |
 | PUT | `/children/{child_id}/policy` | Phiên P + CSRF | Lưu chính sách → phiên bản mới, ký Ed25519, đẩy `policy_update` qua WS | F4.2, F4.3, F4.4, F1.x, F2.x, P5 |
 | POST | `/children/{child_id}/commands` | Phiên P + CSRF | Lệnh khẩn `lock` / `unlock` / `add_time` tới mọi thiết bị của trẻ | **P3**, F4.2 |
-| GET | `/commands/{command_id}` | Phiên P | Trạng thái lệnh (`pending`/`acked`) | P3 |
+| GET | `/commands/{command_id}` | Phiên P | Trạng thái lệnh (`pending`/`acked`/`expired`) | P3 |
 | GET | `/requests` | Phiên P | Danh sách yêu cầu của trẻ (lọc `status`, `child_id`, phân trang) | NT3 |
 | POST | `/requests/{request_id}/decision` | Phiên P + CSRF | Duyệt/từ chối yêu cầu, bắt buộc có lời nhắn | NT3, F1.4 |
 | GET | `/children/{child_id}/report` | Phiên P | Báo cáo JSON (`days` 1–90, mặc định 7) | F3.2, NT5 |
@@ -216,7 +216,7 @@ Ngoài `/api/v1`: `GET /assets/*` (tệp tĩnh của dashboard) và `GET /{đư�
 | Hướng | `type` | Trường | Ý nghĩa |
 |---|---|---|---|
 | Agent → Server | `auth` | `token` | Thông điệp đầu tiên, gửi **sau khi** kiểm pin. Bắt buộc là đối tượng JSON có `type == "auth"`, nếu không server đóng 4401 |
-| Server → Agent | `hello` | `server_time` | Đã xác thực; agent dùng `server_time` để chỉnh giờ tin cậy |
+| Server → Agent | `hello` | `server_time`, `policy_version` | Đã xác thực; agent dùng `server_time` để chỉnh giờ tin cậy, và tải luật mới nếu `policy_version` lớn hơn bản đang có |
 | Server → Agent | `command` | `command` = `{id, type, payload, created_at}` | Lệnh (gồm cả lệnh còn chờ ngay sau `hello`) |
 | Server → Agent | `policy_update` | `version` | Có phiên bản chính sách mới; agent gọi `GET /device/policy` nếu `version` > phiên bản đang dùng |
 | Agent → Server | `ack` | `ids` (mảng ≤ 100 số nguyên) | Đã thực hiện lệnh. `ids` sai kiểu → server bỏ qua thông điệp, **không** ngắt kết nối |
@@ -447,7 +447,7 @@ Chưa có chính sách → `404 {"detail": "Chưa có chính sách."}`.
 }
 ```
 
-Giới hạn: tối đa 500 sự kiện/lô (agent gửi lô 200); `idem_key` 8–64 ký tự (agent dùng UUID4); `subject` ≤ 120; `duration_sec` 0–86 400. Agent **không** gửi `device_id`/`child_id`: server lấy từ token nên không giả mạo được. Chín loại hợp lệ (F3.1): `app_start`, `app_stop`, `domain_query`, `blocked_app`, `blocked_domain`, `quota_warning`, `locked`, `unlock_request`, `override_granted`.
+Giới hạn: tối đa 500 sự kiện/lô (agent gửi lô 200; server trả 422 thì agent chia đôi lô để tìm và bỏ đúng sự kiện sai định dạng, các sự kiện khác vẫn được gửi); `idem_key` 8–64 ký tự (agent dùng UUID4); `subject` ≤ 120; `duration_sec` 0–86 400. Agent **không** gửi `device_id`/`child_id`: server lấy từ token nên không giả mạo được. Chín loại hợp lệ (F3.1): `app_start`, `app_stop`, `domain_query`, `blocked_app`, `blocked_domain`, `quota_warning`, `locked`, `unlock_request`, `override_granted`.
 
 Phản hồi (mỗi `idem_key` nằm đúng một danh sách):
 
@@ -514,7 +514,7 @@ Trình tự thông điệp của một phiên (mỗi dòng là một khung văn 
 
 ```text
 Agent  → {"type": "auth", "token": "q8ZrT1…(access token)…"}
-Server → {"type": "hello", "server_time": 1794882600.951}
+Server → {"type": "hello", "server_time": 1794882600.951, "policy_version": 9}
 Server → {"type": "command", "command": {"id": 42, "type": "add_time", "payload": {"minutes": 15, "by": "Mẹ"}, "created_at": "2026-11-17T02:30:55Z"}}
 Agent  → {"type": "ack", "ids": [42]}
 Server → {"type": "policy_update", "version": 5}
@@ -850,7 +850,7 @@ sequenceDiagram
 ```
 
 1. Agent mở WebSocket qua socket TLS đã kiểm pin; token chỉ đi trong thông điệp đầu `{"type":"auth"}`. Sai `type`, token sai/hết hạn, hoặc quá 10 giây → server đóng 4401; agent gọi refresh rồi nối lại theo backoff lũy thừa 1→30 giây có nhiễu ngẫu nhiên.
-2. Xác thực xong, server gửi `hello` (kèm `server_time`) và mọi lệnh đang chờ.
+2. Xác thực xong, server gửi `hello` (kèm `server_time` và `policy_version`) và mọi lệnh đang chờ.
 3. Phụ huynh bấm khóa/mở khóa/+15 phút; server **lưu lệnh vào DB trước**, ghi kiểm toán, rồi nhờ hub đẩy qua WS (không chặn request).
 4. WS đang mở: agent nhận lệnh, kiểm `id` chưa xử lý, thực hiện, đánh thức nhịp quyết định ngay, gửi `ack` → server đánh dấu `acked`.
 5. WS mất: lệnh vẫn ở trạng thái `pending` và được giao ở heartbeat kế tiếp (đường dự phòng, tối đa một chu kỳ heartbeat, mặc định ~60 giây); agent ack qua REST.
@@ -1067,9 +1067,9 @@ Các mục sau được phát hiện khi viết bản đầu của tài liệu n
 | 2 | P5 không báo cho trẻ và phụ huynh | `runtime._check_expiry`: sự cố `policy_expired` một lần (gửi kèm heartbeat khi có mạng → `incident.policy_expired`) + thông báo "Luật đã hết hạn" trên Tray | `test_p5_fail_closed_limited_keeps_rules_but_opens_education` |
 | 3 | P5 `fail_open` chỉ bỏ khóa thời gian, chữ hiển thị sai | `runtime.expired_fail_open` tắt khóa thời gian, lọc DNS và chặn ứng dụng; `state_text` "Luật đã hết hạn — OGK tạm ngừng kiểm soát" | `test_p5_fail_open_disables_all_enforcement` |
 | 4 | Không có test cho P5 | `tests/integration/test_p5_and_hardening.py` | — |
-| 6 | WS chỉ kiểm token lúc kết nối | Cứ 30 giây không có thông điệp, server kiểm lại token/thiết bị, đóng 4401 nếu hết hạn/thu hồi | — **[CHƯA CHẮC]** chưa thấy test riêng cho nhánh kiểm lại định kỳ |
-| 7 | Không kiểm `type` của thông điệp WS đầu | Bắt buộc `type == "auth"`, sai → 4401 | `test_ws_requires_auth_message_type` (lưu ý: phép kiểm mã đóng trong test có `or True` nên luôn đạt — test chỉ chứng minh server không trả `hello`, chưa chứng minh mã 4401) |
-| 8 | Agent bỏ qua `heartbeat_seconds` | `runtime.on_heartbeat` dùng giá trị server, kẹp 10–300 giây | `test_heartbeat_interval_follows_server` (chỉ kiểm giá trị mặc định 60, chưa kiểm phần kẹp) |
+| 6 | WS chỉ kiểm token lúc kết nối | Cứ 30 giây không có thông điệp, server kiểm lại token/thiết bị, đóng 4401 nếu hết hạn/thu hồi | `test_ws_closes_revoked_device_on_recheck` |
+| 7 | Không kiểm `type` của thông điệp WS đầu | Bắt buộc `type == "auth"`, sai → 4401 | `test_ws_requires_auth_message_type` (kiểm đúng mã đóng 4401) |
+| 8 | Agent bỏ qua `heartbeat_seconds` | `runtime.on_heartbeat` dùng giá trị server, kẹp 10–300 giây | `test_heartbeat_interval_follows_server` (kiểm cả giá trị mặc định lẫn phần kẹp) |
 | 9 | Vai trò `admin` không có endpoint | `GET /admin/overview` (`require_admin`, chỉ số đếm) | `test_admin_role_overview_without_personal_data` |
 | 11 | `ids` sai kiểu ở ack → lỗi 500 / ngắt WS | `_parse_ids`: REST trả 422; WS bỏ qua thông điệp, giữ kết nối | REST: trong `test_refresh_token_expires_after_90_days`; WS: trong `test_ws_requires_auth_message_type` |
 

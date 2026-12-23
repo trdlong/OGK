@@ -78,7 +78,7 @@ HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm t
 
 ## QĐ10. Trang chặn HTTPS
 
-DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do và nút "Em nghĩ trang này bị chặn nhầm" ngay khi DNS chặn.
+DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do và nút "Em nghĩ trang này bị chặn nhầm" ngay khi DNS chặn. Trình duyệt nhớ địa chỉ nên lần mở sau không hỏi DNS nữa; `dns/tls_notice.py` nghe `127.0.0.1:443`, chỉ đọc tên trang trong lời chào TLS (trường SNI) rồi từ chối, để lần nào mở lại trẻ cũng thấy lý do.
 
 ## QĐ11. Bộ dữ liệu kiểm thử
 
@@ -92,7 +92,7 @@ DNS trả 127.0.0.1; HTTP thấy trang giải thích; HTTPS sẽ lỗi chứng c
 
 ## QĐ13. Dịch vụ Windows chạy bằng `python.exe -m ogk_agent.service`
 
-Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trường ảo dưới LocalSystem). Mã được chép vào `%ProgramFiles%\OGK` để tài khoản trẻ không sửa được. Chưa kiểm chứng (cần Admin) — `docs/CHUA_KIEM_CHUNG.md` mục 1.
+Không dùng `pythonservice.exe` (hay lỗi tìm DLL/sys.path trong môi trường ảo dưới LocalSystem). Mã được chép vào `%ProgramFiles%\OGK` để tài khoản trẻ không sửa được. Đã cài và chạy trên máy ảo từ 21/12/2026 (danh sách mục đã thấy chạy: đầu `docs/CHUA_KIEM_CHUNG.md`).
 
 ## QĐ14. Cổng DNS ở chế độ dev: 5353, dự phòng 15353
 
@@ -171,3 +171,17 @@ Sửa: script dùng chung một hàm `Get-UpstreamServers` cho cả việc chọ
 
 Đánh đổi: nếu thượng nguồn là một DNS công cộng, trẻ có thể dùng chính DNS đó khi đổi được DNS card mạng — việc này cần quyền Admin (CHUA_KIEM_CHUNG 3.1). Hạn chế còn lại (chưa xử lý): thượng nguồn cố định lúc cài; mang laptop sang mạng khác mà DNS router cũ không truy cập được thì cần cài lại hoặc dùng DNS công cộng.
 
+## QĐ23. Ngắt trang đang mở khi trang đó vừa bị chặn
+
+Phát hiện khi tập demo trong máy ảo ngày 23/12/2026: con đang xem YouTube, bố mẹ bấm chặn, OGK hiện thông báo nhưng video vẫn chạy. Lọc DNS chỉ chặn được lần hỏi địa chỉ, còn kết nối đã mở thì vẫn dùng tiếp.
+
+- Agent nhớ trong RAM các địa chỉ vừa trả lời cho từng tên miền. Tên miền chuyển sang bị chặn thì đóng kết nối TCP tới các địa chỉ đó (`SetTcpEntry`, cần quyền SYSTEM). Địa chỉ dùng chung với trang được phép chỉ bị đóng hai lần (lúc vừa chặn và sau 63 giây, khi trình duyệt đã quên địa chỉ) để trang được phép không hỏng.
+- Tường lửa chặn UDP 443 vì kết nối QUIC không đóng được bằng cách này; trình duyệt tự quay về TCP.
+- Chặn `youtube.com`, `facebook.com`, `instagram.com`, `tiktok.com` thì chặn luôn các máy chủ video, hình ảnh của chính dịch vụ đó (`SAME_SERVICE` trong `dns/matcher.py`).
+- Giới hạn: Windows không có hàm tương ứng cho IPv6; nội dung đã tải sẵn vẫn còn trên trang; chế độ dev không có quyền nên không ngắt.
+
+Không chọn đóng trình duyệt hay cài tiện ích vào trình duyệt: cách đầu làm mất bài con đang làm, cách sau đọc được nội dung trang (trái NT2).
+
+## QĐ24. Thời lượng ứng dụng tính theo lúc trẻ thật sự dùng máy
+
+Bản cũ lấy giờ tắt trừ giờ mở, nên Edge mở qua đêm thành hơn 10 tiếng, và ứng dụng mở quá 24 giờ sinh sự kiện bị máy chủ từ chối làm kẹt cả hàng đợi. Nay chỉ cộng khi bộ đếm giờ (F1.3) cũng đang đếm. Ứng dụng đang mở được chốt một sự kiện `app_stop` sau mỗi 10 phút dùng, để báo cáo có số liệu mà không phải đợi tắt; "số lần" đếm theo `app_start`.

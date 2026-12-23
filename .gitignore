@@ -17,6 +17,10 @@ dashboard/node_modules/
 tests/results/*.xml
 tests/results/*.txt
 !tests/results/.gitkeep
+# Bằng chứng được trích dẫn trong báo cáo
+!tests/results/e2e_demo.txt
+!tests/results/dns_dev_check.txt
+!tests/results/summary.txt
 docs/screenshots/_tmp/
 *.log
 certs/*.crt

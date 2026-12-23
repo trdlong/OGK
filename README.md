@@ -80,7 +80,7 @@ Nhấp đúp **`run_demo.bat`**. Sẽ mở:
 | Máy bố mẹ (chạy server) | Máy của con |
 |---|---|
 | 1. `setup.bat` | 1. Chép thư mục dự án sang, chạy `setup.bat` |
-| 2. `ipconfig` → lấy IP, ví dụ `192.168.1.10` | 2. Chép đè **`certs\server_pin.txt`** và **`certs\ca.crt`** từ máy bố mẹ sang (**không** chép tệp `.key`) |
+| 2. `ipconfig` → lấy IP, ví dụ `192.168.1.10` | 2. Chép đè **`certs\server_pin.txt`** và **`certs\ca.crt`** từ máy bố mẹ sang (làm **sau** bước 3 bên trái; **không** chép tệp `.key`) |
 | 3. `.venv\Scripts\python tools\gen_certs.py --force --host 192.168.1.10` | 3. `run_agent_dev.bat --server https://192.168.1.10:8443` rồi `run_tray.bat` |
 | 4. `run_server.bat` (Windows hỏi tường lửa → **Allow**) | *(hoặc cài như máy thật: `install_agent_service.bat`, xem `agent/HUONG_DAN_CAI_DICH_VU.md`)* |
 | 5. Mở `https://localhost:8443`, đăng nhập, tạo mã ghép đôi | 4. Nhập mã ghép đôi |
