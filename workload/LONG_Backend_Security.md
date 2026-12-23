@@ -6,7 +6,7 @@
 
 ## 1. Trọng tâm chuyên môn & Đóng góp cốt lõi
 Long chịu trách nhiệm làm chủ toàn bộ **trái tim xử lý phía máy chủ (OGK-Server)**:
-1. Thiết kế và vận hành toàn bộ Cơ sở dữ liệu SQLite/SQLAlchemy (15 bảng, 124 cột).
+1. Thiết kế và vận hành toàn bộ Cơ sở dữ liệu SQLite/SQLAlchemy (15 bảng, 125 cột).
 2. Xây dựng hạt nhân mật mã học (Cryptography): Mã hóa AES-256-GCM, Băm Argon2id, Ký số Ed25519, Xác thực hai yếu tố TOTP.
 3. Cơ chế kiểm soát phiên đăng nhập phía máy chủ (Server-side Session) và mã bảo vệ CSRF.
 4. Lập trình tác vụ nền dọn rác tự động theo hạn lưu trữ 90 ngày (Retention).
@@ -18,20 +18,21 @@ Long chịu trách nhiệm làm chủ toàn bộ **trái tim xử lý phía máy
 
 | Đường dẫn file | Ý nghĩa & Nghiệp vụ cốt lõi |
 |---|---|
-| [server/app/models/core.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/models/core.py) | **File quan trọng nhất:** Định nghĩa 15 bảng CSDL (`parents`, `children`, `devices`, `events`, `consents`, `policies`...). |
-| [server/app/security/crypto.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/security/crypto.py) | Hàm mã hóa/giải mã AES-256-GCM cột nhạy cảm; hàm ký số và xác minh chữ ký Ed25519 cho chính sách. |
-| [server/app/security/passwords.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/security/passwords.py) | Băm và kiểm tra mật khẩu bằng **Argon2id** (64 MiB RAM, 3 vòng, 4 luồng) qua thư viện passlib. |
-| [server/app/security/totp.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/security/totp.py) | Xác thực hai yếu tố TOTP theo chuẩn RFC 6238; sinh mã QR và xác thực mã 6 chữ số. |
-| [server/app/security/deps.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/security/deps.py) | **Chống lỗ hổng IDOR:** Dependency tiêm quyền `owned_child`, `owned_device` đảm bảo Phụ huynh A không truy cập được dữ liệu Phụ huynh B. |
-| [server/app/jobs/retention.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/jobs/retention.py) | Tác vụ chạy ngầm định kỳ 6 giờ/lần để xóa các bản ghi quá 90 ngày (`purge_expired`). |
-| [server/app/services/wipe_service.py](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/app/services/wipe_service.py) | Xử lý logic xóa toàn bộ lịch sử sử dụng của trẻ, đặt cờ `pending_wipe` và gửi lệnh xóa xuống máy con. |
-| [server/data/categories.csv](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/server/data/categories.csv) | Bảng phân loại hơn 200 tên miền thuộc 6 nhóm (Giáo dục, Giải trí, Mạng xã hội, Game...). |
+| [server/app/models/core.py](../server/app/models/core.py) | **File quan trọng nhất:** Định nghĩa 15 bảng CSDL (`parents`, `children`, `devices`, `events`, `consents`, `policies`...). |
+| [server/app/security/crypto.py](../server/app/security/crypto.py) | Hàm mã hóa/giải mã AES-256-GCM cột nhạy cảm, băm SHA-256 cho token, so sánh thời gian hằng. |
+| [server/app/security/signing.py](../server/app/security/signing.py) | Ký và xác minh chữ ký **Ed25519** của bộ chính sách (`PolicySigner`, `verify_signature`). |
+| [server/app/security/passwords.py](../server/app/security/passwords.py) | Băm và kiểm tra mật khẩu bằng **Argon2id** (64 MiB RAM, 3 vòng, 4 luồng) qua thư viện passlib. |
+| [server/app/routers/auth.py](../server/app/routers/auth.py) | Đăng ký, đăng nhập, đổi mật khẩu (thoát mọi phiên khác). `totp_setup`, `totp_enable`, `totp_disable`: Xác thực hai yếu tố TOTP theo chuẩn RFC 6238: sinh khóa bí mật (kèm đường dẫn `otpauth`) và kiểm mã 6 chữ số. |
+| [server/app/security/deps.py](../server/app/security/deps.py) | **Chống lỗ hổng IDOR:** Dependency tiêm quyền `owned_child`, `owned_device` đảm bảo Phụ huynh A không truy cập được dữ liệu Phụ huynh B. |
+| [server/app/jobs/retention.py](../server/app/jobs/retention.py) | Tác vụ chạy ngầm định kỳ 6 giờ/lần để xóa các bản ghi quá 90 ngày (`purge_expired`). |
+| [server/app/services/wipe_service.py](../server/app/services/wipe_service.py) | Xử lý logic xóa toàn bộ lịch sử sử dụng của trẻ, đặt cờ `pending_wipe` và gửi lệnh xóa xuống máy con. |
+| [server/data/categories.csv](../server/data/categories.csv) | Bảng phân loại hơn 200 tên miền thuộc 6 nhóm (Giáo dục, Giải trí, Mạng xã hội, Game...). |
 
 ---
 
-## 3. Tài liệu tài liệu kỹ thuật LONG chịu trách nhiệm:
-* 📄 [docs/PRIVACY.md](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/docs/PRIVACY.md): Nắm vững từng bảng dữ liệu, chứng minh tuân thủ Luật Bảo vệ dữ liệu cá nhân `91/2025/QH15` (Điều 24; thay thế NĐ `13/2023/NĐ-CP`) và nguyên tắc Data Minimization.
-* 📄 [docs/THREATMODEL.md](file:///home/gbaonguyen/working-space/school_projects/computer_network/OGK/docs/THREATMODEL.md): Phần phòng thủ Server (T01 Brute force, T02 SQL Injection, T03 IDOR, T04 Stolen DB).
+## 3. Tài liệu kỹ thuật LONG chịu trách nhiệm:
+* 📄 [docs/PRIVACY.md](../docs/PRIVACY.md): Nắm vững từng bảng dữ liệu, chứng minh tuân thủ Luật Bảo vệ dữ liệu cá nhân `91/2025/QH15` (Điều 24; thay thế NĐ `13/2023/NĐ-CP`) và nguyên tắc Data Minimization.
+* 📄 [docs/THREATMODEL.md](../docs/THREATMODEL.md): Phần phòng thủ Server (T10 đánh cắp phiên và CSRF, T11 dò mật khẩu, T12 IDOR, T15 lộ CSDL, T16 giả mạo chính sách, T17 làm ngập API).
 
 ---
 

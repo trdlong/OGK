@@ -20,8 +20,8 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 |---|---|---|---|
 | `server/` — FastAPI, mô hình dữ liệu, bảo mật, API | Sinh mã | Phiên chính viết | |
 | `agent/` — đếm giờ, chống chỉnh đồng hồ, DNS proxy, chặn ứng dụng, đồng bộ, Tray UI, dịch vụ Windows | Sinh mã | Chế độ service đã cài và chạy trên máy ảo từ 21/12, còn các mục chưa thử ghi trong `docs/CHUA_KIEM_CHUNG.md` | Minh đã rà & gia cố `ws_client.py`, `ipc/local_api.py` (thêm rate limit), `tray/windows/home.py`; chạy E2E tiến trình thật ĐẠT 5/5 (21/12/2026). Chế độ service chờ Bảo kiểm trên máy ảo |
-| `dashboard/` — React 19 + TypeScript, hệ thống thiết kế | Sinh mã | Tự chụp ảnh giao diện và sửa lỗi qua **7 vòng** (109 ảnh dashboard/vòng + ảnh cửa sổ Tray — `docs/screenshots/DANH_GIA.md`) | Minh đã rà mã, hoàn thiện 5 hạng mục UI/UX Vòng 7, chạy `tsc --noEmit` + `vite build` sạch, kiểm chứng 109 ảnh (0 lỗi console, 0 kết nối ngoài, 0 cuộn ngang — 21/12/2026) |
-| `tests/` — **176 test** (105 unit + 71 tích hợp) | Sinh mã | 125/125 đạt trên máy Windows phát triển (21/12/2026); đã bổ sung 4 test phần Realtime/IPC của Minh và sửa fallback `notepad.exe` trên Windows 11 | Minh đã chạy toàn bộ 125/125 PASSED, lưu `pytest_output.txt`, `junit.xml`, `summary.txt`, ảnh `pytest_pass.png` và chạy `e2e_demo_check.py` ĐẠT (21/12/2026) |
+| `dashboard/` — React 19 + TypeScript, hệ thống thiết kế | Sinh mã | Tự chụp ảnh giao diện và sửa lỗi qua **8 vòng** (109 ảnh dashboard/vòng + ảnh cửa sổ Tray — `docs/screenshots/DANH_GIA.md`) | Minh đã rà mã, hoàn thiện 5 hạng mục UI/UX Vòng 7, chạy `tsc --noEmit` + `vite build` sạch, kiểm chứng 109 ảnh (0 lỗi console, 0 kết nối ngoài, 0 cuộn ngang — 21/12/2026) |
+| `tests/` — **176 test** (105 unit + 71 tích hợp) | Sinh mã | 125/125 đạt trên máy Windows phát triển (21/12/2026); đã bổ sung 4 test phần Realtime/IPC của Minh và sửa fallback `notepad.exe` trên Windows 11 | Minh đã chạy toàn bộ 125/125 PASSED, lưu `pytest_output.txt`, `junit.xml`, `summary.txt` và chạy `e2e_demo_check.py` ĐẠT (21/12/2026) |
 | `tools/` — sinh chứng chỉ, đo M4, chụp ảnh, e2e, dựng tài liệu | Sinh mã | | Minh đã chạy thực tế `screenshot_ui.py`, `e2e_demo_check.py`, `count_tests.py`, `check_bat.py`, `build_baocao.py` (21/12/2026) |
 | `server/data/categories.csv` (≥ 200 mục) | Sinh dữ liệu | Phân loại theo hiểu biết của mô hình — cần rà lại | *(Chờ Long rà lại)* |
 | Các tệp `.bat`, `tools/dns_config.ps1` | Sinh mã | Phần cần Admin chưa chạy | Đã kiểm định dạng ASCII + CRLF bằng `tools/check_bat.py` (15/15 tệp, 0 lỗi — 21/12/2026); phần Admin chờ máy ảo |
@@ -56,7 +56,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 |---|---|---|
 | Hiểu và giải thích được từng tệp, từng hàm | `docs/GiaiThichCode.pdf` + đọc mã | |
 | Chạy `setup.bat`, `run_demo.bat`, đi hết luồng demo bằng tay (có Tray thật, lớp phủ khóa thật) | README mục 2–3 | |
-| Chạy `run_tests.bat`, chụp ảnh kết quả | README mục 7 | ✔ Đã chạy 125/125 PASSED (21/12/2026) — ảnh chụp `tests/results/pytest_pass.png` và E2E ĐẠT `tests/results/e2e_demo.txt` |
+| Chạy `run_tests.bat`, chụp ảnh kết quả | README mục 7 | ✔ Đã chạy 125/125 PASSED (21/12/2026); bản mã 23/12/2026 chạy lại 176/176 — ảnh chụp `tests/results/run_tests_window.png` và E2E ĐẠT `tests/results/e2e_demo.txt` |
 | Cài chế độ service trên **máy ảo**, kiểm từng mục | `docs/CHUA_KIEM_CHUNG.md` | |
 | Xem bằng mắt 10 cửa sổ Tray | `python -m ogk_agent.tray --demo-windows` | |
 | Đo M4 ở chế độ service/LAN, chụp Wireshark (M1), thử 9 kỹ thuật vượt rào (M3) | `docs/BaoCaoKyThuatMang.pdf` | |

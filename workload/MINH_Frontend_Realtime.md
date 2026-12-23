@@ -47,7 +47,7 @@ Chạy trực tiếp phần test của Minh:
 $env:PYTHONUTF8="1"
 .venv\Scripts\python -m pytest -v tests/integration/test_01_03_sync.py tests/integration/test_06_wipe_reports.py tests/unit/test_forbidden.py tests/unit/test_minh_realtime_ipc.py
 ```
-Hoặc chạy toàn bộ **125 bài test** (87 unit + 38 tích hợp): `run_tests.bat`.
+Hoặc chạy toàn bộ **176 bài test** (105 unit + 71 tích hợp): `run_tests.bat`.
 
 1. **[test_01_03_sync.py](../tests/integration/test_01_03_sync.py):** Kiểm chứng luồng P1–P3 trên server TLS thật + agent thật: ghép đôi tạo bản ghi đồng ý, đổi chính sách đẩy qua WebSocket (`≈ 0,07 s`), lệnh khẩn khóa/cộng giờ/mở khóa (`≈ 0,02 s`, < 5 giây), đường dự phòng heartbeat khi mất WS và từ chối chính sách bị sửa chữ ký.
 2. **[test_06_wipe_reports.py](../tests/integration/test_06_wipe_reports.py):** Kiểm chứng xóa đồng bộ server + cache agent (F3.4), trẻ và phụ huynh xem **cùng một bộ số liệu báo cáo** qua `report_service.build_report` (NT5), và xuất CSV UTF-8 BOM + PDF nhúng phông Be Vietnam Pro (F3.6).
@@ -100,5 +100,5 @@ Hoặc chạy toàn bộ **125 bài test** (87 unit + 38 tích hợp): `run_test
   1. Mở đầu bằng tuyên ngôn triết lý: *"OGK là công cụ đồng hành, không phải phần mềm theo dõi lén — 6 nguyên tắc NT1–NT6 và danh mục cấm C1–C4."*
   2. Dẫn dắt hội đồng đi qua **13 cảnh theo [demo/KichBanDemo.md](../demo/KichBanDemo.md)**: điều phối nhịp nhìn giữa màn hình trái (Long thao tác Dashboard phụ huynh) và màn hình phải (Bảo thao tác "Màn hình của em" / máy ảo của con).
   3. Nhấn mạnh 2 điểm "ăn tiền" về trải nghiệm & thời gian thực: duyệt yêu cầu của con **ngay trên thẻ Tổng quan** kèm lời nhắn bắt buộc (NT3) và chỉ ra toast xác nhận **WebSocket tức thì (< 0,1 giây)** khi máy của Bảo mở khóa ngay lập tức.
-  4. Trình bày kết quả **125/125 bài test tự động** (`run_tests.bat`), kiểm thử E2E tiến trình thật và 7 vòng tự kiểm giao diện 109 ảnh (0 lỗi console, 0 kết nối ngoài).
+  4. Trình bày kết quả **176/176 bài test tự động** (`run_tests.bat`), kiểm thử E2E tiến trình thật và 7 vòng tự kiểm giao diện 109 ảnh (0 lỗi console, 0 kết nối ngoài).
   5. Điều phối câu hỏi vấn đáp theo vòng bọc lót 3 người (Minh mở đầu tầng Giao diện/WebSocket/Minh bạch → chuyển Long tầng Backend/Bảo mật/CSDL → chuyển Bảo tầng Agent/DNS/Hệ điều hành).
