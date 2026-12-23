@@ -876,7 +876,7 @@ def ch_30_architecture(r: Report) -> None:
         ["Khóa máy", "Cửa sổ giả lập máy của trẻ (QĐ17; đặt `OGK_TRAY_FULLSCREEN=1` để phủ toàn màn hình khi quay video)",
          "Lớp phủ toàn màn hình + `WTSDisconnectSession` dự phòng mỗi 5 giây"],
         ["Phát hiện khóa phiên", "Tray báo mỗi 5 giây (QĐ15)", "Tray + `SERVICE_CONTROL_SESSIONCHANGE` + `WTSQuerySessionInformation`"],
-        ["Trạng thái kiểm chứng", "Đã chạy thật trên một máy và trên hai máy (máy ảo)", "Đã cài và chạy trên máy ảo; còn các mục chưa thử (mục 10.6)"],
+        ["Trạng thái kiểm chứng", "Đã chạy thật trên một máy và trên hai máy (máy ảo)", "Đã cài, chạy và đo trên máy ảo; còn vài mục chưa thử (mục 10.6)"],
     ], widths=[3.2, 6.0, 6.8], caption="Hai chế độ chạy của OGK-Agent", size=10.5)
     r.h2("3.4. Biểu đồ lớp của agent")
     r.p("`AgentRuntime` là lớp điều phối: mỗi giây gọi `tick()`, hỏi các lớp con rồi quyết định. Các lớp quyết định (cột trái) không gọi "
@@ -1049,7 +1049,7 @@ def ch_60_impl(r: Report) -> None:
         "**DoH và đổi DNS (F2.6, F2.7):** `dns/doh.py` trả NXDOMAIN cho 16 điểm cuối DoH phổ biến và miền canary "
         "`use-application-dns.net`; `tools/browser_policy.bat` đặt chính sách tắt DoH cho Chrome/Edge/Firefox; `tools/dns_config.ps1` "
         "đặt DNS card mạng về 127.0.0.1 và thêm quy tắc tường lửa chặn cổng 853 và cổng 53 tới DNS công cộng phổ biến. Biện pháp "
-        "chính vẫn là tài khoản chuẩn không đổi được DNS. Phần đặt DNS đã chạy trên máy ảo; các luật tường lửa chưa thử hết (mục 10.6).",
+        "chính vẫn là tài khoản chuẩn không đổi được DNS. Phần đặt DNS đã chạy trên máy ảo; luật tường lửa và chính sách tắt DoH cũng đã thử ở đó (mục 10.6).",
         "**Proxy HTTP tùy chọn (F2.8):** `dns/http_proxy.py::HttpFilterProxy`, **mặc định tắt** (`--http-proxy`, cổng 8899). Với "
         "HTTP thường lọc theo đường dẫn; với HTTPS chỉ xét tên máy trong lệnh `CONNECT` rồi chuyển nguyên byte — **không giải mã "
         "TLS, không ghi URL**. Không làm MITM vì phải cài CA giả lên máy trẻ, vừa trái NT2 vừa làm yếu bảo mật của chính máy đó.",
@@ -1171,7 +1171,7 @@ def ch_80_security(r: Report) -> None:
         ["F5.6", "Phân quyền", "Vai trò `parent`, `child-view`, `admin`; lọc theo `parent_id` ở tầng truy vấn (`owned_child`, `owned_device`), ID lạ trả 404",
          "`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`"],
         ["F5.7", "Đặc quyền cục bộ", "Tài khoản trẻ là Standard User; ACL `C:\\ProgramData\\OGK` chỉ SYSTEM/Administrators; cảnh báo nếu người dùng là Admin",
-         "`test_tray_token_in_separate_ipc_folder`; ACL thật cần Admin"],
+         "`test_tray_token_in_separate_ipc_folder`; ACL đã thử trên máy ảo"],
         ["F5.8", "Mô hình mối đe dọa", "STRIDE 21 mối đe dọa, có hai kịch bản bắt buộc (mục 8.2)", "—"],
         ["F5.9", "Chống lạm dụng", "Không chế độ ẩn; không hiện biểu tượng → ngừng thu, tự dừng; tuyên bố phạm vi sử dụng hợp pháp",
          "`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`"],
@@ -1192,7 +1192,7 @@ def ch_80_security(r: Report) -> None:
         ["T05–T06", "Sửa hoặc phát lại chính sách cache", "ACL; kiểm chữ ký mỗi lần khởi động; từ chối phiên bản cũ; chính sách dự phòng thận trọng",
          "Ngoại tuyến dùng chính sách dự phòng mặc định thay cho luật riêng"],
         ["T07–T09", "Dò mật khẩu gỡ, đọc token, lạm dụng API cục bộ", "Gỡ cần Admin + mật khẩu; giới hạn lần thử; ACL; API cục bộ chỉ mức quyền của trẻ",
-         "ACL chưa kiểm bằng tay; tiến trình của trẻ đọc được `tray_token` và có thể giả nhịp biểu tượng"],
+         "ACL là lớp bảo vệ duy nhất của dữ liệu cục bộ; tiến trình của trẻ đọc được `tray_token` và có thể giả nhịp biểu tượng"],
         ["T20", "Rút mạng lâu ngày để chính sách hết hạn", "Mặc định fail-closed có giới hạn sau 7 ngày", "Trẻ vẫn bị giữ hạn mức cũ dù phụ huynh đã đổi luật, cho tới khi có mạng"],
     ], widths=[1.6, 3.4, 6.0, 5.0], caption="Kịch bản \"chính trẻ là người tấn công\" (rút gọn từ THREATMODEL mục 2.1)", size=10)
     r.h3("b) Sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn (T13)")
@@ -1367,7 +1367,7 @@ def ch_A0_testing(r: Report) -> None:
     ])
     r.p("Ở lần chạy đầu tiên, quota không giảm. Nguyên nhân là hàm đọc cờ khóa phiên luôn báo “đã khóa” do đọc sai bố cục cấu trúc WTSINFOEXW "
         "(QĐ19); lỗi đã sửa và có test. Trường hợp bấm Win+L thì ngừng đếm còn chờ kiểm bằng tay.")
-    r.h2("10.5. Số đo hiệu năng M4 (chế độ dev)")
+    r.h2("10.5. Số đo hiệu năng M4")
     for fname, cap in (("resources_summary.md", "CPU và RAM của OGK-Agent"),
                        ("dns_summary.md", "Độ trễ phân giải DNS có và không có agent"),
                        ("policy_latency_summary.md", "Độ trễ áp chính sách và lệnh khẩn"),
@@ -1381,24 +1381,45 @@ def ch_A0_testing(r: Report) -> None:
                 caption=f"{cap} (nguồn: tests/results/m4/{fname})", size=9.5)
     cond, _, _ = md_table(RESULTS / "m4" / "dns_summary.md")
     r.p(f"**Điều kiện đo:** {cond}. Mỗi phép đo ≥ 30 mẫu; công cụ đo là các tệp `tools/measure_*.py`, mẫu thô CSV nằm cùng thư mục. CPU tính theo % toàn máy; RAM là RSS tiến trình agent (chưa gồm Tray). "
-        "Độ trễ áp chính sách đo khi server và agent chạy **cùng máy** — chưa gồm độ trễ mạng LAN/Internet; DNS đo trên mạng gia đình "
+        "Độ trễ áp chính sách đo khi server và agent chạy **cùng máy**; DNS đo trên mạng gia đình "
         "nên dao động theo thời điểm.")
     r.p("**Phép đo mất kết nối** (22/12/2026) dùng 30 agent thật chạy song song với một server. Mức ≤ 5 giây của lệnh khẩn chỉ đạt khi "
         "WebSocket còn nối; mất WebSocket thì lệnh chờ heartbeat kế tiếp, chậm nhất khoảng một chu kỳ 60 giây. Có mạng lại, WebSocket nối lại sau "
         "tối đa khoảng 30 giây do giãn cách thử lại tăng dần. Mất mạng được tạo bằng cách ngắt bộ chuyển tiếp "
         "TCP trong 5–60 giây, chưa phải rút cáp thật.")
-    r.p("**Chưa đo:** hiệu năng ở chế độ service, độ trễ qua LAN giữa hai máy thật, thời gian Windows khởi động lại dịch vụ khi bị kết thúc.")
+    svc = [md_table(RESULTS / "m4" / f"service_{n}_summary.md")[2] for n in ("resources", "dns", "policy_latency")]
+    dev = [md_table(RESULTS / "m4" / f"{n}_summary.md")[2] for n in ("resources", "dns", "policy_latency")]
+    if all(svc) and all(dev):
+        vi = lambda v: str(v).replace(".", ",")
+        rows = [[name, vi(dev[t][i][col]) + unit, vi(svc[t][i][col]) + unit] for name, t, i, col, unit in (
+            ("CPU trung bình khi rảnh", 0, 0, 2, " %"), ("CPU trung bình lúc cao điểm", 0, 1, 2, " %"),
+            ("RAM lớn nhất", 0, 1, 6, " MiB"), ("DNS của tên miền bị chặn (p50)", 1, 3, 4, " ms"),
+            ("DNS đã có trong cache (p50)", 1, 2, 4, " ms"), ("Áp chính sách mới (p50)", 2, 0, 5, " ms"),
+            ("Lệnh Khóa ngay (p50)", 2, 1, 5, " ms"), ("Lệnh Khóa ngay (lớn nhất)", 2, 1, 7, " ms"))]
+        r.table(["Đại lượng", "Chế độ dev, máy chủ cùng máy", "Dịch vụ trong máy ảo, máy chủ ở máy thật"], rows,
+                widths=[5.6, 5.0, 5.4], caption="So sánh số đo ở chế độ dev và khi chạy làm dịch vụ (nguồn: tests/results/m4/)", size=9.5)
+        r.p("**Đo với dịch vụ Windows** (23/12/2026): máy ảo Hyper-V có 4 CPU ảo, 4 GiB RAM, mỗi phép đo từ 30 mẫu. Máy ảo ít CPU hơn máy thật nên "
+            "phần trăm CPU cao hơn. Hai máy nối qua mạng ảo của Hyper-V; chưa đo qua Wi-Fi hoặc Internet.")
     r.h2("10.6. Những gì đã và chưa chạy trên máy ảo")
     r.p("**Đã chạy** (20–23/12/2026, máy ảo Hyper-V đóng vai máy của con, tài khoản chuẩn, máy chủ trên máy thật): agent cài làm dịch vụ Windows, tự chạy lại "
         "sau khi khởi động; Tray tự mở trong phiên của trẻ; ghép đôi và heartbeat qua mạng ảo; Edge bị chặn `example.com`, `youtube.com` qua DNS cổng 53, có cửa "
-        "sổ giải thích; YouTube bật Restricted Mode; luật mới có hiệu lực sau khoảng 11 giây; xóa hồ sơ thì máy con tự về trạng thái chưa ghép đôi.")
-    r.p("**Chưa thử:** các hạng mục dưới đây đã có mã. Các bước kiểm tra và kết quả mong đợi nằm trong `docs/CHUA_KIEM_CHUNG.md`.")
-    r.bullets([
-        "Recovery Options khi dịch vụ bị kết thúc, ACL `C:\\ProgramData\\OGK` (mục 1).",
-        "Đổi DNS sang 8.8.8.8, chính sách tắt DoH trong Chrome/Edge/Firefox, DoT 853 (mục 3).",
-        "Tray mở lại khi bị tắt, agent tự dừng khi không có biểu tượng (mục 4).",
-        "Khóa máy thật, `WTSDisconnectSession`, lùi đồng hồ bằng Admin, sai số đếm giờ 60 phút (mục 5); chặn `notepad.exe` đổi tên (mục 6); gỡ hợp pháp (mục 7).",
-    ])
+        "sổ giải thích; YouTube bật Restricted Mode; xóa hồ sơ thì máy con tự về trạng thái chưa ghép đôi.")
+    r.p("**Đã thử vượt rào và gây lỗi** (23/12/2026; kết quả gốc: `tests/results/m3_vuot_rao.md`, `tests/results/m5_m6_may_ao.md`; phân tích: "
+        "`docs/BaoCaoKyThuatMang.pdf` mục M3, M5, M6):")
+    r.table(["Phép thử", "Kết quả"], [
+        ["Tài khoản của trẻ đổi DNS, sửa `hosts`, dừng dịch vụ, đổi giờ, bật Safe Mode", "Windows từ chối tất cả"],
+        ["Tài khoản của trẻ đọc `token.bin`, `agent.db`, ghi vào thư mục cài đặt", "Windows từ chối (ACL đúng)"],
+        ["Edge bị ép bật DoH; kết nối DoT cổng 853; hỏi thẳng 8.8.8.8, 1.1.1.1, 9.9.9.9", "Đều bị chặn"],
+        ["Hỏi thẳng DNS ít gặp (4.2.2.2); đi qua proxy bên ngoài; ép đúng IP bằng công cụ dòng lệnh", "Vượt được, ghi là giới hạn (mục 11.1)"],
+        ["Trẻ tắt biểu tượng OGK", "Mở lại sau 11,2–14,2 giây; tắt liên tục thì OGK tự dừng sau 63 giây rồi Windows chạy lại sau 61 giây"],
+        ["Kết thúc dịch vụ bằng quyền Admin", "Windows tự chạy lại và chặn được web sau 60,7 / 60,7 / 60,7 giây"],
+        ["Lùi đồng hồ 3 giờ bằng quyền Admin", "Thời gian còn lại vẫn giảm đều, nhật ký ghi sự cố lệch giờ"],
+        ["Tắt máy chủ 3 lần", "Máy con vẫn chặn và vẫn mở trang được phép; nối lại sau 0,6–11,5 giây"],
+    ], widths=[8.6, 7.4], caption="Kết quả thử vượt rào và gây lỗi trong máy ảo", size=9.5)
+    r.p("Lần thử này tìm ra một lỗi: dịch vụ không mở lại được biểu tượng khi trẻ tắt, vì tìm `pythonw.exe` sai thư mục. Lỗi đã sửa, có bài thử "
+        "(`test_tray_launch.py`) và số đo ở bảng trên lấy sau khi sửa.")
+    r.p("**Chưa thử** (các bước nằm trong `docs/CHUA_KIEM_CHUNG.md`): chính sách tắt DoH trên Chrome và Firefox thật (mới thấy đúng trong registry), VPN thương "
+        "mại, khởi động vào Safe Mode và từ USB, `WTSDisconnectSession`, sai số đếm giờ 60 phút, chặn `notepad.exe` đổi tên, gỡ hợp pháp.")
 
 
 def ch_B0_limits(r: Report) -> None:
@@ -1407,10 +1428,10 @@ def ch_B0_limits(r: Report) -> None:
     r.h2("11.1. Giới hạn của phương pháp lọc")
     r.bullets([
         "**Lệnh khẩn chậm khi mất WebSocket:** chờ tới 60 giây (số đo ở mục 10.5).",
-        "**Trang chặn HTTPS báo lỗi chứng chỉ.** DNS trả `127.0.0.1`; với `http://` trẻ thấy trang giải thích, nhưng với `https://` "
-        "trình duyệt báo lỗi chứng chỉ vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do, người "
+        "**Trang chặn HTTPS chỉ báo lỗi kết nối.** DNS trả `127.0.0.1`; với `http://` trẻ thấy trang giải thích, nhưng với `https://` "
+        "trình duyệt chỉ báo lỗi kết nối vì OGK **không** cài CA để giải mã (MITM trái NT2). Bù lại, Tray bật thông báo có lý do, người "
         "đặt luật và nút \"Em nghĩ trang này bị chặn nhầm\" mỗi lần mở trang (QĐ10). Trang khác nhúng nội dung của miền bị chặn cũng có thể làm hiện thông báo.",
-        "**Vượt DNS bằng VPN, truy cập thẳng bằng IP**, DoH tới máy chủ ít phổ biến/IP cứng, DNS của router hoặc điểm phát Wi-Fi khác "
+        "**Vượt DNS bằng VPN, proxy bên ngoài, truy cập thẳng bằng IP**, DoH tới máy chủ ít phổ biến/IP cứng, DNS của router hoặc điểm phát Wi-Fi khác "
         "không lọc được bằng DNS proxy (QĐ2, M3). Tường lửa chỉ chặn danh sách DNS công cộng phổ biến.",
         "Không lọc theo đường dẫn với HTTPS; proxy HTTP tùy chọn (F2.8) chỉ lọc đường dẫn với HTTP thường và mặc định tắt.",
         "Luật chặn ứng dụng chỉ có tên (không có SHA-256) bị vượt bằng đổi tên; game mới không có trong luật nào chỉ bị tính vào quota tổng.",
@@ -1423,14 +1444,12 @@ def ch_B0_limits(r: Report) -> None:
         "**Kiểm tra hiển thị trực tiếp ở máy thật**: cửa sổ Tray đã được chụp và xem ở chế độ dev (`docs/screenshots/tray/`), "
         "còn cần kiểm bằng mắt trên máy trẻ thật ở các tỉ lệ DPI khác; biểu tượng đổi màu theo trạng thái và thanh dính khi cuộn "
         "trên điện thoại thật cũng cần kiểm trực tiếp khi demo.",
-        "**Cổng DNS dev:** trên Windows 10/11, UDP 5353 thuộc dịch vụ mDNS nên agent dùng cổng dự phòng 15353 (QĐ14). Trên máy phát "
-        "triển, `nslookup -port=15353 … 127.0.0.1` không gửi gói nào tới cổng đó (đã nghe thử, 0 gói), nên kiểm tra chế độ dev dùng "
-        "`tools/dns_dev_check.py`; ở chế độ service (cổng 53) `nslookup` dùng được bình thường theo thiết kế.",
-        "Số đo hiệu năng chỉ có ở chế độ dev, server và agent cùng máy.",
+        "**Cổng DNS dev:** UDP 5353 thuộc dịch vụ mDNS của Windows nên chế độ dev dùng cổng 15353 và kiểm tra bằng `tools/dns_dev_check.py` (QĐ14).",
+        "Số đo giữa hai máy mới qua mạng ảo của Hyper-V, chưa qua Wi-Fi hoặc Internet.",
     ])
     r.h2("11.3. Rủi ro còn lại về bảo mật và quyền riêng tư")
     r.bullets([
-        "ACL (Users không đọc được `agent.db`, `token.bin`) chưa kiểm bằng tay trên máy ảo; DPAPI phạm vi máy chỉ an toàn nhờ ACL (ưu tiên cao).",
+        "DPAPI phạm vi máy chỉ an toàn nhờ ACL (Users không đọc được `agent.db`, `token.bin`, đã thử trên máy ảo); trẻ có tài khoản Admin thì lớp này mất tác dụng.",
         "Mọi tiến trình chạy dưới tài khoản trẻ đọc được `tray_token`: có thể giả nhịp \"biểu tượng đang hiện\" (làm yếu F5.9 nếu kẻ "
         "lạm dụng cố ý viết công cụ giả); riêng thao tác gửi yêu cầu và ghép đôi đã được giới hạn tần suất (10 lần/60 giây).",
         "Bản băm gỡ cài đặt ngoại tuyến không cập nhật khi phụ huynh đổi mật khẩu; mã TOTP dùng lại được trong cửa sổ hiệu lực.",
@@ -1447,7 +1466,7 @@ def ch_B0_limits(r: Report) -> None:
 def ch_C0_future(r: Report) -> None:
     r.h1("12. Hướng phát triển")
     r.bullets([
-        "Chạy toàn bộ `docs/CHUA_KIEM_CHUNG.md` trên máy ảo, sửa lỗi chế độ service, đo M4 ở chế độ service và qua LAN.",
+        "Chạy nốt các mục còn lại của `docs/CHUA_KIEM_CHUNG.md` trên máy ảo; đo độ trễ qua Wi-Fi và Internet.",
         "Bổ sung bước ghi nhận ý kiến/đồng ý của trẻ (giao diện thân thiện cho trẻ từ 7 tuổi) và lưu kèm bản ghi `consents`.",
         "Tray ký nhịp bằng khóa chỉ Tray và dịch vụ biết, hoặc dịch vụ tự kiểm tiến trình Tray theo PID + đường dẫn tệp.",
         "DPAPI phạm vi tài khoản SYSTEM thay cho phạm vi máy; bảo vệ và xoay vòng khóa ký Ed25519 (hai khóa công khai song song).",

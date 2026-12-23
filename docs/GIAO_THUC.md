@@ -1038,20 +1038,20 @@ Các số dưới đây là **một mẫu** mỗi loại. Hai dòng đầu lấy
 | Đổi chính sách → agent áp dụng (test tích hợp, agent chạy cùng tiến trình test) | 0,059 giây | `tests/results/pytest_output.txt` (`test_2_policy_change_applied_within_60s`) | Server TLS thật trong luồng nền, agent thật cùng tiến trình pytest |
 | Lệnh khẩn qua WS (test tích hợp) | khóa 0,011 giây; cộng giờ 0,006 giây | `tests/results/pytest_output.txt` (`test_3_emergency_commands_under_5s`) | Như trên; đo đến khi trạng thái nội bộ của agent đổi (`manual_lock`, `bonus_sec`) |
 
-### 8.3. Khi mất kết nối, và các ô cần đo thêm
+### 8.3. Khi mất kết nối, và khi server ở máy khác
 
-Ba dòng đầu đo ngày 22/12/2026 bằng `tools/measure_fallback.py`: 30 agent thật song song với một server, cùng một máy; mẫu thô ở `tests/results/m4/fallback_samples.csv`. Mất mạng được tạo bằng cách ngắt bộ chuyển tiếp TCP, chưa phải rút cáp thật. Các dòng còn lại chưa đo.
+Ba dòng đầu đo ngày 22/12/2026 bằng `tools/measure_fallback.py`: 30 agent thật song song với một server, cùng một máy; mẫu thô ở `tests/results/m4/fallback_samples.csv`. Mất mạng được tạo bằng cách ngắt bộ chuyển tiếp TCP, chưa phải rút cáp thật.
 
-Dùng cùng công cụ `tools/measure_policy_latency.py` (≥ 30 mẫu) hoặc phương pháp tương đương; ghi rõ điều kiện đo.
+Ba dòng cuối đo ngày 23/12/2026 với OGK cài làm dịch vụ trong máy ảo Hyper-V (cổng DNS 53), server trên máy thật; mẫu thô ở `tests/results/m4/service_policy_latency_samples.csv`. Hai máy nối qua mạng ảo của Hyper-V, chưa đo qua Wi-Fi hoặc Internet.
 
 | Đại lượng | Trung vị | p95 | Lớn nhất | Số mẫu |
 |---|---|---|---|---|
 | Độ trễ lệnh khi mất WS (chỉ còn heartbeat) | 27,10 giây | 52,83 giây | 60,12 giây | 30 |
 | WebSocket nối lại sau khi có mạng (mất mạng 5–60 giây) | 5,20 giây | 25,11 giây | 27,32 giây | 30 |
 | Heartbeat đầu tiên sau khi có mạng | 18,88 giây | 40,19 giây | 46,20 giây | 30 |
-| Áp chính sách khi server và máy trẻ ở hai máy khác nhau trong LAN | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
-| Lệnh `lock`/`unlock` qua LAN | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
-| Áp chính sách / lệnh khẩn với agent chạy chế độ **service** (Windows service, cổng DNS 53) | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] | [SINH VIÊN ĐO VÀ ĐIỀN] |
+| Áp chính sách, server ở máy thật, agent là dịch vụ trong máy ảo | 0,078 giây | 0,088 giây | 0,096 giây | 30 |
+| Lệnh `lock` giữa hai máy đó | 0,080 giây | 0,088 giây | 0,177 giây | 30 |
+| Lệnh `unlock` giữa hai máy đó | 0,078 giây | 0,089 giây | 0,090 giây | 30 |
 
 ---
 

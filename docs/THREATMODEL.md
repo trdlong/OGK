@@ -79,7 +79,7 @@ Mô tả: trẻ lùi giờ để được cấp quota mới, hoặc nhảy sang 
 - Phân loại: STRIDE T; tác nhân là trẻ; tài sản A4.
 - Biện pháp: "giờ tin cậy" bằng mốc thời gian cộng `time.monotonic()`. Mốc chỉ lấy từ giờ máy chủ (qua heartbeat) và không nhỏ hơn `kv.last_trusted_ts` đã lưu. Khi chênh lệch quá 120 giây, agent ghi sự cố `clock_tamper` lên nhật ký kiểm toán và tiếp tục dùng giờ tin cậy. Nhảy lùi không bao giờ được chấp nhận. Tài khoản chuẩn mặc định không có quyền đổi giờ.
 - Bằng chứng: `agent/ogk_agent/core/clock_guard.py`; `tests/unit/test_time_rules.py::test_clock_rollback_3h_does_not_increase_quota`, `test_clock_rollback_same_day_quota_unchanged`, `test_clock_rollback_across_restart_detected`, `test_server_time_corrects_wall_drift`.
-- Rủi ro còn lại: khi ngoại tuyến, nhảy tới được chấp nhận để không khóa nhầm sau khi máy ngủ (QĐ7). Trẻ có quyền đổi giờ và rút mạng có thể nhảy sang ngày hôm sau để lấy quota mới (sự cố vẫn được ghi). Kiểm thật: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 5.7.
+- Rủi ro còn lại: khi ngoại tuyến, nhảy tới được chấp nhận để không khóa nhầm sau khi máy ngủ (QĐ7). Trẻ có quyền đổi giờ và rút mạng có thể nhảy sang ngày hôm sau để lấy quota mới (sự cố vẫn được ghi). Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không đổi được giờ; lùi 3 giờ bằng quyền Admin thì thời gian còn lại không tăng và nhật ký có `incident.clock_tamper` (`tests/results/m5_m6_may_ao.md`).
 
 #### T02. Đổi tên tệp game
 
@@ -97,7 +97,7 @@ Mô tả: trẻ đổi DNS của card mạng, dùng DoH hoặc DoT, VPN, proxy, 
 - Phân loại: STRIDE T, E; tác nhân là trẻ; tài sản A3.
 - Biện pháp: tài khoản chuẩn không đổi được DNS. Tường lửa chặn cổng 53 tới các DNS công cộng phổ biến và cổng 853 (DoT) (`tools/dns_config.ps1 -Set`). Miền canary `use-application-dns.net` và 16 điểm cuối DoH trả về NXDOMAIN. Chính sách trình duyệt tắt DoH (`tools/browser_policy.bat`). SafeSearch được bắt buộc qua DNS. Trang đang mở mà vừa bị chặn thì agent đóng các kết nối TCP tới trang đó; tường lửa chặn UDP 443 để trình duyệt không dùng QUIC (`dns/connection_guard.py`, chế độ service).
 - Bằng chứng: `agent/ogk_agent/dns/doh.py`, `dns/matcher.py::DomainMatcher.decide` (bước 1 và 7); `tests/unit/test_filtering.py::test_doh_canary_and_endpoints_nxdomain`, `test_safesearch_mapping`; `tests/integration/test_08_domains.py::test_tcp_and_safesearch_and_aaaa`.
-- Rủi ro còn lại: kết nối IPv6 đang mở không ngắt được (Windows không có hàm tương ứng); VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (QĐ2, M3). Tường lửa và chính sách trình duyệt: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 3.1 đến 3.6.
+- Rủi ro còn lại: kết nối IPv6 đang mở không ngắt được (Windows không có hàm tương ứng); VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (QĐ2, M3). Đã thử trên máy ảo ngày 23/12/2026: trẻ không đổi được DNS, DoH trong Edge và DoT cổng 853 bị chặn; hỏi thẳng DNS ít gặp, đi qua proxy bên ngoài và ép đúng IP bằng công cụ dòng lệnh thì vượt được (`tests/results/m3_vuot_rao.md`). Chưa thử trên Chrome và Firefox thật.
 
 #### T04. Tắt agent hoặc Tray
 
@@ -106,7 +106,7 @@ Mô tả: trẻ dùng Task Manager hoặc `taskkill` để thoát giới hạn.
 - Phân loại: STRIDE D; tác nhân là trẻ; tài sản A4, A7.
 - Biện pháp: dịch vụ chạy dưới LocalSystem nên tài khoản chuẩn không kết thúc được. SCM Recovery khởi động lại dịch vụ sau 60 giây. Tray (chạy dưới quyền của trẻ) bị tắt thì dịch vụ mở lại sau 15 giây. Khi đang khóa mà lớp phủ không hiện, dịch vụ ngắt phiên Windows mỗi 5 giây (`_lock_fallback`). Bộ đếm được lưu mỗi 10 giây. Mọi sự cố (`tray_missing`, `agent_self_stop`) được ghi lên nhật ký của phụ huynh. OGK không vô hiệu hóa Task Manager (thuộc danh mục cấm).
 - Bằng chứng: `agent/ogk_agent/runtime.py::_watch_tray`, `_lock_fallback`, `core/timekeeper.py`; `tests/unit/test_agent_policy_tokens.py::test_tray_watchdog_relaunch_then_self_stop`; `tests/unit/test_time_rules.py::test_persist_every_10s_loses_at_most_10s`.
-- Rủi ro còn lại: tắt Tray liên tục đủ 60 giây khiến agent tự dừng theo thiết kế F5.9, tạo khoảng trống khoảng 1 phút cho tới khi SCM khởi động lại. Trong khoảng đó DNS trỏ về `127.0.0.1` nhưng không có tiến trình trả lời nên web không truy cập được, còn ứng dụng không bị chặn. Chế độ dev không có lớp bảo vệ này. Kiểm thật: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 4.2, 4.3, 5.2, 5.8.
+- Rủi ro còn lại: tắt Tray liên tục đủ 60 giây khiến agent tự dừng theo thiết kế F5.9, tạo khoảng trống khoảng 1 phút cho tới khi SCM khởi động lại. Trong khoảng đó DNS trỏ về `127.0.0.1` nhưng không có tiến trình trả lời nên web không truy cập được, còn ứng dụng không bị chặn. Chế độ dev không có lớp bảo vệ này. Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không dừng được dịch vụ; tắt Tray thì mở lại sau 11 đến 14 giây; tắt liên tục thì agent tự dừng sau 63 giây và chạy lại sau 61 giây (`tests/results/m5_m6_may_ao.md`). Còn cần kiểm: CHUA_KIEM_CHUNG 5.2.
 
 #### T05. Sửa tệp chính sách lưu đệm
 
@@ -115,7 +115,7 @@ Mô tả: trẻ sửa `kv.policy_envelope` trong `agent.db` để nới luật.
 - Phân loại: STRIDE T; tác nhân là trẻ; tài sản A3.
 - Biện pháp: ACL của `C:\ProgramData\OGK` chỉ cho SYSTEM và Administrators đọc, ghi; Users không có quyền (`install_agent_service.bat` bước 2). Chữ ký Ed25519 được kiểm lại mỗi lần khởi động. Khi sai chữ ký, agent không rơi về chế độ không giới hạn mà dùng chính sách dự phòng thận trọng `fallback_paired_policy()` (90/150 phút, trò chơi 45 phút, chặn mạng xã hội và nhóm không phù hợp, SafeSearch, NT6 luôn mở; bảng phân loại đóng gói sẵn tại `agent/ogk_agent/data/categories.csv`), ghi sự cố `policy_rejected` và tải lại chính sách thật ở lần đồng bộ kế tiếp.
 - Bằng chứng: `agent/ogk_agent/runtime.py::_load_cached_policy`, `core/policy.py::verify_envelope`, `fallback_paired_policy`; `tests/unit/test_agent_policy_tokens.py::test_agent_rejects_tampered_and_older_policy`; `tests/integration/test_privacy_hardening.py::test_tampered_cache_falls_back_to_conservative_policy`; `tests/unit/test_filtering.py::test_agent_bundled_categories_identical_to_server`.
-- Rủi ro còn lại: khi ngoại tuyến, chính sách dự phòng là mức mặc định cho trẻ 6 đến 11 tuổi, không phải luật riêng do phụ huynh đặt (có thể lỏng hoặc chặt hơn). Chế độ dev không có ACL. ACL: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 1.6, 1.7.
+- Rủi ro còn lại: khi ngoại tuyến, chính sách dự phòng là mức mặc định cho trẻ 6 đến 11 tuổi, không phải luật riêng do phụ huynh đặt (có thể lỏng hoặc chặt hơn). Chế độ dev không có ACL. ACL đã thử trên máy ảo: trẻ đọc `agent.db`, `token.bin` đều bị từ chối (`tests/results/m3_vuot_rao.md`).
 
 #### T06. Phát lại chính sách cũ
 
@@ -133,7 +133,7 @@ Mô tả: trẻ dò mật khẩu gỡ cài đặt, trực tuyến qua máy chủ
 - Phân loại: STRIDE S, E; tác nhân là trẻ; tài sản A2, A7.
 - Biện pháp: gỡ cài đặt cần quyền Admin (`uninstall_agent.bat` tự yêu cầu nâng quyền) và mật khẩu phụ huynh. Trực tuyến: máy chủ kiểm Argon2id, giới hạn 5 lần trong 5 phút cho mỗi IP, mỗi lần sai ghi `incident.uninstall_denied`. Ngoại tuyến: bản băm Argon2id (64 MiB, 3 vòng) nằm trong `agent.db`, tài khoản Users không đọc được (theo ACL mới).
 - Bằng chứng: `server/app/routers/device.py::uninstall`, `ctxless_limiter_allow`; `agent/ogk_agent/__main__.py::cmd_uninstall`; `install_agent_service.bat` bước 2; `tests/integration/test_uninstall_pause.py::test_uninstall_requires_parent_password_online`, `test_uninstall_offline_uses_local_argon2_verifier`.
-- Rủi ro còn lại: bộ đếm số lần thử nằm trong RAM của tiến trình máy chủ (mất khi khởi động lại). Bản băm ngoại tuyến không được cập nhật khi phụ huynh đổi mật khẩu. Nếu ACL không được áp đúng (chưa chạy thật), trẻ đọc được bản băm và dò ngoại tuyến. Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 1.6, 1.7.
+- Rủi ro còn lại: bộ đếm số lần thử nằm trong RAM của tiến trình máy chủ (mất khi khởi động lại). Bản băm ngoại tuyến không được cập nhật khi phụ huynh đổi mật khẩu. Nếu ACL bị sửa sai, trẻ đọc được bản băm và dò ngoại tuyến; trên máy ảo ACL đã chặn đúng (`tests/results/m3_vuot_rao.md`).
 
 #### T08. Trẻ đọc `token.bin`
 
@@ -142,7 +142,7 @@ Mô tả: trẻ đọc `token.bin` rồi dùng token thiết bị để gửi he
 - Phân loại: STRIDE I, S; tác nhân là trẻ; tài sản A5, A1.
 - Biện pháp: theo ACL, Users không có quyền trên `C:\ProgramData\OGK` (chỉ đọc được thư mục con `ipc` chứa `tray_token`). Token được mã hóa DPAPI. Refresh token hết hạn sau 90 ngày (`devices.refresh_expires_at`). Máy chủ lấy `device_id` và `child_id` từ token, agent không tự khai. API thiết bị không có thao tác nới chính sách: chính sách luôn có chữ ký, việc khóa và đếm giờ chạy cục bộ. Máy chủ chỉ nhận 9 loại sự kiện và từ chối URL.
 - Bằng chứng: `agent/ogk_agent/storage/secrets.py`, `core/events.py::_to_wire`, `server/app/services/device_service.py::refresh`, `services/event_service.py`; `tests/unit/test_agent_policy_tokens.py::test_device_token_expiry_refresh_and_revocation`; `tests/integration/test_p5_and_hardening.py::test_refresh_token_expires_after_90_days`; `tests/integration/test_privacy_hardening.py::test_tray_token_in_separate_ipc_folder`.
-- Rủi ro còn lại: chế độ service dùng DPAPI phạm vi máy với entropy cố định trong mã nguồn, nên lớp bảo vệ thực sự là ACL. Nếu ACL không được áp đúng, hoặc trẻ có quyền Admin, rủi ro quay lại. Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 1.6 đến 1.8.
+- Rủi ro còn lại: chế độ service dùng DPAPI phạm vi máy với entropy cố định trong mã nguồn, nên lớp bảo vệ thực sự là ACL. Nếu ACL không được áp đúng, hoặc trẻ có quyền Admin, rủi ro quay lại. Đã thử trên máy ảo: tài khoản của trẻ đọc `token.bin` bị từ chối (`tests/results/m3_vuot_rao.md`).
 
 #### T09. Tiến trình cục bộ khác lạm dụng API cục bộ
 
@@ -169,7 +169,7 @@ Mô tả: một người lớn cài OGK lên máy của vợ hoặc chồng, ng�
   6. Có quy trình gỡ cài đặt hợp pháp rõ ràng.
   7. Tuyên bố phạm vi sử dụng hợp pháp trong `docs/PRIVACY.md` mục 2 và trong văn bản đồng ý.
 - Bằng chứng: `agent/ogk_agent/runtime.py::_watch_tray`, `collecting`, `run`; `core/events.py::EventRecorder.record`; `server/app/services/device_service.py::CONSENT_TEXT`, `create_pairing`; `tests/unit/test_filtering.py::test_no_collection_without_tray_icon`; `tests/unit/test_agent_policy_tokens.py::test_tray_watchdog_relaunch_then_self_stop`; `tests/unit/test_forbidden.py::test_agent_and_server_have_no_surveillance_apis`; `tests/unit/test_server_security.py::test_pairing_requires_consent`.
-- Rủi ro còn lại: không loại bỏ được hoàn toàn. Người có quyền Admin có thể sửa mã nguồn Python mở (bỏ kiểm tra biểu tượng), chạy tiến trình giả nhịp `icon_visible=true` qua API cục bộ (T09), hoặc khai man ở bước đồng ý (OGK không xác minh được tuổi hay quan hệ). Windows 11 mặc định có thể đưa biểu tượng mới vào vùng tràn của khay hệ thống, nên biểu tượng tồn tại nhưng không luôn nằm trong tầm mắt `[SINH VIÊN KIỂM CHỨNG trên máy ảo]`. Mức độ theo dõi tối đa vẫn giới hạn ở tên ứng dụng, tên miền và thời lượng. Kiểm thật: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG 4.1 đến 4.4.
+- Rủi ro còn lại: không loại bỏ được hoàn toàn. Người có quyền Admin có thể sửa mã nguồn Python mở (bỏ kiểm tra biểu tượng), chạy tiến trình giả nhịp `icon_visible=true` qua API cục bộ (T09), hoặc khai man ở bước đồng ý (OGK không xác minh được tuổi hay quan hệ). Windows 11 mặc định có thể đưa biểu tượng mới vào vùng tràn của khay hệ thống, nên biểu tượng tồn tại nhưng có thể không luôn nằm trong tầm mắt. Mức độ theo dõi tối đa vẫn giới hạn ở tên ứng dụng, tên miền và thời lượng. Đã thử trên máy ảo: không có biểu tượng thì agent tự dừng sau 63 giây (`tests/results/m5_m6_may_ao.md`).
 
 ### 2.3. Các mối đe dọa khác
 
@@ -317,7 +317,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 
 ### 3.7. Bảo vệ dữ liệu (V8)
 
-- V8.1 (phía máy khách). Bảo vệ dữ liệu lưu trên máy khách. Đáp ứng: DPAPI cho `token.bin`; ACL của `C:\ProgramData\OGK` chỉ cho SYSTEM và Administrators đọc, ghi, Users không có quyền; riêng `ipc\tray_token` cho Users quyền chỉ đọc; bộ đệm chính sách hỏng thì chuyển sang chính sách dự phòng thận trọng. Bằng chứng: `storage/secrets.py`, `install_agent_service.bat` bước 2, `ipc/local_api.py`, `core/policy.py::fallback_paired_policy`; `test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; CHUA_KIEM_CHUNG 1.6 đến 1.8. Trạng thái: Cần kiểm chứng (Admin).
+- V8.1 (phía máy khách). Bảo vệ dữ liệu lưu trên máy khách. Đáp ứng: DPAPI cho `token.bin`; ACL của `C:\ProgramData\OGK` chỉ cho SYSTEM và Administrators đọc, ghi, Users không có quyền; riêng `ipc\tray_token` cho Users quyền chỉ đọc; bộ đệm chính sách hỏng thì chuyển sang chính sách dự phòng thận trọng. Bằng chứng: `storage/secrets.py`, `install_agent_service.bat` bước 2, `ipc/local_api.py`, `core/policy.py::fallback_paired_policy`; `test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; thử trên máy ảo (`tests/results/m3_vuot_rao.md`). Trạng thái: Đạt.
 - V8.2.1. Header chống lưu đệm cho dữ liệu nhạy cảm. Đáp ứng: `Cache-Control: no-store` cho mọi đường dẫn `/api/v1`. Bằng chứng: `main.py::security_middleware`. Trạng thái: Đạt.
 - V8.3.1. Không đặt dữ liệu nhạy cảm trong URL. Đáp ứng: token nằm ở header; mã đăng nhập của trẻ nằm sau `#`; không có thông tin cá nhân trong query. Bằng chứng: `runtime.py::child_web_url`, QĐ8. Trạng thái: Đạt.
 - V8.3.2 và V8.3.8. Người dùng xóa và xuất được dữ liệu; dữ liệu tự xóa theo thời hạn. Đáp ứng: xuất CSV và PDF; "Xóa toàn bộ dữ liệu của con tôi" trên máy chủ và agent; xóa hẳn hồ sơ trẻ (cascade, kể cả bản ghi đồng ý và chính sách); tự xóa sau 90 ngày. Chưa có chức năng xóa tài khoản phụ huynh. Bằng chứng: `services/wipe_service.py`, `routers/parent.py::delete_child`, `jobs/retention.py`, `services/report_export.py`; `test_6_wipe_server_and_agent`, `test_delete_child_profile_requires_name_and_password`, `test_retention_purges_older_than_90_days`, `test_reports_shared_csv_pdf`. Trạng thái: Một phần.
@@ -325,7 +325,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 ### 3.8. Truyền thông (V9)
 
 - V9.1.1. Mọi kết nối dùng TLS. Đáp ứng: dashboard, API và WebSocket chỉ đi qua HTTPS hoặc WSS tại `https://localhost:8443`, kể cả khi demo. Bằng chứng: `main.py::run`, `sync/pinning.py`. Trạng thái: Đạt.
-- V9.1.2 và V9.1.3. Chỉ dùng TLS 1.2 trở lên với bộ mã mạnh. Đáp ứng: agent ép tối thiểu `TLSv1_2`; máy chủ dùng mặc định của Python và Uvicorn (tối thiểu 1.2 với `PROTOCOL_TLS_SERVER`), chưa cấu hình bộ mã tường minh, chưa đo. Bằng chứng: `sync/pinning.py::make_ssl_context`, `main.py::run`. Trạng thái: Một phần, `[SINH VIÊN ĐO VÀ ĐIỀN]` (ví dụ quét bằng `nmap --script ssl-enum-ciphers -p 8443 localhost`).
+- V9.1.2 và V9.1.3. Chỉ dùng TLS 1.2 trở lên với bộ mã mạnh. Đáp ứng: agent ép tối thiểu `TLSv1_2`; máy chủ dùng mặc định của Python và Uvicorn (tối thiểu 1.2 với `PROTOCOL_TLS_SERVER`), chưa cấu hình bộ mã tường minh. Đo ngày 23/12/2026 trên cổng 8443, thử 155 bộ mã: máy chủ từ chối TLS 1.0 và 1.1, nhận TLS 1.3 và TLS 1.2 với năm bộ mã, tất cả đều dùng ECDHE (ba bộ AEAD, hai bộ CBC với SHA-2). Bằng chứng: `sync/pinning.py::make_ssl_context`, `main.py::run`. Trạng thái: Đạt.
 - V9.2.1 và V9.2.4. Chứng chỉ tin cậy; kiểm chứng chỉ phía máy khách. Đáp ứng: agent ghim SPKI (kiểm trước khi gửi dữ liệu); dashboard dùng CA tự ký của phòng lab. Bằng chứng: `tools/gen_certs.py`, `sync/pinning.py`; `test_7_agent_rejects_mismatched_pin`. Trạng thái: Một phần (phía trình duyệt).
 
 ### 3.9. API (V13)
@@ -335,7 +335,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 
 ### 3.10. Cấu hình (V14)
 
-- V14.1 (bổ sung, F5.7). Cấu hình hệ điều hành an toàn: tài khoản của trẻ không phải Admin, thư mục cấu hình chỉ SYSTEM và Admin được ghi. Đáp ứng: `icacls` trong `install_agent_service.bat`; agent cảnh báo và ghi sự cố `admin_user_warning` nếu người dùng hiện tại thuộc nhóm Administrators. Bằng chứng: `runtime.py::start_services`; CHUA_KIEM_CHUNG 1.6, 1.7. Trạng thái: Cần kiểm chứng (Admin).
+- V14.1 (bổ sung, F5.7). Cấu hình hệ điều hành an toàn: tài khoản của trẻ không phải Admin, thư mục cấu hình chỉ SYSTEM và Admin được ghi. Đáp ứng: `icacls` trong `install_agent_service.bat`; agent cảnh báo và ghi sự cố `admin_user_warning` nếu người dùng hiện tại thuộc nhóm Administrators. Bằng chứng: `runtime.py::start_services`; thử trên máy ảo (`tests/results/m3_vuot_rao.md`). Trạng thái: Đạt.
 - V14.2.1. Ghim phiên bản phụ thuộc. Đáp ứng: `server/requirements.txt`, `agent/requirements.txt` dùng `==`; dashboard có `dashboard/package-lock.json`. Bằng chứng: các tệp nêu trên. Trạng thái: Đạt.
 - V14.3.2. Tắt chế độ debug, không lộ thông tin thừa. Đáp ứng: không bật debug; lỗi trả về thông báo tiếng Việt chung; OpenAPI và Swagger UI công khai (đặc tả yêu cầu có OpenAPI). Bằng chứng: `main.py::create_app`. Trạng thái: Một phần.
 - V14.4.3 đến V14.4.7. Header bảo mật: CSP, `nosniff`, `Referrer-Policy`, chống nhúng khung, HSTS. Đáp ứng: CSP từ `default-src 'self'` đến `frame-ancestors 'none'`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `X-Frame-Options: DENY`; `Permissions-Policy`; `Strict-Transport-Security: max-age=31536000` (không có `includeSubDomains` và preload vì không áp dụng được cho `localhost` và CA tự ký). Bằng chứng: `main.py::security_middleware`; `test_security_headers`. Trạng thái: Một phần (HSTS không preload).
@@ -344,7 +344,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 
 Các hướng xử lý dưới đây là đề xuất, chưa được thực hiện.
 
-1. Ưu tiên cao. Rủi ro: ACL mới (Users không đọc được `agent.db`, `token.bin`) chưa được chạy thật trên máy ảo; DPAPI phạm vi máy chỉ an toàn nhờ ACL. Liên quan: T07, T08. Hướng xử lý: chạy CHUA_KIEM_CHUNG 1.6 đến 1.8; cân nhắc DPAPI phạm vi tài khoản SYSTEM.
+1. Ưu tiên cao. Rủi ro: DPAPI phạm vi máy chỉ an toàn nhờ ACL (đã thử đúng trên máy ảo); trẻ có tài khoản Admin thì lớp này mất tác dụng. Liên quan: T07, T08. Hướng xử lý: giữ tài khoản của trẻ là tài khoản chuẩn; cân nhắc DPAPI phạm vi tài khoản SYSTEM.
 2. Ưu tiên trung bình. Rủi ro: bộ đệm chính sách hỏng khi ngoại tuyến dẫn tới áp chính sách dự phòng mặc định thay vì luật riêng của phụ huynh. Liên quan: T05. Hướng xử lý: giữ thêm một bản sao hợp lệ gần nhất để khôi phục.
 3. Ưu tiên trung bình. Rủi ro: giả nhịp "biểu tượng đang hiện" qua API cục bộ. Liên quan: T09, T13. Hướng xử lý: Tray ký nhịp bằng khóa chỉ Tray và dịch vụ biết, hoặc dịch vụ tự kiểm tiến trình Tray bằng PID và đường dẫn tệp.
 4. Ưu tiên trung bình. Rủi ro: bộ giới hạn tần suất nằm trong RAM, giới hạn kích thước chỉ theo `Content-Length`, WebSocket không bị giới hạn. Liên quan: T17. Hướng xử lý: giới hạn ở tầng Uvicorn hoặc reverse proxy; đếm byte thực tế khi đọc thân yêu cầu.
@@ -355,4 +355,4 @@ Các hướng xử lý dưới đây là đề xuất, chưa được thực hi�
 
 ## 5. Ghi chú về các test được trích dẫn
 
-Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, còn ảnh chụp màn hình do sinh viên tự chụp `[SINH VIÊN ĐO VÀ ĐIỀN]`. Các hạng mục "Cần kiểm chứng (Admin)" được thực hiện theo `docs/CHUA_KIEM_CHUNG.md` trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).
+Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, ảnh chụp cửa sổ kiểm thử là `tests/results/run_tests_window.png`. Các hạng mục "Cần kiểm chứng (Admin)" còn lại được thực hiện theo `docs/CHUA_KIEM_CHUNG.md` trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).

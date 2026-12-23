@@ -112,7 +112,7 @@ def md_table_to_html(md: str) -> tuple[str, str]:
         return env, '<div class="todo">[SINH VIÊN ĐO VÀ ĐIỀN] — chưa có tệp kết quả.</div>'
     head = "".join(f"<th>{html.escape(c)}</th>" for c in rows[0])
     body = "".join("<tr>" + "".join(f"<td>{html.escape(c)}</td>" for c in r) + "</tr>" for r in rows[1:])
-    return env, f"<table><tr>{head}</tr>{body}</table>"
+    return env, f'<table class="lien"><tr>{head}</tr>{body}</table>'
 
 
 def render_m4(src: Path) -> Path:
@@ -128,16 +128,22 @@ def render_m4(src: Path) -> Path:
         out.write_text(text, encoding="utf-8")
         return out
     m4 = ROOT / "tests" / "results" / "m4"
-    env_used = ""
+    env_used = env_svc = ""
     for marker, fname in [("M4_RESOURCES", "resources_summary.md"), ("M4_DNS", "dns_summary.md"),
-                          ("M4_POLICY", "policy_latency_summary.md"), ("M4_FALLBACK", "fallback_summary.md")]:
+                          ("M4_POLICY", "policy_latency_summary.md"), ("M4_FALLBACK", "fallback_summary.md"),
+                          ("M4_SVC_RESOURCES", "service_resources_summary.md"), ("M4_SVC_DNS", "service_dns_summary.md"),
+                          ("M4_SVC_POLICY", "service_policy_latency_summary.md")]:
         f = m4 / fname
         env, table = md_table_to_html(f.read_text(encoding="utf-8")) if f.exists() else ("", md_table_to_html("")[1])
-        env_used = env_used or env
+        if marker.startswith("M4_SVC"):   # đo trong máy ảo (dịch vụ thật): điều kiện đo khác, ghi riêng
+            env_svc = env_svc or env
+        else:
+            env_used = env_used or env
         if f.exists():
             table += f'<p class="small">Số liệu gốc: <code>tests/results/m4/{fname.replace("_summary.md", "")}*.csv</code></p>'
         text = text.replace(f"<!--{marker}-->", table)
     text = text.replace("<!--M4_ENV-->", html.escape(env_used) or "[SINH VIÊN ĐO VÀ ĐIỀN]")
+    text = text.replace("<!--M4_SVC_ENV-->", html.escape(env_svc) or "[SINH VIÊN ĐO VÀ ĐIỀN]")
     out = src.with_name(f"_render_{src.name}")
     out.write_text(text, encoding="utf-8")
     return out
@@ -215,9 +221,9 @@ def latexify(text: str, today: dt.date | None = None) -> tuple[str, list[dict]]:
     short = _plain(title)
     style = ("<style>@page { @top-left { content: %s; } @top-right { content: %s; white-space: pre; text-align: right; } }"
              "@page { @top-left { font-family: 'Times New Roman', serif; font-size: 9pt; vertical-align: bottom;"
-             " border-bottom: 0.5pt solid #000; padding-bottom: 2pt; }"
+             " border-bottom: 0.5pt solid #000; padding-bottom: 2pt; margin-bottom: 4mm; }"
              " @top-right { font-family: 'Times New Roman', serif; font-size: 9pt; vertical-align: bottom;"
-             " border-bottom: 0.5pt solid #000; padding-bottom: 2pt; } }"
+             " border-bottom: 0.5pt solid #000; padding-bottom: 2pt; margin-bottom: 4mm; } }"
              # trang bìa không có đầu trang (phải đặt SAU quy tắc trên mới thắng trong Edge)
              "@page :first { @top-left { content: none; border: none; } @top-right { content: none; border: none; } }"
              "</style>") % (_css_string(short),

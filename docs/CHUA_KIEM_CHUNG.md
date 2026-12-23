@@ -12,7 +12,18 @@ Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan*
 - Luật mới tới máy con và chặn được trang trong khoảng 11 giây kể từ lúc bố mẹ bấm lưu.
 - Bố mẹ xóa hồ sơ thì máy con tự quay về trạng thái chưa ghép đôi.
 
-Các mục còn lại trong tệp này vẫn chưa kiểm chứng.
+Chiều 23/12/2026 thử thêm bằng bộ đo tự động, cũng trong máy ảo này. Kết quả gốc: `tests/results/m3_vuot_rao.md` và `tests/results/m5_m6_may_ao.md`.
+
+- `be-thu` không đọc được `token.bin`, `agent.db`, không ghi được vào thư mục cài đặt (mục 1.7).
+- Dịch vụ là `AUTO_START`, tên hiển thị rõ, Recovery Options 60 giây (mục 1.3, 1.4, 1.5).
+- `facebook.com` về `127.0.0.1`, `olm.vn` ra IP thật, Google về địa chỉ SafeSearch, `use-application-dns.net` và `dns.google` không tồn tại (mục 2.3, 2.4, 2.5, 2.7, 2.8).
+- `be-thu` không đổi được DNS; hỏi thẳng DNS công cộng phổ biến không có trả lời; cổng 853 bị chặn (mục 3.1, 3.2, 3.5).
+- Edge bị ép bật DoH thì `facebook.com` vẫn bị chặn (mục 3.4, phần Edge).
+- Trẻ tắt biểu tượng thì OGK mở lại sau 11,2 / 14,2 / 14,2 giây; tắt liên tục thì OGK tự dừng sau 63 giây và chạy lại sau 61 giây (mục 4.2, 4.3).
+- Lùi đồng hồ 3 giờ bằng quyền Admin: thời gian còn lại không tăng, nhật ký có `incident.clock_tamper` (lệch −10800 giây) (mục 5.7).
+- Kết thúc dịch vụ bằng quyền Admin 3 lần: chạy lại và chặn được web sau 60,7 / 60,7 / 60,7 giây, bộ đếm mất khoảng 5 đến 10 giây (mục 5.8).
+
+Các mục còn lại trong tệp này vẫn chưa kiểm chứng: Chrome và Firefox thật (3.3, 3.4), khởi động vào Safe Mode và từ USB (3.6), khóa máy bằng `WTSDisconnectSession` (5.2), sai số đếm giờ 60 phút (5.9), chặn ứng dụng đổi tên (6), gỡ cài đặt (7), proxy HTTP tùy chọn (7b).
 
 ## 0. Chuẩn bị máy ảo
 
@@ -26,7 +37,7 @@ Các mục còn lại trong tệp này vẫn chưa kiểm chứng.
 | # | Lệnh | Mong đợi | Tệp | Rủi ro đã biết |
 |---|---|---|---|---|
 | 1.1 | Nhấp đúp `install_agent_service.bat`, nhập server + mã | Đi hết 9 bước, không báo `[LOI]` | `install_agent_service.bat`, `tools/install_service.py` | Đường dẫn có ký tự tiếng Việt (ví dụ `C:\HỌC TẬP\…`) có thể làm lỗi `robocopy`/`powershell -File`. Nếu lỗi: chép dự án sang `C:\OGK-src` rồi chạy lại |
-| 1.2 | `sc query OGKAgent` | `STATE: 4 RUNNING` | `agent/ogk_agent/service.py` | Dịch vụ chạy `"%ProgramFiles%\OGK\.venv\Scripts\python.exe" -m ogk_agent.service`. Python của venv là trình khởi chạy trỏ về Python gốc trong `pyvenv.cfg`; nếu Python gốc cài trong hồ sơ người dùng (`%LOCALAPPDATA%`), SYSTEM vẫn đọc được nhưng nếu lỗi 1053 thì cài lại Python cho *All users*. Nếu `servicemanager.StartServiceCtrlDispatcher` báo lỗi khi chạy qua `python.exe`, phương án dự phòng: `pythonservice.exe` với `PythonClass = %ProgramFiles%\OGK\agent\ogk_agent.service.OGKAgentService` |
+| 1.2 | `sc query OGKAgent` | `STATE: 4 RUNNING` | `agent/ogk_agent/service.py` | Dịch vụ chạy `%ProgramFiles%\OGK\.venv\pythonservice.exe` dưới LocalSystem (đã thấy chạy trên máy ảo, `sc qc OGKAgent`). Nếu Python gốc cài trong hồ sơ người dùng (`%LOCALAPPDATA%`) mà dịch vụ báo lỗi 1053 thì cài lại Python cho *All users* |
 | 1.3 | `sc qc OGKAgent` | `START_TYPE: 2 AUTO_START`, `BINARY_PATH_NAME` đúng | `tools/install_service.py` | |
 | 1.4 | `sc qfailure OGKAgent` | 3 × `RESTART -- Delay = 60000` | `install_agent_service.bat` bước 6 | |
 | 1.5 | Mở `services.msc` | Thấy "OGK-Agent (ho tro quan ly thoi gian dung may)" có mô tả rõ ràng | `tools/install_service.py` | C2: dịch vụ phải HIỆN |
@@ -119,8 +130,6 @@ Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApp
 
 ## 9. Việc sinh viên phải tự làm (không phải lỗi mã)
 
-- Đo M4 bằng `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` (≥ 30 mẫu) và điền bảng `[SINH VIÊN ĐO VÀ ĐIỀN]`.
-- Chụp Wireshark cho M1 theo hướng dẫn trong báo cáo kỹ thuật.
-- Thử 9 kỹ thuật vượt rào (M3) và điền kết quả thật.
+- ~~Đo M4, chụp Wireshark cho M1, thử các kỹ thuật vượt rào M3.~~ → **Đã làm (23/12/2026)** trong máy ảo, kết quả ở `docs/BaoCaoKyThuatMang.pdf`.
 - ~~Kiểm chứng tên miền chính thức của Tổng đài 111 (`tongdai111.vn`) và hiệu lực/số điều khoản các văn bản pháp luật được viện dẫn.~~ → **Đã kiểm chứng (19/12/2026):** `tongdai111.vn` là website chính thức của Tổng đài Quốc gia bảo vệ trẻ em 111 (24/7, miễn cước); Luật Bảo vệ dữ liệu cá nhân **91/2025/QH15** (Điều 24 về dữ liệu trẻ em) + Nghị định **356/2025/NĐ-CP** có hiệu lực từ **01/01/2026**, thay thế Nghị định **13/2023/NĐ-CP** (Điều 11, Điều 20). Đã cập nhật trong `docs/PRIVACY.md`.
 - Quay video demo.

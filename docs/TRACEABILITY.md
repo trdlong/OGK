@@ -37,7 +37,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F1.2 | BB | `Policy.schedule_allowed/seconds_until_schedule_block`, `Enforcer` (khóa ngay), lịch 7×48 `dashboard/src/components/ScheduleGrid.tsx` | U:`test_schedule_half_hour_boundaries`, `test_schedule_across_midnight`, `test_outside_schedule_locks_immediately`; ảnh `time_*` | ✔ (khóa thật ⚙ 5.4) |
 | F1.3 | BB | `core/timekeeper.py` (monotonic, MAX_TICK, persist 10 s), `Timekeeper.is_active` | U:`test_no_counting_when_idle_or_locked`, `test_tick_caps_long_gaps`, `test_accuracy_one_hour_within_30s`, `test_persist_every_10s_loses_at_most_10s`, `test_session_lock.py` (đọc cờ khóa WTSINFOEXW, QĐ19) | ✔ (thật ⚙ 5.5–5.6, 5.9) |
 | F1.4 | BB | `core/enforcer.py` (10/5/1, ân hạn 60 s), `tray/windows/warning.py` | U:`test_warnings_then_grace_then_lock`, `test_grace_is_60_seconds`, `test_bonus_cancels_grace_and_rearms_warnings`; e2e | ✔ |
-| F1.5 | BB | `core/clock_guard.py` | U:`test_clock_rollback_3h_does_not_increase_quota`, `test_clock_rollback_same_day_quota_unchanged`, `test_clock_rollback_across_restart_detected`, `test_server_time_corrects_wall_drift` | ✔ (thật ⚙ 5.7) |
+| F1.5 | BB | `core/clock_guard.py` | U:`test_clock_rollback_3h_does_not_increase_quota`, `test_clock_rollback_same_day_quota_unchanged`, `test_clock_rollback_across_restart_detected`, `test_server_time_corrects_wall_drift`; máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
 | F1.6 | NÊN | `Timekeeper.group_used`, `runtime.group_exhausted`, `AppController` (chặn khi hết ngân sách), `DomainMatcher` (games=budget), trang Ứng dụng | U:`test_group_budget_independent_counters`, `test_category_rules_and_games_budget`; I:`test_08` (kịch bản hết ngân sách) | ✔ |
 | F1.7 | CTT | `models.Task`, `routers/parent.py::create_task/decide_task` (duyệt → lệnh `add_time`), `routers/child.py::report_task`, trang Nhiệm vụ (phụ huynh + trẻ) | I:`test_f17_task_reward_full_flow` | ✔ |
 
@@ -50,8 +50,8 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F2.3 | BB | `dns/proxy.py` (UDP+TCP, cache TTL, timeout), `dns/matcher.py` (hậu tố nhãn, IDN), `platform/base.py::flush_dns_cache` (xóa địa chỉ đã nhớ khi luật đổi), `dns/connection_guard.py` (ngắt trang đang mở vừa bị chặn; ngắt kết nối thật ⚙) | U:`test_connection_guard`, `test_new_policy_flushes_windows_dns_cache`, `test_allowed_answer_is_remembered_at_most_one_minute`, `test_label_suffix_matching`, `test_normalize_case_trailing_dot_and_idn`; I:`test_8_fifty_domains` (**30/30 = 100 %, 0 dương tính giả** — `tests/results/domain_filter_results.csv`), `test_port_in_use_gives_vietnamese_error` | ✔ (cổng 53 ⚙ 2.x) |
 | F2.4 | BB | `server/data/categories.csv` (≥ 200 mục), `services/categories.py`, mặc định `policy_service.DEFAULT_SETTINGS` | U:`test_categories_table_at_least_200_and_no_adult_domains` | ✔ |
 | F2.5 | BB | `dns/safesearch.py`, `DnsResolver.handle` (A của tên đích) | U:`test_safesearch_mapping`; I:`test_tcp_and_safesearch_and_aaaa` | ✔ (`nslookup` thật ⚙ 2.5) |
-| F2.6 | NÊN | `dns/doh.py` (16 điểm cuối + canary), `tools/browser_policy.bat` / `browser_policy_remove.bat` | U:`test_doh_canary_and_endpoints_nxdomain` | ✔ / chính sách trình duyệt ⚙ 3.3 |
-| F2.7 | NÊN | `tools/dns_config.ps1 -Set` (tường lửa chặn 853 + 53 tới DNS công cộng, **trừ DNS thượng nguồn của OGK** — QĐ22), tài khoản chuẩn | U:`test_public_upstream_is_never_blocked`, `test_no_backup_defaults_to_cloudflare_and_exempts_it`; CHUA_KIEM_CHUNG 3.1–3.2 | ⚙ (logic ✔) |
+| F2.6 | NÊN | `dns/doh.py` (16 điểm cuối + canary), `tools/browser_policy.bat` / `browser_policy_remove.bat` | U:`test_doh_canary_and_endpoints_nxdomain` | ✔ (Edge đã thử trong máy ảo; Chrome, Firefox ⚙ 3.3) |
+| F2.7 | NÊN | `tools/dns_config.ps1 -Set` (tường lửa chặn 853 + 53 tới DNS công cộng, **trừ DNS thượng nguồn của OGK** — QĐ22), tài khoản chuẩn | U:`test_public_upstream_is_never_blocked`, `test_no_backup_defaults_to_cloudflare_and_exempts_it`; máy ảo (`tests/results/m3_vuot_rao.md`) | ✔ |
 | F2.8 | CTT | `agent/ogk_agent/dns/http_proxy.py::HttpFilterProxy` (tùy chọn, mặc định tắt, `--http-proxy`): HTTP lọc theo đường dẫn `web.path_block`; HTTPS chỉ theo tên máy trong CONNECT, chuyển nguyên byte, không MITM; thẻ "Chặn theo đường dẫn" trên trang Website | I:`test_http_proxy.py` (5 test) | ✔ |
 
 ## 5. F3 — Ghi nhận và báo cáo
@@ -87,20 +87,20 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F5.4 | `device_service.issue_tokens/refresh/revoke_device` (15 phút, xoay vòng refresh, refresh hết hạn 90 ngày, thu hồi; WS kiểm lại token mỗi 30 s; agent bị gỡ → `runtime.on_revoked` về "chưa ghép đôi") | U:`test_device_token_expiry_refresh_and_revocation`; I:`test_refresh_token_expires_after_90_days`, `test_ws_requires_auth_message_type`, `test_repair_same_machine_revokes_old_device`, `test_removed_device_returns_to_unpaired_and_can_repair` | ✔ |
 | F5.5 | `security/crypto.py` (AES-256-GCM, `EncryptedText`), khóa từ `OGK_DATA_KEY` (`tools/gen_env.py`), băm SHA-256 token/mã; agent `storage/secrets.py` (DPAPI) | U:`test_aes_gcm_roundtrip_and_tamper`, `test_encrypted_columns_not_plaintext_in_db`; I:`test_1` (DPAPI thật trên máy dev) | ✔ |
 | F5.6 | `security/deps.py::owned_child/owned_device`, các truy vấn join `Child.parent_id`, vai trò `parent/child-view/admin` (`/admin/overview`) | I:`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`, `test_admin_role_overview_without_personal_data` | ✔ |
-| F5.7 | ACL `install_agent_service.bat` bước 2 (Users không có quyền trên dữ liệu; chỉ `ipc\` đọc được), giới hạn tần suất cục bộ `ipc/local_api.py` (10 lần/60 s cho `/requests/*`, `/pair`), cảnh báo tài khoản Admin `runtime.start_services`, README mục 5; chính sách cache bị sửa → `fallback_paired_policy` | I:`test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; U:`test_minh_realtime_ipc::test_local_api_rejects_bad_token_and_rate_limits_requests`; CHUA_KIEM_CHUNG 1.6–1.7 | ✔ / ⚙ |
+| F5.7 | ACL `install_agent_service.bat` bước 2 (Users không có quyền trên dữ liệu; chỉ `ipc\` đọc được), giới hạn tần suất cục bộ `ipc/local_api.py` (10 lần/60 s cho `/requests/*`, `/pair`), cảnh báo tài khoản Admin `runtime.start_services`, README mục 5; chính sách cache bị sửa → `fallback_paired_policy` | I:`test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; U:`test_minh_realtime_ipc::test_local_api_rejects_bad_token_and_rate_limits_requests`; máy ảo (`tests/results/m3_vuot_rao.md`) | ✔ |
 | F5.8 | `docs/THREATMODEL.md` (21 mối đe dọa STRIDE T01–T21, gồm "chính trẻ là người tấn công" và "bị lạm dụng làm stalkerware"; checklist ASVS) | — | ✔ |
-| F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon` | ✔ (SCM ⚙ 4.3) |
+| F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`, `test_tray_launch.py`; máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
 
 ## 8. Báo cáo kỹ thuật mạng (M1–M6) — Chặng B
 
 | Mã | Sản phẩm | Trạng thái |
 |---|---|---|
-| M1 | `docs/BaoCaoKyThuatMang.pdf` mục M1: sơ đồ SVG + giải thích 6 bước + hướng dẫn chụp | ✔ (ảnh Wireshark 👤) |
+| M1 | `docs/BaoCaoKyThuatMang.pdf` mục M1: sơ đồ SVG + giải thích 6 bước + ảnh gói tin trong Wireshark | ✔ |
 | M2 | Bảng 4×5 + lý do chọn DNS proxy | ✔ |
-| M3 | 9 kỹ thuật; kết quả thật ghi cho DoH (NXDOMAIN) và F5.9 (test); còn lại 👤 | ✔ / 👤 |
-| M4 | `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` — số đo thật chế độ dev ≥ 30 mẫu (`tests/results/m4/`); chế độ service/LAN 👤 | ✔ / 👤 |
-| M5 | Bảng 3 kịch bản (I:`test_4`, `test_3b`, U:`test_tray_watchdog…`, `test_persist…`); Recovery thật ⚙ | ✔ / ⚙ |
-| M6 | Sơ đồ + cơ chế + bảng ngưỡng | ✔ |
+| M3 | 9 kỹ thuật, 8 kỹ thuật có kết quả thử thật trong máy ảo (`tests/results/m3_vuot_rao.md`); khởi động từ USB chưa thử | ✔ |
+| M4 | `tools/measure_resources.py`, `measure_dns.py`, `measure_policy_latency.py` — số đo thật ≥ 30 mẫu ở chế độ dev và ở dịch vụ trong máy ảo (`tests/results/m4/`, tệp `service_*`) | ✔ |
+| M5 | Bảng 3 kịch bản (I:`test_4`, `test_3b`, U:`test_tray_watchdog…`, `test_persist…`); chạy thật trong máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
+| M6 | Sơ đồ + cơ chế + bảng ngưỡng; lùi 3 giờ thật trong máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
 
 ## 9. Tệp phải nộp (mục 11)
 
@@ -110,7 +110,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | `agent/HUONG_DAN_CAI_DICH_VU.md` | ✔ |
 | `docs/QUYET_DINH_THIET_KE.md`, `docs/CHUA_KIEM_CHUNG.md`, `docs/TRACEABILITY.md` | ✔ (cập nhật tiếp) |
 | `docs/GIAO_THUC.md`, `PRIVACY.md`, `PRIVACY_CHO_EM.md`, `THREATMODEL.md`, `BaoCaoKyThuatMang.pdf` | ✔ Chặng B |
-| `docs/BaoCao.docx` (29 trang tính cả bìa/mục lục/phụ lục; sinh bằng `tools/build_baocao.py`), `docs/AI_USAGE.md` | ✔ Chặng D (bản nháp — nhóm rà và điền phần để trống) |
+| `docs/BaoCao.docx` (30 trang tính cả bìa/mục lục/phụ lục; sinh bằng `tools/build_baocao.py`), `docs/AI_USAGE.md` | ✔ Chặng D (bản nháp — nhóm rà và điền phần để trống) |
 
 ## 10. Kết quả rà danh mục cấm (mục 14 bước 4) — 2026-11-17
 

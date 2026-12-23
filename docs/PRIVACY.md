@@ -372,7 +372,7 @@ Tính tối thiểu dữ liệu: mỗi dòng chỉ gồm trẻ nào, máy nào, 
 
 ## 6. Dữ liệu lưu trên máy tính của trẻ (OGK-Agent)
 
-Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL chỉ cho SYSTEM và Administrators đọc và ghi; tài khoản Users, kể cả tài khoản của trẻ, không có quyền nào. Riêng thư mục con `C:\ProgramData\OGK\ipc` (chỉ chứa `tray_token`) cho Users quyền chỉ đọc để Tray gọi được API cục bộ (`install_agent_service.bat` bước 2). Việc áp ACL trên máy thật cần được kiểm chứng với quyền Admin (`docs/CHUA_KIEM_CHUNG.md` 1.6 đến 1.8). Ở chế độ dev, thư mục dữ liệu là `.\.devdata` và không có ACL. Toàn bộ thư mục bị xóa khi gỡ cài đặt hợp pháp (`uninstall_agent.bat` bước 6).
+Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL chỉ cho SYSTEM và Administrators đọc và ghi; tài khoản Users, kể cả tài khoản của trẻ, không có quyền nào. Riêng thư mục con `C:\ProgramData\OGK\ipc` (chỉ chứa `tray_token`) cho Users quyền chỉ đọc để Tray gọi được API cục bộ (`install_agent_service.bat` bước 2). Đã thử trên máy ảo ngày 23/12/2026: tài khoản `be-thu` đọc `token.bin`, `agent.db` và ghi vào thư mục cài đặt đều bị Windows từ chối (`tests/results/m3_vuot_rao.md`). Ở chế độ dev, thư mục dữ liệu là `.\.devdata` và không có ACL. Toàn bộ thư mục bị xóa khi gỡ cài đặt hợp pháp (`uninstall_agent.bat` bước 6).
 
 ### 6.1. CSDL cục bộ `agent.db` (SQLite, `agent/ogk_agent/storage/local_db.py`)
 
@@ -487,7 +487,7 @@ Phần này tóm tắt; chi tiết ở `docs/THREATMODEL.md`.
 4. Khi xóa hồ sơ trẻ trong lúc máy của trẻ đang tắt, máy bị thu hồi token nhưng không nhận được lệnh xóa bộ đệm. Ảnh hưởng: bộ đệm cục bộ (hàng đợi sự kiện, bộ đếm) còn trên máy đến khi gỡ cài đặt. Đề xuất: agent tự xóa bộ đệm khi nhận phản hồi 401 "thiết bị đã bị thu hồi".
 5. `uninstall_verifier` trên agent là bản băm mật khẩu tại thời điểm ghép đôi; đổi mật khẩu sau đó không cập nhật giá trị này. Ảnh hưởng: gỡ cài đặt ngoại tuyến vẫn dùng mật khẩu cũ. Đề xuất: gửi bản băm mới qua lệnh khi phụ huynh đổi mật khẩu.
 6. Mọi tiến trình chạy dưới tài khoản của trẻ đọc được `ipc/tray_token` (cần để Tray hoạt động). Ảnh hưởng: có thể gửi nhịp "biểu tượng đang hiện" giả và gửi yêu cầu hàng loạt, vì API cục bộ chưa giới hạn tần suất. Đề xuất: xem `docs/THREATMODEL.md`, T09 và T13.
-7. ACL mới của `C:\ProgramData\OGK` (Users không đọc được `agent.db`, `token.bin`) chưa được chạy thật trên máy ảo. Ảnh hưởng: nếu ACL không được áp đúng, rủi ro T07 và T08 quay lại. Đề xuất: kiểm chứng với quyền Admin theo `docs/CHUA_KIEM_CHUNG.md` 1.6 đến 1.8.
+7. ACL của `C:\ProgramData\OGK` là lớp bảo vệ duy nhất cho `agent.db` và `token.bin` trước tài khoản của trẻ (đã thử trên máy ảo, đọc bị từ chối). Ảnh hưởng: nếu trẻ có tài khoản Admin hoặc ACL bị sửa, rủi ro T07 và T08 quay lại. Đề xuất: giữ tài khoản của trẻ là tài khoản chuẩn.
 8. Chưa ghi nhận ý kiến của chính trẻ khi ghép đôi. Ảnh hưởng: xem mục 9. Quyết định: giữ phạm vi hiện tại (thông báo cho trẻ theo NT1 và cam kết của phụ huynh), ghi là hướng phát triển.
 
 ## 14. Đối chiếu với mã và kiểm thử

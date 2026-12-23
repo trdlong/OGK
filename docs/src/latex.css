@@ -84,6 +84,11 @@ p,
 li {
   margin: 0 0 6pt;
 }
+/* Đoạn có tên tệp, tên hàm dài: căn trái để không giãn chữ */
+p:has(code),
+li:has(code) {
+  text-align: left;
+}
 ul,
 ol {
   padding-left: 1.6em;
@@ -174,6 +179,32 @@ figcaption {
   font-size: 9.6pt;
   color: var(--muted);
 }
+/* Nhiều kết quả thử trong một ô của bảng M3 */
+td .kq {
+  margin: 0 0 3pt;
+  text-align: left;
+  text-indent: 0;
+}
+/* Bảng M3 nhiều chữ: cỡ nhỏ hơn để vừa hai trang. Bảng số liệu ngắn: không cắt ngang trang */
+table.day {
+  font-size: 9pt;
+  line-height: 1.25;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+table.day code {
+  font-size: 8.4pt;
+}
+table.lien {
+  break-inside: avoid;
+}
+p:has(+ table.lien) {
+  break-after: avoid;
+}
+.shot {
+  width: 100%;
+  border: 0.6pt solid #9a9a9a;
+}
 .pb {
   break-before: page;
 }
@@ -223,7 +254,7 @@ figcaption {
   margin: 10mm 0 0;
 }
 .titlepage h1 {
-  font-size: 22pt;
+  font-size: 20.5pt;
   font-weight: 700;
   color: #1f4e79;
   margin: 6mm 0 6mm;
