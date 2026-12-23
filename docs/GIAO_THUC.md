@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả giao thức giữa ba thành phần của OGK: **OGK-Server** (FastAPI), **OGK-Agent** (Windows) và **Dashboard** (React), cùng API cục bộ giữa Agent và Tray UI. Mọi endpoint, trường dữ liệu và giới hạn dưới đây được đối chiếu trực tiếp với mã nguồn (không suy đoán). Chỗ nào mã khác đặc tả hoặc còn chưa chắc chắn được đánh dấu **[KHÁC ĐẶC TẢ]** hoặc **[CHƯA CHẮC]** và tổng hợp ở mục 9 (9.1 là các điểm đã sửa trong mã, 9.2–9.3 là giới hạn còn lại).
 
-Mã yêu cầu tham chiếu theo `PROMPT_OGK.md` (P1–P5, F1–F5, NT1–NT6). Bảng đối chiếu đầy đủ: `docs/TRACEABILITY.md`. Lý do thiết kế: `docs/QUYET_DINH_THIET_KE.md` (QĐ5, QĐ6, QĐ8).
+Mã yêu cầu tham chiếu theo đề bài (P1–P5, F1–F5, NT1–NT6). Bảng đối chiếu đầy đủ: `docs/TRACEABILITY.md`. Lý do thiết kế: `docs/QUYET_DINH_THIET_KE.md` (QĐ5, QĐ6, QĐ8).
 
 **Nguồn đối chiếu chính**
 

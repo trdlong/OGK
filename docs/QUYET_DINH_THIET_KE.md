@@ -4,7 +4,7 @@ Mỗi quyết định: bối cảnh → lựa chọn → lý do → hệ quả. 
 
 ## QĐ0. Đối chiếu đề bài
 
-Trong các phiên làm việc 16–20/11/2026, thư mục **chưa có** tệp đề, nên hiện thực bám theo `PROMPT_OGK.md`. Tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được thêm vào repo ngày 22/11/2026 và dùng để rà soát, đối chiếu trong tháng 12. *(Đã chốt: nhóm sử dụng `PROMPT_OGK.md` làm đặc tả chuẩn cho đồ án; điểm nào khác với đề gốc thì ghi bổ sung vào mục này khi nộp.)*
+Trong các phiên làm việc 16–20/11/2026, thư mục **chưa có** tệp đề, nên hiện thực bám theo `PROMPT_OGK.md` (tệp yêu cầu nội bộ của nhóm, xem trong lịch sử commit). Tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được thêm vào repo ngày 22/11/2026 và dùng để rà soát, đối chiếu trong tháng 12. *(Đã chốt: nhóm sử dụng `PROMPT_OGK.md` làm đặc tả chuẩn cho đồ án; điểm nào khác với đề gốc thì ghi bổ sung vào mục này khi nộp.)*
 
 ## QĐ1. Môi trường và thư viện
 

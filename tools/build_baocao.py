@@ -1460,8 +1460,8 @@ def ch_C0_future(r: Report) -> None:
 
 def ch_D0_team(r: Report) -> None:
     r.h1("13. Phân công và tự đánh giá đóng góp")
-    r.p("Nhóm gồm 03 thành viên phân chia khối lượng công việc cân bằng theo 3 mảng chuyên môn độc lập (33,3%/thành viên, tổng 100%, "
-        "chi tiết từng tệp và ma trận RACI tại `workload/README.md`).")
+    r.p("Nhóm gồm 03 thành viên phân chia khối lượng công việc cân bằng theo 3 mảng chuyên môn độc lập (33,3%/thành viên, "
+        "tổng 100%).")
     rows = [[stt, f"**{name}**", mssv, role, pct, "Hoàn thành tốt (nhóm rà soát)"]
             for stt, name, mssv, role, pct in TEAM_MEMBERS]
     rows.append(["", "**Tổng cộng**", "", "Hoàn thiện toàn bộ hệ thống OGK (Server, Agent, Dashboard, Kiểm thử & Tài liệu)", "**100%**", ""])
@@ -1484,7 +1484,6 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ24 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
-        ["`docs/GiaiThichCode.pdf`", "Giải thích từng tệp, từng hàm"],
         ["`docs/AI_USAGE.md`", "Khai báo sử dụng AI"],
         ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 8 vòng chụp"],
         ["`tests/results/`", "Kết quả pytest, bộ tên miền, e2e, số đo M4"],

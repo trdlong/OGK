@@ -1,6 +1,6 @@
 # TRACEABILITY — Đối chiếu yêu cầu ↔ mã ↔ kiểm thử
 
-Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã chạy thật trong phiên phát triển · **⚙ Cần Admin** = mã có, kiểm chứng ở phiên `PROMPT_OGK_SERVICE.md` (xem `docs/CHUA_KIEM_CHUNG.md`) · **👤 Sinh viên** = sinh viên tự làm/điền · **⏳ Chưa** = chưa làm.
+Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã chạy thật trong phiên phát triển · **⚙ Cần Admin** = mã có, kiểm chứng trên máy ảo (xem `docs/CHUA_KIEM_CHUNG.md`) · **👤 Sinh viên** = sinh viên tự làm/điền · **⏳ Chưa** = chưa làm.
 
 Đường dẫn test: `U:` = `tests/unit/`, `I:` = `tests/integration/`. Chạy tất cả: `run_tests.bat`.
 
@@ -110,7 +110,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | `agent/HUONG_DAN_CAI_DICH_VU.md` | ✔ |
 | `docs/QUYET_DINH_THIET_KE.md`, `docs/CHUA_KIEM_CHUNG.md`, `docs/TRACEABILITY.md` | ✔ (cập nhật tiếp) |
 | `docs/GIAO_THUC.md`, `PRIVACY.md`, `PRIVACY_CHO_EM.md`, `THREATMODEL.md`, `BaoCaoKyThuatMang.pdf` | ✔ Chặng B |
-| `docs/BaoCao.docx` (29 trang tính cả bìa/mục lục/phụ lục; sinh bằng `tools/build_baocao.py`), `docs/GiaiThichCode.pdf` (97 trang, 52 câu vấn đáp), `docs/AI_USAGE.md`, `demo/KichBanDemo.md` | ✔ Chặng D (bản nháp — nhóm rà và điền phần để trống) |
+| `docs/BaoCao.docx` (29 trang tính cả bìa/mục lục/phụ lục; sinh bằng `tools/build_baocao.py`), `docs/AI_USAGE.md` | ✔ Chặng D (bản nháp — nhóm rà và điền phần để trống) |
 
 ## 10. Kết quả rà danh mục cấm (mục 14 bước 4) — 2026-11-17
 

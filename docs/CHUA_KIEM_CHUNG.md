@@ -1,6 +1,6 @@
 # Những gì CHƯA được kiểm chứng trong phiên phát triển (cần quyền Admin hoặc thao tác tay)
 
-Phiên phát triển chạy **không có quyền Administrator** trên máy của nhà phát triển (không phải máy ảo). Mọi thứ dưới đây **đã có mã** nhưng **chưa chạy thật**, trừ những mục nêu trong phần cập nhật bên dưới. Tệp này là đầu vào của phiên thứ hai (`PROMPT_OGK_SERVICE.md`, chạy trong terminal Administrator trên **máy ảo** Windows 10/11).
+Phiên phát triển chạy **không có quyền Administrator** trên máy của nhà phát triển (không phải máy ảo). Mọi thứ dưới đây **đã có mã** nhưng **chưa chạy thật**, trừ những mục nêu trong phần cập nhật bên dưới. Các bước này chạy trong terminal Administrator trên **máy ảo** Windows 10/11.
 
 Quy ước: mỗi mục có **Lệnh**, **Mong đợi**, **Tệp mã liên quan**, **Rủi ro đã biết**. Khi kiểm chứng xong, ghi kết quả thật vào cột "Kết quả" của `docs/TRACEABILITY.md`.
 
@@ -123,4 +123,4 @@ Ghi chú: Notepad trên Windows 11 có thể là ứng dụng Store (`WindowsApp
 - Chụp Wireshark cho M1 theo hướng dẫn trong báo cáo kỹ thuật.
 - Thử 9 kỹ thuật vượt rào (M3) và điền kết quả thật.
 - ~~Kiểm chứng tên miền chính thức của Tổng đài 111 (`tongdai111.vn`) và hiệu lực/số điều khoản các văn bản pháp luật được viện dẫn.~~ → **Đã kiểm chứng (19/12/2026):** `tongdai111.vn` là website chính thức của Tổng đài Quốc gia bảo vệ trẻ em 111 (24/7, miễn cước); Luật Bảo vệ dữ liệu cá nhân **91/2025/QH15** (Điều 24 về dữ liệu trẻ em) + Nghị định **356/2025/NĐ-CP** có hiệu lực từ **01/01/2026**, thay thế Nghị định **13/2023/NĐ-CP** (Điều 11, Điều 20). Đã cập nhật trong `docs/PRIVACY.md`.
-- Quay video demo theo `demo/KichBanDemo.md`.
+- Quay video demo.

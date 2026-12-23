@@ -198,7 +198,6 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 |---|---|
 | `docs/BaoCao.docx` | Báo cáo chính |
 | `docs/BaoCaoKyThuatMang.pdf` | Báo cáo kỹ thuật hệ thống và mạng (M1–M6) |
-| `docs/GiaiThichCode.pdf` | Giải thích từng tệp, từng hàm, ngân hàng câu hỏi vấn đáp |
 | `docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md` | Quyền riêng tư cho phụ huynh và cho trẻ |
 | `docs/THREATMODEL.md` | Mô hình mối đe dọa STRIDE + ASVS |
 | `docs/GIAO_THUC.md` | Đặc tả giao thức P1–P5 |
@@ -206,4 +205,3 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | `docs/TRACEABILITY.md` | Đối chiếu yêu cầu ↔ mã ↔ test |
 | `docs/CHUA_KIEM_CHUNG.md` | Những gì cần quyền Admin/thao tác tay để kiểm chứng |
 | `docs/AI_USAGE.md` | Khai báo sử dụng AI |
-| `demo/KichBanDemo.md` | Kịch bản quay video demo |

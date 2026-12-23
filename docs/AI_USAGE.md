@@ -9,7 +9,7 @@
 | Công cụ | **Claude Code** (Anthropic — giai đoạn dựng khung và các phiên đầu) · **Google Antigravity** (phiên 21/12/2026 rà soát, hoàn thiện UI/UX Vòng 7 và đồng bộ tài liệu phần Minh) |
 | Mô hình | **Claude Opus 5.5** (`claude-opus-5-5`), **Claude Opus 5.6** (`claude-opus-5-6`, các phiên từ 22/12) và mô hình ngôn ngữ lớn trong **Google Antigravity** |
 | Thời gian | Nhiều phiên từ 16/11 đến 23/12/2026 (theo lịch sử commit: 16–17/11, 20/11, 05–06/12, 10/12, 19–23/12) |
-| Đầu vào | Tệp yêu cầu `PROMPT_OGK.md` do nhóm soạn. Trong các phiên 16–20/11 **chưa có** tệp đề trong thư mục (xem `docs/QUYET_DINH_THIET_KE.md` QĐ0); tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được nhóm thêm ngày 22/11/2026 và dùng để rà soát, đối chiếu trong các phiên tháng 12 |
+| Đầu vào | Tệp yêu cầu `PROMPT_OGK.md` do nhóm soạn (tệp nội bộ, đã gỡ khỏi bản nộp ngày 23/12/2026 cùng `KichBanDemo.md`, `GiaiThichCode.pdf`, `workload/`; vẫn xem được trong lịch sử commit). Trong các phiên 16–20/11 **chưa có** tệp đề trong thư mục (xem `docs/QUYET_DINH_THIET_KE.md` QĐ0); tệp đề `DoAn_UD_QL_SD_PC_TreEm.pdf` được nhóm thêm ngày 22/11/2026 và dùng để rà soát, đối chiếu trong các phiên tháng 12 |
 | Quyền | AI chạy lệnh trên máy phát triển **không có quyền Administrator**; người dùng cho phép tải Node.js bản zip chính thức (đã kiểm SHA-256) |
 
 ## 2. Phần nào do AI sinh
@@ -54,7 +54,7 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 
 | Việc | Hướng dẫn | Đã làm (nhóm điền) |
 |---|---|---|
-| Hiểu và giải thích được từng tệp, từng hàm | `docs/GiaiThichCode.pdf` + đọc mã | |
+| Hiểu và giải thích được từng tệp, từng hàm | Đọc mã và chú thích đầu mỗi tệp | |
 | Chạy `setup.bat`, `run_demo.bat`, đi hết luồng demo bằng tay (có Tray thật, lớp phủ khóa thật) | README mục 2–3 | |
 | Chạy `run_tests.bat`, chụp ảnh kết quả | README mục 7 | ✔ Đã chạy 125/125 PASSED (21/12/2026); bản mã 23/12/2026 chạy lại 176/176 — ảnh chụp `tests/results/run_tests_window.png` và E2E ĐẠT `tests/results/e2e_demo.txt` |
 | Cài chế độ service trên **máy ảo**, kiểm từng mục | `docs/CHUA_KIEM_CHUNG.md` | |
@@ -63,5 +63,5 @@ Gần như **toàn bộ mã nguồn, kiểm thử, công cụ và bản nháp t�
 | Rà bảng phân loại tên miền | `server/data/categories.csv` | |
 | Kiểm chứng viện dẫn pháp luật và tên miền 111 | `docs/PRIVACY.md` mục 9 | ✔ Đã kiểm chứng 19/12/2026 (`tongdai111.vn`, Luật 91/2025/QH15 Điều 24, NĐ 356/2025/NĐ-CP thay thế NĐ 13/2023/NĐ-CP) |
 | Xác nhận các quyết định thiết kế (P5 fail-closed có giới hạn, "chưa phân loại" cho phép, lịch mặc định không giới hạn…) | `docs/QUYET_DINH_THIET_KE.md` | ✔ Đã chốt 19/12/2026 |
-| Quay video demo | `demo/KichBanDemo.md` | |
+| Quay video demo | Kịch bản nội bộ của nhóm | |
 | Điền phân công và % đóng góp | `docs/BaoCao.docx` mục cuối | |
