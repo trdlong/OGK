@@ -53,10 +53,12 @@ class OGKAgentService(win32serviceutil.ServiceFramework):
     def SvcOtherEx(self, control, event_type, data):  # noqa: N802
         if control != win32service.SERVICE_CONTROL_SESSIONCHANGE or self.runtime is None:
             return
-        if event_type == WTS_SESSION_LOCK:
-            self.runtime.tray["session_locked"] = True
-        elif event_type == WTS_SESSION_UNLOCK:
-            self.runtime.tray["session_locked"] = False
+        # data = (mã phiên,). Chuyển người dùng thì Windows báo khóa cho phiên vừa rời đi: không tính cho phiên đang dùng
+        session = data[0] if isinstance(data, (tuple, list)) and data else None
+        in_front = session is None or session == self.runtime.platform.active_session_id()
+        if event_type in (WTS_SESSION_LOCK, WTS_SESSION_UNLOCK):
+            if in_front:
+                self.runtime.tray["session_locked"] = event_type == WTS_SESSION_LOCK
         elif event_type == WTS_SESSION_LOGON:
             threading.Thread(target=self.runtime.platform.launch_tray, daemon=True).start()
 

@@ -185,3 +185,14 @@ Không chọn đóng trình duyệt hay cài tiện ích vào trình duyệt: c�
 ## QĐ24. Thời lượng ứng dụng tính theo lúc trẻ thật sự dùng máy
 
 Bản cũ lấy giờ tắt trừ giờ mở, nên Edge mở qua đêm thành hơn 10 tiếng, và ứng dụng mở quá 24 giờ sinh sự kiện bị máy chủ từ chối làm kẹt cả hàng đợi. Nay chỉ cộng khi bộ đếm giờ (F1.3) cũng đang đếm. Ứng dụng đang mở được chốt một sự kiện `app_stop` sau mỗi 10 phút dùng, để báo cáo có số liệu mà không phải đợi tắt; "số lần" đếm theo `app_start`.
+
+## QĐ25. Biểu tượng OGK theo đúng người đang ngồi trước máy
+
+Phát hiện khi chuẩn bị quay demo trên máy ảo ngày 24/12/2026: chuyển từ tài khoản bố mẹ sang tài khoản con thì khay của con không có OGK. Rà mã thấy hai chỗ sai:
+
+- Agent chưa ghép đôi không canh biểu tượng, nên Tray mất là không mở lại.
+- Windows cho nhiều tài khoản đăng nhập cùng lúc. Tray ở tài khoản nền vẫn gửi nhịp tim, agent tưởng người đang ngồi trước máy cũng thấy biểu tượng và vẫn thu thập (trái F5.9).
+
+Sửa: nhịp tim kèm mã phiên Windows (`session_id`), agent chỉ tính nhịp của phiên đang ở trước màn hình. Đăng nhập hoặc chuyển người dùng thì mở Tray ngay cho phiên đó. Chưa ghép đôi vẫn mở lại Tray sau 15 giây nhưng không tự dừng, vì lúc đó chưa thu gì. Ở màn hình đăng nhập, agent không tự dừng và không thu.
+
+Đánh đổi: khi máy đang khóa, người vừa đăng nhập có tối đa 15 giây trước khi dịch vụ ngắt phiên, để Tray kịp mở lớp phủ khóa.

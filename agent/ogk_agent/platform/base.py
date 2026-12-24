@@ -130,6 +130,14 @@ class Platform(ABC):
     def session_locked(self) -> bool:
         return bool(query_session_locked(self.console_session_id()))
 
+    def active_session_id(self) -> int | None:
+        """Phiên Windows đang ở trước màn hình. None = không phân biệt phiên (chế độ dev chỉ có một phiên)."""
+        return None
+
+    def user_signed_in(self) -> bool:
+        """Có ai đang đăng nhập ở phiên trước màn hình không (màn hình đăng nhập thì chưa có ai để hiện biểu tượng)."""
+        return True
+
     @abstractmethod
     def launch_tray(self) -> bool:
         """Thử mở Tray UI trong phiên người dùng (F5.9). Trả True nếu đã gọi được lệnh mở."""

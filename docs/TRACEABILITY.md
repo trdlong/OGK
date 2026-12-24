@@ -89,7 +89,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | F5.6 | `security/deps.py::owned_child/owned_device`, các truy vấn join `Child.parent_id`, vai trò `parent/child-view/admin` (`/admin/overview`) | I:`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`, `test_admin_role_overview_without_personal_data` | ✔ |
 | F5.7 | ACL `install_agent_service.bat` bước 2 (Users không có quyền trên dữ liệu; chỉ `ipc\` đọc được), giới hạn tần suất cục bộ `ipc/local_api.py` (10 lần/60 s cho `/requests/*`, `/pair`), cảnh báo tài khoản Admin `runtime.start_services`, README mục 5; chính sách cache bị sửa → `fallback_paired_policy` | I:`test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; U:`test_minh_realtime_ipc::test_local_api_rejects_bad_token_and_rate_limits_requests`; máy ảo (`tests/results/m3_vuot_rao.md`) | ✔ |
 | F5.8 | `docs/THREATMODEL.md` (21 mối đe dọa STRIDE T01–T21, gồm "chính trẻ là người tấn công" và "bị lạm dụng làm stalkerware"; checklist ASVS) | — | ✔ |
-| F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`, `test_tray_launch.py`; máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
+| F5.9 | `runtime._watch_tray` (15 s mở lại, 60 s tự dừng), `runtime._note_session` (chuyển người dùng, QĐ25), `runtime.collecting`, `service.py` (os._exit(3) → Recovery) | U:`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`, `test_tray_launch.py`, `test_tray_sessions.py`; máy ảo (`tests/results/m5_m6_may_ao.md`) | ✔ |
 
 ## 8. Báo cáo kỹ thuật mạng (M1–M6) — Chặng B
 

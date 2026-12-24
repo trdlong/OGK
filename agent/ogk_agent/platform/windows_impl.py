@@ -22,6 +22,9 @@ from .base import Platform, close_tcp_connections
 
 log = logging.getLogger("ogk.platform.service")
 
+NO_SESSION = 0xFFFFFFFF           # WTSGetActiveConsoleSessionId: không có phiên nào ở màn hình
+ERROR_NO_TOKEN = 1008             # WTSQueryUserToken: phiên đang ở màn hình đăng nhập
+ERROR_CTX_WINSTATION_NOT_FOUND = 7022
 PROGRAM_DATA = Path(os.environ.get("ProgramData", r"C:\ProgramData")) / "OGK"
 
 
@@ -48,6 +51,23 @@ class WindowsServicePlatform(Platform):
     def console_session_id(self) -> int:
         import win32ts
         return win32ts.WTSGetActiveConsoleSessionId()
+
+    def active_session_id(self) -> int | None:
+        session = self.console_session_id()
+        return None if session == NO_SESSION else session
+
+    def user_signed_in(self) -> bool:
+        session = self.active_session_id()
+        if session is None:
+            return False
+        import pywintypes
+        import win32ts
+        try:
+            win32ts.WTSQueryUserToken(session).Close()  # chỉ xem có người đăng nhập không, không đọc tên hay dữ liệu gì
+            return True
+        except pywintypes.error as exc:
+            # Lỗi khác thì coi như có người: thà tự dừng theo F5.9 còn hơn chạy mà không ai thấy biểu tượng
+            return exc.winerror not in (ERROR_NO_TOKEN, ERROR_CTX_WINSTATION_NOT_FOUND)
 
     def launch_tray(self) -> bool:
         """Mở Tray UI dưới quyền NGƯỜI DÙNG (không phải SYSTEM) trong phiên đang hoạt động."""

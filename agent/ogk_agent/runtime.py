@@ -123,8 +123,10 @@ class AgentRuntime:
         self._running_groups: set[str] = set()
         self._counting = True  # nhịp gần nhất có tính giờ không (con có đang thật sự dùng máy)
         self.tray = {"last_beat": None, "idle_sec": 0.0, "session_locked": False, "icon_visible": False,
-                     "overlay_visible": False, "pid": None}
+                     "overlay_visible": False, "pid": None, "session_id": None}
         self._start_mono = mono()
+        self._front: tuple[bool, int | None] | None = None  # (có người đăng nhập, mã phiên) ở nhịp trước
+        self._front_since = self._start_mono
         self._last_tray_launch = 0.0
         self._tray_missing_reported = False
         self._last_disconnect = 0.0
@@ -496,36 +498,60 @@ class AgentRuntime:
 
     # ================= Tray (F5.9, NT1) =================
     def tray_beat(self, data: dict) -> None:
+        session, active = data.get("session_id"), self.platform.active_session_id()
+        if session is not None and active is not None and session != active:
+            return  # Tray của tài khoản đang ở nền: người ngồi trước máy không thấy biểu tượng đó
         with self._lock:
             self.tray.update({"last_beat": self.mono(), "idle_sec": float(data.get("idle_sec", 0)),
                               "session_locked": bool(data.get("session_locked", False)),
                               "icon_visible": bool(data.get("icon_visible", False)),
                               "overlay_visible": bool(data.get("overlay_visible", False)),
-                              "pid": data.get("pid")})
+                              "pid": data.get("pid"), "session_id": session})
 
     def tray_alive(self) -> bool:
         last = self.tray["last_beat"]
-        return last is not None and self.mono() - last <= self.cfg.tray_beat_timeout and self.tray["icon_visible"]
+        if last is None or self.mono() - last > self.cfg.tray_beat_timeout or not self.tray["icon_visible"]:
+            return False
+        session, active = self.tray["session_id"], self.platform.active_session_id()
+        return session is None or active is None or session == active
 
     def collecting(self) -> bool:
         """F5.9: KHÔNG có đường chạy nào thu dữ liệu khi không có biểu tượng khay."""
         return (not self.tray_required) or self.tray_alive()
 
-    def _watch_tray(self, now_mono: float) -> None:
+    def _note_session(self, now_mono: float) -> None:
+        """Vừa đăng nhập hoặc chuyển người dùng → mở Tray ngay cho phiên mới, không đợi 15 giây (NT1)."""
+        signed_in = self.platform.user_signed_in()
+        front = (signed_in, self.platform.active_session_id())
+        if front == self._front:
+            return
+        first, self._front, self._front_since = self._front is None, front, now_mono
+        if first:
+            return  # agent vừa chạy: nơi khởi động agent đã mở Tray
+        self.tray["session_locked"] = False  # cờ khóa thuộc phiên cũ
+        if self.tray_required and signed_in and not self.tray_alive():
+            self._last_tray_launch = now_mono
+            self.platform.launch_tray()
+
+    def _watch_tray(self, now_mono: float, may_stop: bool = True) -> None:
+        """may_stop=False khi chưa ghép đôi: vẫn mở lại biểu tượng, nhưng không tự dừng vì chưa thu gì cả."""
         if not self.tray_required:
             return
+        if not self.platform.user_signed_in():
+            self._front_since = now_mono  # màn hình đăng nhập: chưa có ai để hiện biểu tượng, cũng không thu gì
+            return
         last = self.tray["last_beat"]
-        age = now_mono - (last if last is not None else self._start_mono)
+        age = now_mono - max(last if last is not None else self._start_mono, self._front_since)
         if self.tray_alive():
             self._tray_missing_reported = False
             return
         if age > self.cfg.tray_beat_timeout and now_mono - self._last_tray_launch > self.cfg.tray_beat_timeout:
             self._last_tray_launch = now_mono
-            if not self._tray_missing_reported:
+            if may_stop and not self._tray_missing_reported:
                 self.add_incident({"type": "tray_missing", "age_sec": int(age)})
                 self._tray_missing_reported = True
             self.platform.launch_tray()
-        if age > self.cfg.tray_stop_timeout:
+        if may_stop and age > self.cfg.tray_stop_timeout:
             log.error("Không hiển thị được biểu tượng khay sau %d giây — ngừng thu thập và tự dừng (F5.9)", int(age))
             self.add_incident({"type": "agent_self_stop", "reason": "no_tray_icon", "age_sec": int(age)})
             try:
@@ -561,8 +587,10 @@ class AgentRuntime:
         local = self.policy.local_time(trusted)
         day = local.date().isoformat()
         self.timekeeper.roll_day(day)
+        self._note_session(now_mono)
         if not self.paired:
             self.status = Decision("unpaired")
+            self._watch_tray(now_mono, may_stop=False)
             return self.status
         paused = self.is_paused()
         self._check_expiry()
@@ -625,6 +653,10 @@ class AgentRuntime:
         if self.status.state != "locked" or self.platform.name != "service":
             return
         if self.tray["overlay_visible"] and self.tray_alive():
+            return
+        # Màn hình đăng nhập thì không có gì để khóa; vừa đăng nhập thì chờ Tray kịp mở lớp phủ
+        if not self.platform.user_signed_in() or (
+                self._front_since > self._start_mono and now_mono - self._front_since < self.cfg.tray_beat_timeout):
             return
         if now_mono - self._last_disconnect >= 5:
             self._last_disconnect = now_mono

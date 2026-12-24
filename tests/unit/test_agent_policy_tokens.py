@@ -87,6 +87,12 @@ class FakePlatform:
     def session_locked(self):
         return False
 
+    def active_session_id(self):
+        return None
+
+    def user_signed_in(self):
+        return True
+
     def disconnect_session(self):
         pass
 

@@ -259,6 +259,7 @@ class TrayApp:
                     "session_locked": bool(query_session_locked(current_session_id())),
                     "icon_visible": bool(self.icon.visible),
                     "overlay_visible": bool(self.lock_overlay and self.lock_overlay.visible()),
+                    "session_id": current_session_id(),
                     "pid": os.getpid()})
             except ConnectionError:
                 pass

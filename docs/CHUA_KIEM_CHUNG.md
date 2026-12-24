@@ -23,6 +23,8 @@ Chiều 23/12/2026 thử thêm bằng bộ đo tự động, cũng trong máy �
 - Lùi đồng hồ 3 giờ bằng quyền Admin: thời gian còn lại không tăng, nhật ký có `incident.clock_tamper` (lệch −10800 giây) (mục 5.7).
 - Kết thúc dịch vụ bằng quyền Admin 3 lần: chạy lại và chặn được web sau 60,7 / 60,7 / 60,7 giây, bộ đếm mất khoảng 5 đến 10 giây (mục 5.8).
 
+Ngày 24/12/2026 sửa lỗi khay của `be-thu` không có biểu tượng sau khi chuyển từ tài khoản bố mẹ sang (QĐ25). Bản sửa đã chạy trên máy ảo: khởi động lại rồi đăng nhập `be-thu` thì biểu tượng và cửa sổ nhập mã hiện. Trường hợp chuyển qua lại khi cả hai tài khoản cùng đang đăng nhập mới chạy bằng unit test (`test_tray_sessions.py`), chưa thử trên máy ảo.
+
 Các mục còn lại trong tệp này vẫn chưa kiểm chứng: Chrome và Firefox thật (3.3, 3.4), khởi động vào Safe Mode và từ USB (3.6), khóa máy bằng `WTSDisconnectSession` (5.2), sai số đếm giờ 60 phút (5.9), chặn ứng dụng đổi tên (6), gỡ cài đặt (7), proxy HTTP tùy chọn (7b).
 
 ## 0. Chuẩn bị máy ảo
