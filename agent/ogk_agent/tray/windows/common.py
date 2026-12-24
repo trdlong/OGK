@@ -35,6 +35,14 @@ def fit_height(win: ctk.CTkToplevel, width: int, min_height: int = 0) -> None:
     win.geometry(f"{width}x{h}")
 
 
+def center(win: ctk.CTkToplevel) -> None:
+    """Đưa cửa sổ ra giữa màn hình (trước đây Windows tự đặt, form xin giờ nằm lệch một góc trên màn khóa)."""
+    win.update_idletasks()
+    x = (win.winfo_screenwidth() - win.winfo_width()) // 2
+    y = (win.winfo_screenheight() - win.winfo_height()) // 2
+    win.geometry(f"+{max(0, x)}+{max(0, y)}")
+
+
 def title_label(parent, text: str, color: str = theme.PRIMARY, size: int = 24, wrap: int = 410,
                 justify: str = "left"):
     # wrap phải NHỎ hơn bề rộng thật của khung chứa, nếu không chữ bị cắt mất hai đầu thay vì xuống dòng

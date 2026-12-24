@@ -7,10 +7,14 @@ còn có dự phòng ngắt phiên (WTSDisconnectSession).
 """
 from __future__ import annotations
 
+import ctypes
+
 import customtkinter as ctk
 
 from .. import theme
-from .common import big_button, body_label, mascot, title_label  # noqa: F401
+from .common import big_button, body_label, mascot, title_label
+
+RDW_INVALIDATE, RDW_ALLCHILDREN = 0x1, 0x80
 
 # Dự phòng khi agent không gửi unlock_text (bản cũ). "quota" để trống: tiêu đề đã nói "Hẹn gặp lại ngày mai!"
 WHEN_TEXT = {
@@ -33,7 +37,7 @@ class LockOverlay:
                  demo: bool = False, on_dismiss=None, unlock_text: str | None = None):
         self.win = ctk.CTkToplevel(master)
         theme.set_window_icon(self.win)
-        self.win.configure(fg_color=theme.BG)
+        self.win.configure(fg_color=theme.BG if demo else theme.PRIMARY_SOFT)
         if demo:
             self.win.title("OGK — Màn hình khóa (giả lập máy của trẻ — chế độ demo)")
             self.win.geometry("820x760")
@@ -55,17 +59,19 @@ class LockOverlay:
             self.win.attributes("-fullscreen", True)
             self.win.attributes("-topmost", True)
             self.win.protocol("WM_DELETE_WINDOW", lambda: None)  # nút X không đóng; Alt+F4/Task Manager vẫn được
-        wrap = ctk.CTkFrame(self.win, fg_color=theme.SURFACE, corner_radius=28)
+        wrap = ctk.CTkFrame(self.win, fg_color=theme.SURFACE, corner_radius=28, border_width=1,
+                            border_color=theme.NEUTRAL)
         wrap.place(relx=0.5, rely=0.55 if demo else 0.5, anchor="center")
         inner = ctk.CTkFrame(wrap, fg_color=theme.SURFACE)
-        inner.pack(padx=48, pady=36)
-        mascot(inner, "sleep", 120, bg=theme.SURFACE).pack()
+        inner.pack(padx=52, pady=38)
+        mascot(inner, "sleep", 132, bg=theme.SURFACE).pack()
         # Căn giữa cả khối chữ (trước: tiêu đề hai dòng căn trái trong một thẻ căn giữa)
-        title_label(inner, reason_text or "Máy đang tạm nghỉ.", size=30, wrap=460, justify="center").pack(pady=(12, 4))
+        title_label(inner, reason_text or "Máy đang tạm nghỉ.", size=32, wrap=500, justify="center").pack(pady=(14, 4))
         when = WHEN_TEXT.get(reason, "") if unlock_text is None else unlock_text
         if when:
-            body_label(inner, when, size=18, wrap=460, justify="center").pack()
-        body_label(inner, f"Luật do {owner} đặt.", size=15, color=theme.MUTED).pack(pady=(4, 16))
+            body_label(inner, when, size=19, wrap=500, justify="center").pack()
+        body_label(inner, f"Luật do {owner} đặt. Bài em đang làm vẫn còn nguyên.", size=15, color=theme.MUTED,
+                   wrap=500, justify="center").pack(pady=(6, 20))
         big_button(inner, "Xin bố mẹ thêm giờ", on_more_time, "sun").pack(fill="x", pady=(0, 18))
         em = ctk.CTkFrame(inner, fg_color=theme.PRIMARY_SOFT, corner_radius=16)
         em.pack(fill="x")
@@ -76,9 +82,17 @@ class LockOverlay:
             cell = ctk.CTkFrame(grid, fg_color=theme.SURFACE, corner_radius=12)
             cell.grid(row=0, column=i, padx=4, sticky="nsew")
             ctk.CTkLabel(cell, text=num, text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 26, "bold")).pack(padx=10, pady=(6, 0))
-            ctk.CTkLabel(cell, text=label, text_color=theme.INK, font=(theme.BODY_FONT, 12), wraplength=90).pack(
+            ctk.CTkLabel(cell, text=label, text_color=theme.INK, font=(theme.BODY_FONT, 13), wraplength=92).pack(
                 padx=6, pady=(0, 6))
-            grid.grid_columnconfigure(i, weight=1)
+            grid.grid_columnconfigure(i, weight=1, uniform="so", minsize=104)  # năm ô rộng bằng nhau
+
+    def repaint(self) -> None:
+        """Bảo Windows vẽ lại cả lớp phủ. Phiên vừa bị ngắt rồi nối lại thì phần đang vẽ dở bị mất, lộ hình nền."""
+        try:
+            ctypes.windll.user32.RedrawWindow(ctypes.c_void_p(self.win.winfo_id()), None, None,
+                                              RDW_INVALIDATE | RDW_ALLCHILDREN)
+        except (OSError, AttributeError):
+            pass
 
     def visible(self) -> bool:
         try:

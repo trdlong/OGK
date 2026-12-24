@@ -197,4 +197,6 @@ Phát hiện khi chuẩn bị quay demo trên máy ảo ngày 24/12/2026: chuy�
 
 Sửa: nhịp tim kèm mã phiên Windows (`session_id`), agent chỉ tính nhịp của phiên đang ở trước màn hình. Đăng nhập hoặc chuyển người dùng thì mở Tray ngay cho phiên đó. Chưa ghép đôi vẫn mở lại Tray sau 15 giây nhưng không tự dừng, vì lúc đó chưa thu gì. Ở màn hình đăng nhập, agent không tự dừng, không thu và không tính giờ (F1.3), vì chưa có ai dùng máy.
 
+Cùng ngày phát hiện lỗi thứ ba: bố mẹ bấm Khóa ngay thì dịch vụ ngắt phiên Windows liền, con bị đẩy ra màn hình đăng nhập và lớp phủ bị vẽ dở. Lý do là Tray báo "lớp phủ đã hiện" theo nhịp 5 giây, còn dịch vụ kiểm ngay giây đầu. Nay Tray báo ngay khi mở lớp phủ, dịch vụ chờ 12 giây kể từ lúc khóa rồi mới dùng tới cách ngắt phiên.
+
 Đánh đổi: khi máy đang khóa, người vừa đăng nhập có tối đa 15 giây trước khi dịch vụ ngắt phiên, để Tray kịp mở lớp phủ khóa.

@@ -136,6 +136,23 @@ def test_paired_agent_still_stops_when_the_child_has_no_icon(box):
     assert rt.self_stop
 
 
+def test_locking_does_not_sign_the_child_out(box, monkeypatch):
+    """Lỗi 24/12/2026: bố mẹ bấm Khóa ngay thì dịch vụ ngắt phiên Windows liền, dù lớp phủ khóa vẫn mở được."""
+    rt, plat, run = box
+    monkeypatch.setattr(AgentRuntime, "paired", property(lambda self: True))
+    beat = lambda overlay: rt.tray_beat({"icon_visible": True, "session_id": PARENT,  # noqa: E731
+                                         "overlay_visible": overlay})
+    rt.enforcer.lock_now()
+    for second in range(40):
+        if second % 5 == 0:                 # nhịp đầu gửi trước khi lớp phủ kịp mở
+            beat(second > 0)
+        run(1)
+    assert rt.status.state == "locked" and plat.disconnects == 0
+    beat(False)                             # lớp phủ bị đóng khi đang khóa → vẫn có lớp dự phòng như thiết kế
+    run(1)
+    assert plat.disconnects == 1
+
+
 def test_lock_fallback_waits_for_the_new_sessions_overlay(box):
     rt, plat, run = box
     plat.session = CHILD

@@ -146,6 +146,7 @@ class TrayApp:
         self.home_auto_opened = False
         self.icon = pystray.Icon("OGK", make_icon(STATE_COLORS["unpaired"]), "OGK", menu=self._menu())
         self._stop = threading.Event()
+        self._beat_now = threading.Event()  # lớp phủ vừa mở/đóng: báo agent ngay, không đợi hết 5 giây
 
     # ---------- menu khay ----------
     def _menu(self):
@@ -264,7 +265,8 @@ class TrayApp:
                     "pid": os.getpid()})
             except ConnectionError:
                 pass
-            self._stop.wait(5)
+            self._beat_now.wait(5)
+            self._beat_now.clear()
 
     def poll(self):
         try:
@@ -311,17 +313,23 @@ class TrayApp:
             # demo: chỉ mở lại khi cửa sổ thật sự bị hủy (thu nhỏ thì để yên); máy thật: mở lại nếu bị che/đóng
             gone = self.lock_overlay is None or not (
                 self.lock_overlay.win.winfo_exists() if demo else self.lock_overlay.visible())
-            if not dismissed and gone:
+            if not gone:
+                self.lock_overlay.repaint()
+            elif not dismissed:
+                if self.lock_overlay is not None:
+                    self.lock_overlay.close()  # không để hai lớp phủ chồng nhau
                 self.lock_overlay = LockOverlay(self.root, s.get("reason", ""), s.get("reason_text", ""),
                                                 s.get("rule_owner", "Bố mẹ"), s.get("emergency_numbers", []),
                                                 self.open_more_time, demo=demo,
                                                 on_dismiss=lambda: setattr(self, "lock_dismissed", lock_key),
                                                 unlock_text=s.get("unlock_text"))
+                self.root.after(300, self._beat_now.set)
         else:
             self.lock_dismissed = None
             if self.lock_overlay is not None:
                 self.lock_overlay.close()
                 self.lock_overlay = None
+                self._beat_now.set()
         if s.get("state") == "grace":
             if self.grace_window is None or not self.grace_window.win.winfo_exists():
                 self.grace_window = GraceWindow(self.root, lambda: self.status.get("grace_left", 0),
@@ -372,4 +380,5 @@ class TrayApp:
             self.root.mainloop()
         finally:
             self._stop.set()
+            self._beat_now.set()
             self.icon.stop()

@@ -12,7 +12,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import (base_window, big_button, body_label, choice_buttons, fit_height, mascot, run_async,
+from .common import (base_window, big_button, body_label, center, choice_buttons, fit_height, mascot, run_async,
                      title_label)
 
 REASONS = ["Em đang làm dở bài tập", "Em muốn xem nốt video học", "Em đang nói chuyện với ông bà", "Lý do khác"]
@@ -94,6 +94,7 @@ class MoreTimeWindow(_SendWindow):
             big_button(f, "Em biết rồi", self.close).pack(fill="x")
             self.win.bind("<Escape>", lambda _e: self.close())
             fit_height(self.win, 480)
+            center(self.win)
             return
         title_label(f, "Em muốn xin thêm bao lâu?").pack(anchor="w")
         self.minutes = choice_buttons(f, list(MINUTE_CHOICES), "15 phút")
@@ -110,6 +111,7 @@ class MoreTimeWindow(_SendWindow):
         self.spacer.pack(fill="x")
         self._build_send(f, self.LABEL)
         fit_height(self.win, 480)
+        center(self.win)
 
     def _reason_changed(self, value: str):
         # Ô viết thêm chỉ cần khi chọn "Lý do khác"

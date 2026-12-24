@@ -48,6 +48,7 @@ log = logging.getLogger("ogk.runtime")
 
 # Một lần mở trang sinh ra nhiều kết nối (Edge thử https 2–8 lần rồi mới sang http) → gộp thành một lần báo.
 BLOCK_NOTIFY_GAP_SEC = 3
+LOCK_OVERLAY_GRACE_SEC = 12  # Tray báo "lớp phủ đã hiện" theo nhịp 5 giây: chờ hơn hai nhịp rồi mới coi là không hiện được
 BLOCK_NOTIFY_WINDOW_SEC, BLOCK_NOTIFY_MAX = 120, 8  # một trang: tối đa 8 lần báo trong 2 phút
 APP_SCAN_MAX_GAP = 10  # hai lượt quét ứng dụng cách nhau lâu hơn 10 giây (máy ngủ) thì chỉ tính 10 giây
 
@@ -131,6 +132,7 @@ class AgentRuntime:
         self._last_tray_launch = 0.0
         self._tray_missing_reported = False
         self._last_disconnect = 0.0
+        self._locked_since: float | None = None
         self._last_persist = mono()
         self.self_stop = False
         self._stop = threading.Event()
@@ -654,10 +656,19 @@ class AgentRuntime:
                         "Em đã dùng máy 20 phút. Hãy nhìn ra xa khoảng 6 mét trong 20 giây nhé!")
 
     def _lock_fallback(self, now_mono: float) -> None:
-        """Chế độ service: đang khóa mà lớp phủ không hiển thị → ngắt phiên, lặp lại mỗi 5 giây."""
+        """Chế độ service: đang khóa mà lớp phủ không hiển thị → ngắt phiên, lặp lại mỗi 5 giây.
+
+        Vừa khóa thì phải chờ Tray mở lớp phủ và báo về. Bản cũ ngắt phiên ngay giây đầu: em bị đẩy ra màn hình đăng
+        nhập, và lớp phủ đang vẽ dở bị thủng một lỗ (lỗi 24/12/2026).
+        """
         if self.status.state != "locked" or self.platform.name != "service":
+            self._locked_since = None
             return
+        if self._locked_since is None:
+            self._locked_since = now_mono
         if self.tray["overlay_visible"] and self.tray_alive():
+            return
+        if now_mono - self._locked_since < LOCK_OVERLAY_GRACE_SEC:
             return
         # Màn hình đăng nhập thì không có gì để khóa; vừa đăng nhập thì chờ Tray kịp mở lớp phủ
         if not self.platform.user_signed_in() or (
