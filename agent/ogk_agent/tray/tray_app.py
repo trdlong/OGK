@@ -135,7 +135,8 @@ class TrayApp:
         self.lock_overlay: LockOverlay | None = None
         self.lock_dismissed: str | None = None  # chế độ dev: người demo đã đóng cửa sổ khóa giả lập
         self.grace_window: GraceWindow | None = None
-        self.block_windows: dict[str, BlockWindow] = {}
+        self.block_windows: dict[str, BlockWindow] = {}  # ứng dụng bị chặn → cửa sổ
+        self.site_window: BlockWindow | None = None  # trang web bị chặn: một cửa sổ cho mọi trang
         self.pair_window: PairWindow | None = None
         self.home: ChildHomeWindow | None = None
         # Mỗi loại cửa sổ chỉ mở MỘT bản: bấm lại thì đưa cửa sổ đang mở lên trước, không chồng nhiều cửa sổ
@@ -333,11 +334,17 @@ class TrayApp:
         kind = n.get("kind")
         if kind == "warning":
             WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time)
-        elif kind in ("blocked_app", "blocked_domain"):
-            subject = n.get("app") or n.get("domain") or ""
+        elif kind == "blocked_domain":
+            site, reason, ts = n.get("domain", ""), n.get("message", ""), float(n.get("ts", 0))
+            if self.site_window is not None and self.site_window.win.winfo_exists():
+                self.site_window.add_site(site, reason, ts)
+            else:
+                self.site_window = BlockWindow(self.root, kind, site, reason, self.open_wrong_block, ts)
+        elif kind == "blocked_app":
+            subject = n.get("app", "")
             old = self.block_windows.pop(subject, None)
             if old is not None and old.win.winfo_exists():
-                self.block_windows[subject] = old  # cửa sổ của trang này còn đang mở: đưa lên trên, không mở thêm
+                self.block_windows[subject] = old  # cửa sổ của ứng dụng này còn đang mở: đưa lên trên, không mở thêm
                 old.win.lift()
                 return
             self.block_windows[subject] = BlockWindow(self.root, kind, subject, n.get("message", ""),

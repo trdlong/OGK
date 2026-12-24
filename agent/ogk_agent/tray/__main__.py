@@ -26,6 +26,7 @@ def demo_windows(seconds: float = 1.5) -> int:
     root = ctk.CTk()
     root.withdraw()
     noop = lambda *a, **k: {"ok": True}  # noqa: E731
+    SOCIAL = "Trang thuộc nhóm “Mạng xã hội”. Mẹ đã đặt luật chặn nhóm này."
     emergency = [["111", "Tổng đài bảo vệ trẻ em"], ["112", "Cứu nạn"], ["113", "Công an"], ["114", "Cứu hỏa"],
                  ["115", "Cấp cứu"]]
     reqs = [{"id": 2, "kind": "more_time", "minutes": 15, "status": "approved",
@@ -39,6 +40,12 @@ def demo_windows(seconds: float = 1.5) -> int:
         w.update(base | over)
         return w
 
+    def embedded(master):
+        w = BlockWindow(master, "blocked_domain", "tiktok.com", SOCIAL, noop, 0.0)
+        for i, d in enumerate(("kakao.com", "line.me", "reddit.com", "pinterest.com", "facebook.com")):
+            w.add_site(d, SOCIAL, 0.2 * i)
+        return w
+
     factories = [
         ("home_active", lambda: home(state="active", state_text="Đang dùng máy")),
         ("home_grace", lambda: home(state="grace", state_text="Sắp hết giờ — em lưu bài nhé", grace_left=42)),
@@ -50,6 +57,7 @@ def demo_windows(seconds: float = 1.5) -> int:
                                           "Trò chơi này đang tạm nghỉ. Bố mẹ đã đặt luật: chỉ chơi game sau 5 giờ chiều.", noop)),
         ("block_domain", lambda: BlockWindow(root, "blocked_domain", "tiktok.com",
                                              "Trang thuộc nhóm “Mạng xã hội”. Mẹ đã đặt luật chặn nhóm này.", noop)),
+        ("block_embedded", lambda: embedded(root)),
         ("more_time", lambda: MoreTimeWindow(root, noop, [{"kind": "more_time", "status": "approved",
                                                            "response_message": "Mẹ đồng ý nhé!"}])),
         ("more_time_waiting", lambda: MoreTimeWindow(root, noop, [{"kind": "more_time", "minutes": 15,
