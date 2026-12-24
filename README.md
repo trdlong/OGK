@@ -164,11 +164,9 @@ Phạm vi sử dụng hợp pháp: OGK chỉ dành cho **cha mẹ/người giám
 
 ## 7. Kiểm thử
 
-```bash
-run_tests.bat
-```
+Nhấp đúp **`run_tests.bat`** (khoảng 2 phút), hoặc chạy trực tiếp `.venv\Scripts\python -m pytest -v`. Bộ kiểm thử có **185 bài** (114 unit + 71 tích hợp), lần chạy ngày 24/12/2026 đạt 185/185: [ảnh kết quả](tests/results/run_tests_window.png).
 
-Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet, không cần Admin (DNS thượng nguồn được giả lập). Kết quả: `tests/results/pytest_output.txt`, `junit.xml`, `summary.txt`, `domain_filter_results.csv`.
+Không cần Internet, không cần Admin (DNS thượng nguồn được giả lập). Kết quả: `tests/results/pytest_output.txt`, `junit.xml`, `summary.txt`, `domain_filter_results.csv`.
 
 ## 8. Xử lý sự cố thường gặp
 
@@ -176,12 +174,12 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 |---|---|
 | `setup.bat` báo không tìm thấy Python | Cài Python 3.11+ từ python.org, tick "Add to PATH", mở lại cửa sổ |
 | Lỗi khi `pip install` | Kiểm tra mạng/proxy rồi chạy lại `setup.bat` |
-| Cổng 8443 đang bị chiếm | `netstat -ano | findstr :8443` → dừng tiến trình đó, hoặc đổi `OGK_PORT` trong `.env` |
+| Cổng 8443 đang bị chiếm | `netstat -ano \| findstr :8443` để xem chương trình nào đang giữ cổng, tắt chương trình đó rồi chạy lại. Các tệp `.bat` demo dùng cố định cổng 8443 |
 | Agent báo "Không mở được cổng DNS 5353" | Bình thường trên Windows 10/11: cổng 5353 thuộc dịch vụ mDNS. Agent tự chuyển sang cổng **15353**; kiểm tra bằng `.venv\Scripts\python tools\dns_dev_check.py` (mong đợi `www.facebook.com -> 127.0.0.1`) |
 | Trình duyệt báo "Your connection is not private" | Bình thường với chứng chỉ tự ký: bấm *Advanced → Proceed*, hoặc chạy `tools\trust_lab_ca.bat` một lần (mục 5) |
 | Hiện hai cửa sổ "Nhập mã ghép đôi" / hai biểu tượng | Do tiến trình Tray cũ còn sót: chạy `stop_demo.bat` rồi `run_demo.bat` (bản mới tự dọn và chỉ cho một Tray chạy) |
 | Agent báo "Pin không khớp" | Chứng chỉ máy chủ đã được sinh lại. Chạy lại `run_agent_dev.bat` (đọc `certs\server_pin.txt` mới); với bản service phải chép `certs\server_pin.txt` mới và ghép đôi lại |
-| Biểu tượng khay không hiện | Chạy `run_tray.bat`. Agent tự thử mở lại Tray sau 15 giây; nếu 60 giây vẫn không có biểu tượng, agent **tự dừng** (thiết kế chống lạm dụng F5.9) |
+| Biểu tượng khay không hiện | Bấm mũi tên **^** ở khay xem biểu tượng có bị Windows ẩn vào đó không. Chờ khoảng 15 giây, agent tự mở lại Tray; bản demo có thể chạy `run_tray.bat`. Máy đã ghép đôi mà 60 giây vẫn không có biểu tượng thì agent **tự dừng** (thiết kế chống lạm dụng F5.9), bản dịch vụ tự chạy lại sau 1 phút |
 | Bật demo web xong máy không vào được mạng | Agent chưa chạy hoặc đã tắt: chạy `demo_web.bat` → **T** để trả DNS về như cũ |
 | Máy ảo không kết nối được server | Kiểm tra IP của **vEthernet (Default Switch)** còn đúng (`ipconfig`), chứng chỉ đã sinh lại với IP đó và đã chép sang máy ảo, tường lửa cho phép mạng **Public** |
 | Điện thoại không mở được dashboard | Kiểm tra cùng Wi-Fi, đúng IP (`ipconfig`), laptop không bật VPN; Wi-Fi trường có thể chặn — dùng hotspot điện thoại |
@@ -203,5 +201,6 @@ Hoặc trực tiếp: `.venv\Scripts\python -m pytest -v`. Không cần Internet
 | `docs/GIAO_THUC.md` | Đặc tả giao thức P1–P5 |
 | `docs/QUYET_DINH_THIET_KE.md` | Các quyết định thiết kế và lập luận |
 | `docs/TRACEABILITY.md` | Đối chiếu yêu cầu ↔ mã ↔ test |
+| `agent/HUONG_DAN_CAI_DICH_VU.md` | Hướng dẫn cài OGK-Agent làm dịch vụ trên máy của trẻ |
 | `docs/CHUA_KIEM_CHUNG.md` | Những gì cần quyền Admin/thao tác tay để kiểm chứng |
 | `docs/AI_USAGE.md` | Khai báo sử dụng AI |
