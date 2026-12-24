@@ -132,6 +132,9 @@ function ChildCard({
           <span className="muted small">Hôm nay đã dùng</span>
           <strong className="num">{minutesText(child.used_today_min)}</strong>
           <span className="muted small">trên hạn mức {minutesText(child.quota_today_min)}</span>
+          {child.bonus_today_min > 0 && (
+            <span className="muted small">(đã cho thêm {minutesText(child.bonus_today_min)})</span>
+          )}
         </div>
       </div>
       <div className="stack" style={{ gap: "var(--space-2)" }}>

@@ -14,7 +14,7 @@ type Me = {
   rule_owner: string;
   pause_until: string | null;
   today: { minutes_today: number; top_apps: { subject: string; minutes: number }[]; top_domains: { subject: string; minutes: number; count: number }[]; blocked: { total: number }; daily: { day: string; minutes: number }[] };
-  time: { quota_min: number; remaining_min: number; from_device: boolean };
+  time: { quota_min: number; bonus_min: number; remaining_min: number; from_device: boolean };
   rules: { weekday_min: number; weekend_min: number; schedule: string[]; categories: Record<string, string>; games_budget_min: number | null; eye_break: boolean };
 };
 
@@ -157,7 +157,7 @@ function Today({ me }: { me: Me }) {
         </div>
         <p>
           Em đã dùng {minutesText(t.minutes_today)} trên {minutesText(me.time.quota_min)} hôm nay
-          {me.time.from_device && me.time.remaining_min + t.minutes_today > me.time.quota_min ? " (bố mẹ đã cho thêm giờ)" : ""}.
+          {me.time.bonus_min > 0 ? ` (gồm ${minutesText(me.time.bonus_min)} bố mẹ cho thêm)` : ""}.
         </p>
         <p>{t.blocked.total ? `Có ${t.blocked.total} lần OGK nhắc em một trang hoặc ứng dụng đang tạm nghỉ.` : "Hôm nay không có trang nào bị tạm nghỉ. Giỏi lắm!"}</p>
       </section>

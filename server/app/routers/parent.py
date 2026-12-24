@@ -57,12 +57,6 @@ def _device_dict(dev: Device, ctx: AppContext) -> dict:
             "pending_wipe": dev.pending_wipe, "created_at": _iso(dev.created_at)}
 
 
-def _quota_today_min(settings: dict) -> int:
-    weekday = report_service.local_today().weekday()
-    q = settings["quota"]
-    return q["weekend_min"] if weekday >= 5 else q["weekday_min"]
-
-
 def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
     pol = policy_service.latest_policy(db, child.id)
     settings = policy_service.policy_settings(pol)
@@ -72,10 +66,11 @@ def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
     tasks_pending = db.scalar(select(func.count()).select_from(Task)
                               .where(Task.child_id == child.id, Task.status == "reported")) or 0
     used_sec = max((d.used_today_sec for d in devices if report_service.is_local_today(d.last_seen)), default=0)
+    quota_min, bonus_min = report_service.today_quota(settings, pol.version if pol else 0, devices)
     return {"id": child.id, "display_name": child.display_name, "birth_year": child.birth_year,
             "avatar": child.avatar, "avatar_url": avatar_service.url(child, f"/api/v1/children/{child.id}/avatar"),
             "policy_version": pol.version if pol else 0,
-            "quota_today_min": _quota_today_min(settings), "used_today_min": round(used_sec / 60),
+            "quota_today_min": quota_min, "bonus_today_min": bonus_min, "used_today_min": round(used_sec / 60),
             "devices": [_device_dict(d, ctx) for d in devices],
             "pending_requests": pending, "tasks_to_review": tasks_pending}
 

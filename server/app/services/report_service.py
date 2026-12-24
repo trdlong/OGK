@@ -26,6 +26,23 @@ def is_local_today(ts: dt.datetime | None) -> bool:
     return ts is not None and (ts + dt.timedelta(minutes=TZ_OFFSET_MIN)).date() == local_today()
 
 
+def today_quota(settings: dict, version: int, devices: list) -> tuple[int, int]:
+    """(hạn mức hôm nay, trong đó bao nhiêu phút là cho thêm). Giờ cho thêm chỉ có hiệu lực trong ngày.
+
+    Máy con báo số đã dùng và số còn lại; cộng hai số ra hạn mức thật của hôm nay. Chỉ tính khi máy đã nhận đúng bản
+    luật mới nhất, nếu không thì lúc bố mẹ vừa hạ hạn mức sẽ hiện nhầm phần chênh thành "cho thêm".
+    """
+    q = settings["quota"]
+    base = q["weekend_min"] if local_today().weekday() >= 5 else q["weekday_min"]
+    fresh = [d for d in devices if is_local_today(d.last_seen) and d.remaining_sec is not None
+             and d.policy_version_ack >= version]
+    if not fresh:
+        return base, 0
+    dev = max(fresh, key=lambda d: d.used_today_sec)
+    bonus = max(0, round((dev.used_today_sec + dev.remaining_sec) / 60) - base)
+    return base + bonus, bonus
+
+
 def _range_start_utc(days: int) -> dt.datetime:
     start_local = dt.datetime.combine(local_today() - dt.timedelta(days=days - 1), dt.time())
     return start_local - dt.timedelta(minutes=TZ_OFFSET_MIN)

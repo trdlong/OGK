@@ -177,7 +177,7 @@ Phạm vi sử dụng hợp pháp: OGK chỉ dành cho **cha mẹ/người giám
 
 ## 7. Kiểm thử
 
-Nhấp đúp **`run_tests.bat`** (khoảng 2 phút), hoặc chạy trực tiếp `.venv\Scripts\python -m pytest -v`. Bộ kiểm thử có **195 bài** (122 unit + 73 tích hợp), lần chạy ngày 24/12/2026 đạt 195/195: [ảnh kết quả](tests/results/run_tests_window.png).
+Nhấp đúp **`run_tests.bat`** (khoảng 2 phút), hoặc chạy trực tiếp `.venv\Scripts\python -m pytest -v`. Bộ kiểm thử có **196 bài** (122 unit + 74 tích hợp), lần chạy ngày 24/12/2026 đạt 196/196: [ảnh kết quả](tests/results/run_tests_window.png).
 
 Không cần Internet, không cần Admin (DNS thượng nguồn được giả lập). Kết quả: `tests/results/pytest_output.txt`, `junit.xml`, `summary.txt`, `domain_filter_results.csv`.
 

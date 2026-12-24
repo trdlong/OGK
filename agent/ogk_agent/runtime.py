@@ -133,6 +133,7 @@ class AgentRuntime:
         self._tray_missing_reported = False
         self._last_disconnect = 0.0
         self._locked_since: float | None = None
+        self._report_soon = False  # vừa làm lệnh của bố mẹ: báo số mới ngay, không đợi nhịp heartbeat 60 giây
         self._last_persist = mono()
         self.self_stop = False
         self._stop = threading.Event()
@@ -339,6 +340,7 @@ class AgentRuntime:
         elif ctype == "policy_update":
             self.fetch_policy()
         self._save_enforcer()
+        self._report_soon = ctype in ("lock", "unlock", "add_time")
         self._wake.set()
         return True
 
@@ -638,6 +640,9 @@ class AgentRuntime:
             elif kind == "grace":
                 self.notify("grace", "Hết giờ rồi", "Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau 60 giây.")
         self.status = decision
+        if self._report_soon:
+            self._report_soon = False
+            self.sync.kick()
         self._eye_break()
         self._lock_fallback(now_mono)
         self._watch_tray(now_mono)
@@ -714,6 +719,7 @@ class AgentRuntime:
             "unlock_text": self.unlock_text(d.reason) if d.state == "locked" else "",
             "remaining_sec": int(max(0, self.timekeeper.remaining_sec(quota_min))) if self.paired else None,
             "grace_left": int(d.grace_left), "quota_min": quota_min, "used_sec": int(self.timekeeper.used_sec),
+            "bonus_sec": int(self.timekeeper.bonus_sec),  # giờ cho thêm của riêng hôm nay
             "games_remaining_sec": int(max(0, self.timekeeper.group_remaining_sec("games", games_budget)))
             if games_budget is not None else None,
             "rule_owner": self.policy.rule_owner, "policy_version": self.policy.version,

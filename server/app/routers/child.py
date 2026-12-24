@@ -52,21 +52,22 @@ def _rules_summary(settings: dict, labels: dict) -> dict:
     }
 
 
-def _time_today(db: Session, child_id: int, settings: dict, minutes_today: int) -> dict:
+def _time_today(db: Session, child_id: int, settings: dict, version: int, minutes_today: int) -> dict:
     """Hạn mức và thời gian còn lại hôm nay cho trang của trẻ.
 
     Ưu tiên số máy của trẻ vừa báo (đã tính giờ bố mẹ cho thêm, thưởng nhiệm vụ) — cùng con số trẻ thấy trên
     "Màn hình của em". Máy không báo trong 15 phút gần đây thì ước lượng = hạn mức − số phút đã ghi nhận.
     """
-    q = settings["quota"]
-    quota = q["weekend_min"] if report_service.local_today().weekday() >= 5 else q["weekday_min"]
-    fresh = [d for d in device_service.child_devices(db, child_id)
+    devices = device_service.child_devices(db, child_id)
+    quota, bonus = report_service.today_quota(settings, version, devices)
+    limits = {"quota_min": quota, "bonus_min": bonus}
+    fresh = [d for d in devices
              if d.last_seen and d.last_seen > utcnow() - dt.timedelta(minutes=15) and d.remaining_sec is not None
              and report_service.is_local_today(d.last_seen)]
     if fresh:
         dev = max(fresh, key=lambda d: d.last_seen)
-        return {"quota_min": quota, "remaining_min": max(0, dev.remaining_sec // 60), "from_device": True}
-    return {"quota_min": quota, "remaining_min": max(0, quota - minutes_today), "from_device": False}
+        return limits | {"remaining_min": max(0, dev.remaining_sec // 60), "from_device": True}
+    return limits | {"remaining_min": max(0, quota - minutes_today), "from_device": False}
 
 
 @router.get("/session")
@@ -80,11 +81,12 @@ def child_session(p: Principal = Depends(current_principal), _child_id: int = De
 def me(child_id: int = Depends(require_child_view), db: Session = Depends(get_db)):
     child = db.get(Child, child_id)
     parent = db.get(Parent, child.parent_id)
-    settings = policy_service.policy_settings(policy_service.latest_policy(db, child_id))
+    pol = policy_service.latest_policy(db, child_id)
+    settings = policy_service.policy_settings(pol)
     today = report_service.today_report(db, child_id)
     return {"display_name": child.display_name, "avatar": child.avatar,
             "avatar_url": avatar_service.url(child, "/api/v1/child/avatar"), "rule_owner": parent.display_name,
-            "today": today, "time": _time_today(db, child_id, settings, today["minutes_today"]),
+            "today": today, "time": _time_today(db, child_id, settings, pol.version if pol else 0, today["minutes_today"]),
             "rules": _rules_summary(settings, {}),
             "pause_until": parent.pause_until.isoformat(timespec="seconds") + "Z"
             if parent.pause_until and parent.pause_until > utcnow() else None}

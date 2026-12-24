@@ -168,6 +168,30 @@ def test_overview_does_not_show_yesterdays_minutes_as_today(device):
     assert child["devices"][0]["used_today_sec"] == 0
 
 
+def test_extra_time_raises_todays_limit_only(device):
+    """Cho thêm giờ thì hạn mức HÔM NAY tăng theo (trước đây hiện "đã dùng 76 trên 45 phút"), luật các ngày giữ nguyên."""
+    from server.app.db import new_session
+    from server.app.models import Device
+    client, cid, h = device
+    def view():
+        c = client.get(f"/api/v1/children/{cid}").json()
+        return c["quota_today_min"], c["bonus_today_min"], c["used_today_min"]
+    base = view()[0]
+    ver = client.get(f"/api/v1/children/{cid}").json()["policy_version"]
+    _beat(client, h, used=1200, remaining=(base - 20) * 60, version=ver)
+    assert view() == (base, 0, 20)
+    _beat(client, h, used=1200, remaining=(base - 20 + 15) * 60, version=ver)
+    assert view() == (base + 15, 15, 20)
+    # Máy chưa nhận bản luật mới nhất: số còn lại theo hạn mức cũ, không được coi phần chênh là "cho thêm"
+    _beat(client, h, used=1200, remaining=(base + 100) * 60, version=ver - 1)
+    assert view() == (base, 0, 20)
+    _beat(client, h, used=1200, remaining=(base + 100) * 60, version=ver)
+    with new_session() as db:
+        db.scalar(select(Device)).last_seen -= dt.timedelta(days=1)
+        db.commit()
+    assert view()[:2] == (base, 0)              # sang ngày mới thì hết hiệu lực
+
+
 def test_parent_chooses_how_to_unlock(device):
     """Hộp Mở khóa trên Tổng quan: giữ giới hạn hay mở đến hết hôm nay; con đọc nhật ký cũng phân biệt được."""
     from server.app.db import new_session
@@ -188,8 +212,11 @@ def test_parent_chooses_how_to_unlock(device):
 def test_agent_applies_both_kinds_of_unlock(paired):
     _parent, _cid, agent = paired
     agent.timekeeper.used_sec = 24 * 3600       # chắc chắn đã hết giờ hôm nay
+    reports = []
+    agent.sync.kick = lambda: reports.append(agent.status.state)
     agent.handle_command({"id": 9101, "type": "lock", "payload": {}})
     agent.tick()
+    assert reports == ["locked"]                # báo trạng thái mới cho dashboard ngay, không đợi heartbeat 60 giây
     agent.handle_command({"id": 9102, "type": "unlock", "payload": {"scope": "keep"}})
     agent.tick()
     assert agent.status.state == "locked" and agent.status.reason in ("quota", "schedule")

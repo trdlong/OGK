@@ -142,7 +142,8 @@ class ChildHomeWindow:
         else:
             self.conn.configure(text="● Đang mất mạng — luật vẫn áp dụng như cũ", text_color=theme.CORAL_INK)
 
-        quota_sec = int(s.get("quota_min") or 0) * 60
+        bonus = int(s.get("bonus_sec") or 0)
+        quota_sec = int(s.get("quota_min") or 0) * 60 + bonus  # hạn mức hôm nay gồm cả giờ bố mẹ cho thêm
         remaining = s.get("remaining_sec")
         if not s.get("paired"):
             self.big.configure(text="Chưa kết nối")
@@ -172,9 +173,8 @@ class ChildHomeWindow:
             extra = f"Hôm nay em đã dùng {theme.fmt_minutes(s.get('used_sec'))}"
             if quota_sec:
                 extra += f" / {theme.fmt_minutes(quota_sec)}"
-                bonus = int(remaining or 0) - (quota_sec - int(s.get("used_sec") or 0))
-                if bonus >= 60:  # thời gian còn lại gồm cả giờ bố mẹ vừa cho thêm
-                    extra += f" (bố mẹ cho thêm {theme.fmt_minutes(bonus)})"
+                if bonus >= 60:
+                    extra += f" (gồm {theme.fmt_minutes(bonus)} bố mẹ cho thêm)"
             if s.get("games_remaining_sec") is not None:
                 extra += f" · Trò chơi còn {theme.fmt_minutes(s.get('games_remaining_sec'))}"
             self.sub.configure(text="Còn lại hôm nay. " + extra)

@@ -96,7 +96,8 @@ export type Child = {
   avatar: string;
   avatar_url: string | null;
   policy_version: number;
-  quota_today_min: number;
+  quota_today_min: number; // đã gồm giờ cho thêm của riêng hôm nay
+  bonus_today_min: number;
   used_today_min: number;
   devices: Device[];
   pending_requests: number;
