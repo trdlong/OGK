@@ -21,7 +21,7 @@ from collections.abc import Callable, Container
 from dataclasses import dataclass
 
 from ..core.policy import Policy
-from .categories import CategoryIndex, label_suffixes
+from .categories import CategoryIndex, label_suffixes, registrable_domain
 from .doh import DOH_CANARY, DOH_ENDPOINTS
 from .safesearch import safesearch_target
 
@@ -40,6 +40,7 @@ SAME_SERVICE: dict[str, tuple[str, ...]] = {
     "instagram.com": ("cdninstagram.com",),
     "tiktok.com": ("tiktokcdn.com", "tiktokv.com"),
 }
+MAIN_SITE = {extra: main for main, extras in SAME_SERVICE.items() for extra in extras}
 
 
 @dataclass
@@ -49,6 +50,7 @@ class Decision:
     reason: str = ""       # lời giải thích cho trẻ (NT4)
     category: str = ""
     target: str = ""       # tên máy SafeSearch
+    site: str = ""         # tên trang để báo cho em và bố mẹ khi bị chặn (googlevideo.com → youtube.com)
 
     @property
     def blocked(self) -> bool:
@@ -114,7 +116,8 @@ class DomainMatcher:
             return self._finish(name, Decision("allow", "parent_allow"))
         if rule := matches_any(name, self.block):
             return Decision("block", "parent_block",
-                            f"{self.owner} đã chặn trang {self.block[rule]}.", self.categories.category_of(name))
+                            f"{self.owner} đã chặn trang {self.block[rule]}.", self.categories.category_of(name),
+                            site=registrable_domain(self.block[rule]))
         if matches_any(name, self.doh):
             return Decision("nxdomain", "doh", "Chặn DNS mã hóa để bộ lọc hoạt động đúng")
         cat = self.categories.category_of(name)
@@ -123,11 +126,21 @@ class DomainMatcher:
         action = self.cat_actions.get(cat, "allow")
         label = CATEGORY_LABELS_VI.get(cat, cat)
         if action == "block":
-            return Decision("block", "category", f"Trang thuộc nhóm “{label}”. {self.owner} đã đặt luật chặn nhóm này.", cat)
+            return Decision("block", "category", f"Trang thuộc nhóm “{label}”. {self.owner} đã đặt luật chặn nhóm này.", cat,
+                            site=self._shown_site(name, cat))
         if action == "budget" and self.games_exhausted():
             return Decision("block", "category",
-                            f"Hôm nay em đã dùng hết giờ cho nhóm “{label}”. Luật do {self.owner} đặt.", cat)
+                            f"Hôm nay em đã dùng hết giờ cho nhóm “{label}”. Luật do {self.owner} đặt.", cat,
+                            site=self._shown_site(name, cat))
         return self._finish(name, Decision("allow", "category", "", cat))
+
+    def _shown_site(self, name: str, cat: str) -> str:
+        """Máy chủ hình, video của một dịch vụ thì báo tên dịch vụ, nếu chính dịch vụ đó cũng đang bị chặn cùng nhóm."""
+        extra = matches_any(name, MAIN_SITE)
+        main = MAIN_SITE[extra] if extra else ""
+        if main and not matches_any(main, self.allow) and self.categories.category_of(main) == cat:
+            return main
+        return registrable_domain(name)
 
     def _finish(self, name: str, d: Decision) -> Decision:
         if d.action == "allow" and self.safesearch:

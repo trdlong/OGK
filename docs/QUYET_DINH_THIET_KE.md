@@ -175,7 +175,8 @@ Sửa: script dùng chung một hàm `Get-UpstreamServers` cho cả việc chọ
 
 Phát hiện khi tập demo trong máy ảo ngày 23/12/2026: con đang xem YouTube, bố mẹ bấm chặn, OGK hiện thông báo nhưng video vẫn chạy. Lọc DNS chỉ chặn được lần hỏi địa chỉ, còn kết nối đã mở thì vẫn dùng tiếp.
 
-- Agent nhớ trong RAM các địa chỉ vừa trả lời cho từng tên miền. Tên miền chuyển sang bị chặn thì đóng kết nối TCP tới các địa chỉ đó (`SetTcpEntry`, cần quyền SYSTEM). Địa chỉ dùng chung với trang được phép chỉ bị đóng hai lần (lúc vừa chặn và sau 63 giây, khi trình duyệt đã quên địa chỉ) để trang được phép không hỏng.
+- Agent nhớ trong RAM các địa chỉ vừa trả lời cho từng tên miền. Tên miền chuyển sang bị chặn thì đóng kết nối TCP tới các địa chỉ đó (`SetTcpEntry`, cần quyền SYSTEM). Địa chỉ dùng chung với trang được phép thì đóng mỗi giây một lần trong 63 giây đầu, tới khi trình duyệt đã quên địa chỉ, rồi thôi. Bản đầu chỉ đóng hai lần (lúc vừa chặn và sau 63 giây); ngày 24/12/2026 thử thật thì trang YouTube mở sẵn vẫn bấm được trong khoảng giữa, vì YouTube và Google Tìm kiếm ở chế độ an toàn cùng dùng địa chỉ `216.239.38.120`. Đánh đổi: trong khoảng một phút sau khi chặn YouTube, Google Tìm kiếm có thể phải tải lại. Địa chỉ của trang trong danh sách miễn chặn (NT6) không bao giờ bị đóng.
+- Cửa sổ thông báo và báo cáo chỉ ghi tên trang chính (`youtube.com`), không ghi riêng máy chủ hình, video của nó (`ytimg.com`, `googlevideo.com`).
 - Tường lửa chặn UDP 443 vì kết nối QUIC không đóng được bằng cách này; trình duyệt tự quay về TCP.
 - Chặn `youtube.com`, `facebook.com`, `instagram.com`, `tiktok.com` thì chặn luôn các máy chủ video, hình ảnh của chính dịch vụ đó (`SAME_SERVICE` trong `dns/matcher.py`).
 - Giới hạn: Windows không có hàm tương ứng cho IPv6; nội dung đã tải sẵn vẫn còn trên trang; chế độ dev không có quyền nên không ngắt.

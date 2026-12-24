@@ -106,7 +106,8 @@ class AgentRuntime:
         server_host = self.api.host
         self.matcher = DomainMatcher(self.policy, {server_host}, games_exhausted=lambda: self.group_exhausted("games"),
                                      paused=self.is_paused, expired_limited=self.expired_limited)
-        self.guard = ConnectionGuard(self._must_cut, lambda ips: self.platform.cut_connections(ips), mono)
+        self.guard = ConnectionGuard(self._must_cut, lambda ips: self.platform.cut_connections(ips), mono,
+                                     is_safe=lambda name: self.matcher.decide(name).source == "nt6")
         self.resolver = DnsResolver(self.matcher, [(h, 53) for h in cfg.upstream_dns], cfg.upstream_timeout,
                                     on_blocked=self.on_domain_blocked, on_allowed=self.recorder.domain_seen,
                                     filtering_enabled=self.filtering_on, on_answer=self.guard.remember)
@@ -420,8 +421,9 @@ class AgentRuntime:
 
     def on_domain_blocked(self, sld: str, decision: DnsDecision) -> None:
         self._block_reasons[sld] = decision.reason
-        if self.recorder.blocked_domain(sld):
-            self._notify_blocked_domain(sld, decision.reason)
+        site = decision.site or sld  # YouTube gọi thêm ytimg.com, googlevideo.com: em chỉ thấy một cửa sổ "youtube.com"
+        if self.recorder.blocked_domain(site):
+            self._notify_blocked_domain(site, decision.reason)
 
     def on_block_page_visit(self, host: str) -> None:
         """Em mở lại trang bị chặn (http hoặc https): báo lại dù trình duyệt không hỏi DNS nữa (NT4)."""
@@ -431,8 +433,9 @@ class AgentRuntime:
         from .dns.categories import registrable_domain
         sld = registrable_domain(host)
         self._block_reasons[sld] = decision.reason
-        self.recorder.blocked_domain(sld)  # vẫn ghi tối đa 1 lần/phút/miền như khi hỏi DNS
-        self._notify_blocked_domain(sld, decision.reason)
+        site = decision.site or sld
+        self.recorder.blocked_domain(site)  # vẫn ghi tối đa 1 lần/phút/miền như khi hỏi DNS
+        self._notify_blocked_domain(site, decision.reason)
 
     def _notify_blocked_domain(self, sld: str, reason: str) -> None:
         # Đo từ lần CHẠM gần nhất, không phải lần báo gần nhất: tab YouTube vừa bị ngắt tự thử lại vài giây một lần,

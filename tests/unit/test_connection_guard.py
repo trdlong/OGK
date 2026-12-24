@@ -5,7 +5,7 @@ import pytest
 from dnslib import QTYPE, RR, A, DNSRecord
 
 from ogk_agent.core.policy import Policy
-from ogk_agent.dns.connection_guard import RECUT_AFTER_SEC, WATCH_SEC, ConnectionGuard
+from ogk_agent.dns.connection_guard import FAST_INTERVAL_SEC, RECUT_AFTER_SEC, WATCH_SEC, ConnectionGuard
 from ogk_agent.dns.matcher import DomainMatcher
 from tests.integration.helpers import make_agent
 
@@ -41,16 +41,27 @@ def test_open_page_is_cut_as_soon_as_it_is_blocked(guard):
     assert guard.cuts[-1] == {"192.0.2.1"}
 
 
-def test_shared_address_is_cut_twice_only(guard):
-    """Google và YouTube dùng chung một địa chỉ SafeSearch: chặn YouTube không được làm Google hỏng liên tục."""
+def test_shared_address_is_cut_only_while_browser_remembers_it(guard):
+    """Google và YouTube dùng chung một địa chỉ SafeSearch. Trong phút đầu trình duyệt còn nhớ địa chỉ nên phải ngắt đều
+    (lỗi 24/12/2026: chặn YouTube rồi mà trang mở sẵn vẫn bấm được); sau đó thôi, để Google chạy bình thường."""
     guard.remember("www.youtube.test", ["192.0.2.5"])
     guard.remember("www.google.test", ["192.0.2.5"])
     guard.blocked.add("www.youtube.test")
-    for t in range(0, 120, 2):
+    times = []
+    for t in range(0, 120):
         guard.now = float(t)
-        guard.check()
-    assert guard.cuts == [{"192.0.2.5"}] * 2  # lúc vừa chặn, và sau khi trình duyệt quên địa chỉ
+        if guard.check():
+            times.append(t)
+        assert guard.next_wait() == (FAST_INTERVAL_SEC if t < RECUT_AFTER_SEC else guard.interval)
+    assert times == list(range(0, RECUT_AFTER_SEC + 1))
     assert RECUT_AFTER_SEC > 60
+    # NT6: trang an toàn dùng chung địa chỉ với trang bị chặn thì không bao giờ bị ngắt
+    guard.is_safe = lambda name: name == "tongdai.test"
+    guard.remember("tongdai.test", ["192.0.2.7"])
+    guard.remember("game.test", ["192.0.2.7", "192.0.2.8"])
+    guard.blocked.add("game.test")
+    guard.check()
+    assert guard.cuts[-1] == {"192.0.2.8"}
 
 
 def test_unblock_then_block_again_cuts_again_and_watch_ends(guard):
@@ -105,6 +116,33 @@ def test_runtime_cuts_real_answers_when_policy_changes(tmp_path):
         assert cuts == [{"192.0.2.77"}]
     finally:
         agent.shutdown()
+
+
+def test_one_window_for_all_servers_of_one_site(tmp_path):
+    """Chặn YouTube thì em chỉ thấy một cửa sổ "youtube.com", không phải thêm ytimg.com, googlevideo.com."""
+    from ogk_agent.dns.categories import registrable_domain
+    agent = make_agent("https://localhost:1", tmp_path, "0" * 64)
+    try:
+        agent.recorder.ids_getter = lambda: ("may-thu", 1)
+        agent.matcher.update_policy(_policy("youtube.com"))
+        for host in ("i.ytimg.com", "rr3---sn-abc.googlevideo.com", "youtubei.googleapis.com", "www.youtube.com"):
+            agent.on_domain_blocked(registrable_domain(host), agent.matcher.decide(host))
+        shown = [n["domain"] for n in agent.notifications if n["kind"] == "blocked_domain"]
+        assert shown == ["youtube.com"]
+        events = [e["subject"] for e in agent.store.peek_events() if e["type"] == "blocked_domain"]
+        assert events == ["youtube.com"]         # báo cáo của bố mẹ cũng chỉ ghi tên trang chính
+    finally:
+        agent.shutdown()
+
+
+def test_category_block_names_the_main_site_only_if_it_is_blocked_too():
+    def matcher(allow):
+        return DomainMatcher(Policy({"version": 1, "rule_owner": "Mẹ", "domain_categories": {
+            "youtube.com": "entertainment", "ytimg.com": "entertainment"}, "web": {
+            "categories": {"entertainment": "block"}, "allow": allow, "block": [], "safesearch": True,
+            "school_portals": []}}))
+    assert matcher([]).decide("i.ytimg.com").site == "youtube.com"
+    assert matcher(["youtube.com"]).decide("i.ytimg.com").site == "ytimg.com"
 
 
 def test_background_retries_do_not_reopen_the_window(tmp_path):
