@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
@@ -214,6 +214,7 @@ class PolicySettingsIn(Strict):
 class CommandIn(Strict):
     type: str
     minutes: int = Field(default=15, ge=1, le=240)
+    scope: Literal["day", "keep"] = "day"  # unlock: mở đến hết hôm nay, hay chỉ gỡ khóa và giữ giới hạn
 
     @field_validator("type")
     @classmethod

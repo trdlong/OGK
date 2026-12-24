@@ -307,6 +307,12 @@ class AgentRuntime:
         if ctype == "lock":
             self.enforcer.lock_now()
             self.notify("lock", "Máy tạm khóa", f"{who} vừa tạm khóa máy.")
+        elif ctype == "unlock" and payload.get("scope") == "keep":
+            out = self.timekeeper.remaining_sec(self.policy.quota_minutes(self.local_now())) <= 0
+            self.enforcer.unlock_keep_limits(now, out)
+            self.recorder.record("override_granted", "unlock")
+            self.notify("info", "Đã mở khóa", f"{who} đã mở khóa, nhưng hôm nay em đã dùng hết giờ rồi." if out
+                        else f"{who} đã mở khóa. Giới hạn thời gian vẫn như thường.")
         elif ctype == "unlock":
             self.enforcer.unlock_until(self._end_of_day_ts(now))
             self.recorder.record("override_granted", "unlock")

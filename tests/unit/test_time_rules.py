@@ -222,6 +222,25 @@ def test_manual_lock_and_pause_priority():
     assert d.state == "active" and d.reason == "override"
 
 
+def test_unlock_that_keeps_limits():
+    """Bố mẹ chọn "Chỉ mở khóa, giữ giới hạn" (24/12/2026: trước đây Mở khóa luôn bỏ giới hạn cả ngày)."""
+    kw = {"day": "d", "schedule_ok": True, "secs_to_schedule_block": None, "paused": False}
+    e = Enforcer()
+    e.lock_now()
+    assert e.step(now=0, remaining_quota=600, **kw).state == "locked"
+    e.unlock_keep_limits(1, out_of_time=False)
+    assert e.step(now=1, remaining_quota=600, **kw).state == "active"           # còn giờ → dùng tiếp
+    e.lock_now()
+    e.step(now=2, remaining_quota=0, **kw)
+    e.unlock_keep_limits(3, out_of_time=True)
+    d = e.step(now=3, remaining_quota=0, **kw)
+    assert (d.state, d.reason) == ("locked", "quota")                           # hết giờ → màn hình hết giờ ngay
+    e.unlock_until(1000)
+    assert e.step(now=4, remaining_quota=0, **kw).reason == "override"
+    e.unlock_keep_limits(5, out_of_time=True)                                   # đổi ý, bỏ "mở đến hết ngày"
+    assert e.step(now=5, remaining_quota=0, **kw).state == "grace"              # đang dùng thì vẫn có 60 giây lưu bài
+
+
 # ---------------- F1.5 chống chỉnh đồng hồ ----------------
 def test_clock_rollback_3h_does_not_increase_quota(store):
     """Lùi đồng hồ 3 giờ: quota không tăng, sự cố clock_tamper được ghi."""

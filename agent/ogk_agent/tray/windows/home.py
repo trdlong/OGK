@@ -162,6 +162,11 @@ class ChildHomeWindow:
             self.big.configure(text=f"Đến {hhmm}")
             self.sub.configure(text="Bố mẹ đang tạm tắt kiểm soát. Thời gian này không bị tính.")
             self._bar(None)
+        elif s.get("reason") == "override":
+            # Bản cũ vẫn ghi "Còn lại 0 phút" trong khi máy dùng bình thường: em tưởng OGK hỏng (24/12/2026)
+            self.big.configure(text="Không giới hạn")
+            self.sub.configure(text=f"Bố mẹ đã mở khóa đến hết hôm nay. Em đã dùng {theme.fmt_minutes(s.get('used_sec'))}.")
+            self._bar(None)
         else:
             self.big.configure(text=theme.fmt_minutes(remaining))
             extra = f"Hôm nay em đã dùng {theme.fmt_minutes(s.get('used_sec'))}"

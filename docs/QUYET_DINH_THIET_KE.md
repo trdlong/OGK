@@ -54,7 +54,7 @@ HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm t
 | Giờ tin cậy = mốc + `time.monotonic()`, mốc chỉ cập nhật theo giờ máy chủ; ngưỡng 120 giây | Xem M6. 120 giây ≫ sai lệch đồng hồ/độ trễ mạng bình thường, ≪ lợi ích gian lận |
 | Ngoại tuyến + đồng hồ nhảy **tới** quá ngưỡng → chấp nhận (vẫn ghi sự cố) | Đồng hồ đơn điệu có thể không đếm lúc máy ngủ; nếu không chấp nhận, sáng hôm sau máy ngoại tuyến không sang ngày mới → khóa nhầm. Nhảy **lùi** không bao giờ được chấp nhận. Rủi ro: trẻ ngoại tuyến đặt giờ tới ngày mai để có quota mới — chỉ khả thi khi tài khoản trẻ có quyền đổi giờ (tài khoản chuẩn mặc định không có). *(Đã chốt: chấp nhận và ghi rõ trong mô hình đe dọa.)* |
 | Hết quota → cảnh báo 10/5/1 phút → ân hạn 60 giây → khóa. Hết khung giờ (lịch) → khóa ngay tại ranh giới (có cảnh báo trước) | Đề yêu cầu "ngoài khung giờ khóa trong 5 giây"; ân hạn dành cho hết quota |
-| "Mở khóa" trên dashboard = mở đến **hết hôm nay**; "+15 phút" = cộng 15 phút (cũng mở được khi đang ngoài khung giờ) | Nút Mở khóa phải có tác dụng kể cả khi khóa do quota/lịch; phụ huynh có lựa chọn nhỏ hơn là +15 |
+| "Mở khóa" trên dashboard hỏi phụ huynh: cho thêm 15/30/60 phút, chỉ mở khóa và **giữ giới hạn**, hay mở đến **hết hôm nay**. "+15 phút" cũng mở được khi đang ngoài khung giờ | Bản đầu bấm Mở khóa là bỏ giới hạn cả ngày mà không nói rõ; dùng thử ngày 24/12/2026 thì chính nhóm cũng hiểu nhầm. Hết giờ mà chọn giữ giới hạn thì máy con hiện màn hình hết giờ |
 | Nhóm ngân sách đếm khi có ứng dụng của nhóm đang **chạy** (không theo dõi cửa sổ đang được chọn) | Không cần đọc thông tin cửa sổ (tối thiểu dữ liệu). Hệ quả: game chạy nền vẫn bị trừ ngân sách |
 
 ## QĐ8. Kết nối agent ↔ server

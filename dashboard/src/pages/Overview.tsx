@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, Child, ChildRequest } from "../api";
 import { DecideRequestModal } from "../components/DecideRequestModal";
+import { UnlockChoice, UnlockModal } from "../components/UnlockModal";
 import { Avatar, Icon } from "../components/Illustrations";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressRing, useToast } from "../components/ui";
 import { minutesText, relative, timeOnly, upcoming } from "../format";
@@ -30,13 +31,14 @@ export async function sendCommand(
   toast: (t: string, tone?: any) => void,
   minutes = 15,
   onAck?: () => void,
+  scope: "day" | "keep" = "day",
 ) {
-  const labels = { lock: "Khóa ngay", unlock: "Mở khóa", add_time: `Cộng ${minutes} phút` };
+  const labels = { lock: "Khóa ngay", unlock: scope === "day" ? "Mở đến hết hôm nay" : "Mở khóa", add_time: `Cộng ${minutes} phút` };
   const t0 = performance.now();
   try {
     const r = await api<{ command_ids: number[]; delivered_live: string[] }>(`/children/${childId}/commands`, {
       method: "POST",
-      body: { type, minutes },
+      body: { type, minutes, scope },
     });
     const live = r.delivered_live.length > 0;
     toast(
@@ -87,13 +89,17 @@ function ChildCard({
   const dev = live ?? [...child.devices].sort((a, b) => (b.last_seen ?? "").localeCompare(a.last_seen ?? ""))[0];
   const known = STATE_LABEL[dev?.state ?? "unpaired"] ?? STATE_LABEL.unknown;
   const state = !dev || live ? known : { text: "Máy đang tắt hoặc mất mạng", tone: "neutral" as const };
-  const run = async (t: "lock" | "unlock" | "add_time") => {
+  const [unlocking, setUnlocking] = useState(false);
+  const run = async (t: "lock" | "unlock" | "add_time", minutes = 15, scope: "day" | "keep" = "day") => {
     setBusy(t);
-    await sendCommand(child.id, t, toast, 15, () => {
-      refreshChildren();
-    });
+    await sendCommand(child.id, t, toast, minutes, refreshChildren, scope);
     setBusy(null);
     setTimeout(refreshChildren, 2500);
+  };
+  const unlock = (c: UnlockChoice) => {
+    setUnlocking(false);
+    if (c.minutes) run("add_time", c.minutes);
+    else run("unlock", 15, c.scope);
   };
   const noDevice = child.devices.length === 0;
   const firstReq = pending[0];
@@ -194,9 +200,9 @@ function ChildCard({
           </Button>
           <Button
             variant="secondary"
-            onClick={() => run("unlock")}
+            onClick={() => setUnlocking(true)}
             loading={busy === "unlock"}
-            aria-label={`Mở khóa máy của ${child.display_name} đến hết hôm nay`}
+            aria-label={`Mở khóa máy của ${child.display_name}`}
           >
             <Icon name="unlock" size={18} /> Mở khóa
           </Button>
@@ -209,6 +215,14 @@ function ChildCard({
             +15 phút
           </Button>
         </div>
+      )}
+      {unlocking && (
+        <UnlockModal
+          name={child.display_name}
+          remainingSec={dev?.remaining_sec ?? null}
+          onClose={() => setUnlocking(false)}
+          onChoose={unlock}
+        />
       )}
     </Card>
   );

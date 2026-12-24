@@ -51,6 +51,16 @@ class Enforcer:
         self.override_until = ts
         self.grace_end = None
 
+    def unlock_keep_limits(self, now: float, out_of_time: bool) -> None:
+        """Chỉ gỡ khóa (và gỡ "mở đến hết ngày"): hạn mức, lịch áp dụng lại như thường.
+
+        Đang khóa sẵn mà hôm nay đã hết giờ thì sang thẳng màn hình hết giờ, không phát thêm 60 giây ân hạn.
+        """
+        was_locked = self.manual_lock or self._last_state == "locked"
+        self.manual_lock = False
+        self.override_until = None
+        self.grace_end = now if was_locked and out_of_time else None
+
     def on_bonus(self, now: float, minutes: int) -> None:
         """Được cộng giờ: hủy ân hạn đang chạy, và cho phép dùng thêm cả khi đang ngoài khung giờ."""
         self.grace_end = None

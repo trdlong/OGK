@@ -168,6 +168,36 @@ def test_overview_does_not_show_yesterdays_minutes_as_today(device):
     assert child["devices"][0]["used_today_sec"] == 0
 
 
+def test_parent_chooses_how_to_unlock(device):
+    """Hộp Mở khóa trên Tổng quan: giữ giới hạn hay mở đến hết hôm nay; con đọc nhật ký cũng phân biệt được."""
+    from server.app.db import new_session
+    from server.app.models import AuditLog
+    from server.app.services.audit import friendly_text
+    client, cid, h = device
+    url = f"/api/v1/children/{cid}/commands"
+    for body in ({"scope": "keep"}, {"scope": "day"}, {}):
+        assert client.post(url, json={"type": "unlock"} | body).status_code == 200
+    assert [c["payload"]["scope"] for c in _beat(client, h)["commands"]] == ["keep", "day", "day"]
+    assert client.post(url, json={"type": "unlock", "scope": "mai"}).status_code == 422
+    with new_session() as db:
+        rows = db.scalars(select(AuditLog).where(AuditLog.action == "command.unlock").order_by(AuditLog.id)).all()
+        texts = [friendly_text(r, "Mẹ") for r in rows]
+    assert "giới hạn thời gian vẫn như thường" in texts[0] and "đến hết hôm nay" in texts[1]
+
+
+def test_agent_applies_both_kinds_of_unlock(paired):
+    _parent, _cid, agent = paired
+    agent.timekeeper.used_sec = 24 * 3600       # chắc chắn đã hết giờ hôm nay
+    agent.handle_command({"id": 9101, "type": "lock", "payload": {}})
+    agent.tick()
+    agent.handle_command({"id": 9102, "type": "unlock", "payload": {"scope": "keep"}})
+    agent.tick()
+    assert agent.status.state == "locked" and agent.status.reason in ("quota", "schedule")
+    agent.handle_command({"id": 9103, "type": "unlock", "payload": {"scope": "day"}})
+    agent.tick()
+    assert (agent.status.state, agent.status_dict()["reason"]) == ("active", "override")
+
+
 def test_unlock_from_yesterday_is_not_applied_today(device):
     """"Mở khóa đến hết hôm nay" bấm lúc máy con đang tắt: hôm sau mới bật máy thì không được mở cả ngày hôm sau."""
     client, cid, h = device

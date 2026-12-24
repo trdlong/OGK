@@ -685,6 +685,30 @@ textarea {
   }
 }
 
+.unlock-minutes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+.unlock-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.unlock-option:hover {
+  background: var(--color-surface-2, var(--color-bg));
+}
+
 .toasts {
   position: fixed;
   z-index: 60;

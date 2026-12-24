@@ -183,6 +183,8 @@ class TrayApp:
             return f"Bố/mẹ đang tạm tắt kiểm soát đến {hhmm}"
         if s.get("expired"):
             return s.get("state_text", "Luật đã hết hạn — em nhắc bố mẹ kiểm tra mạng")
+        if s.get("reason") == "override":
+            return "Bố mẹ đã mở khóa đến hết hôm nay"
         return f"Còn lại hôm nay: {theme.fmt_minutes(s.get('remaining_sec'))}"
 
     def ui(self, fn):
