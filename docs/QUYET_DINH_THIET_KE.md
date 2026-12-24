@@ -54,6 +54,7 @@ HMAC dùng cùng một khóa để tạo và kiểm tra → khóa phải nằm t
 | Giờ tin cậy = mốc + `time.monotonic()`, mốc chỉ cập nhật theo giờ máy chủ; ngưỡng 120 giây | Xem M6. 120 giây ≫ sai lệch đồng hồ/độ trễ mạng bình thường, ≪ lợi ích gian lận |
 | Ngoại tuyến + đồng hồ nhảy **tới** quá ngưỡng → chấp nhận (vẫn ghi sự cố) | Đồng hồ đơn điệu có thể không đếm lúc máy ngủ; nếu không chấp nhận, sáng hôm sau máy ngoại tuyến không sang ngày mới → khóa nhầm. Nhảy **lùi** không bao giờ được chấp nhận. Rủi ro: trẻ ngoại tuyến đặt giờ tới ngày mai để có quota mới — chỉ khả thi khi tài khoản trẻ có quyền đổi giờ (tài khoản chuẩn mặc định không có). *(Đã chốt: chấp nhận và ghi rõ trong mô hình đe dọa.)* |
 | Hết quota → cảnh báo 10/5/1 phút → ân hạn 60 giây → khóa. Hết khung giờ (lịch) → khóa ngay tại ranh giới (có cảnh báo trước) | Đề yêu cầu "ngoài khung giờ khóa trong 5 giây"; ân hạn dành cho hết quota |
+| 60 giây ân hạn **không tính** vào giờ đã dùng (cả thời lượng ứng dụng) | Đây là phần OGK cho thêm để lưu bài. Bản cũ vẫn trừ, nên bố mẹ cho 15 phút thì máy phải bù phút đó và dashboard ghi "đã cho thêm 16 phút" |
 | "Mở khóa" trên dashboard hỏi phụ huynh: cho thêm 15/30/60 phút, chỉ mở khóa và **giữ giới hạn**, hay mở đến **hết hôm nay**. "+15 phút" cũng mở được khi đang ngoài khung giờ | Bản đầu bấm Mở khóa là bỏ giới hạn cả ngày mà không nói rõ; dùng thử ngày 24/12/2026 thì chính nhóm cũng hiểu nhầm. Hết giờ mà chọn giữ giới hạn thì máy con hiện màn hình hết giờ |
 | Giờ cho thêm (nút +15, duyệt yêu cầu, thưởng nhiệm vụ) cộng vào **hạn mức của riêng hôm đó**; hạn mức đã đặt cho các ngày không đổi. Phụ huynh đổi hạn mức của hôm nay thì phần cho thêm hết hiệu lực, máy tính đúng theo số mới | Trước đây hai bên hiện "đã dùng 76 trên 45 phút", khó hiểu. Cộng dồn thì đặt 75 phút mà máy lại cho 105 phút. Server tính từ số đã dùng và số còn lại máy con báo về, theo đúng bản luật máy đang giữ (`report_service.today_quota`) |
 | Nhóm ngân sách đếm khi có ứng dụng của nhóm đang **chạy** (không theo dõi cửa sổ đang được chọn) | Không cần đọc thông tin cửa sổ (tối thiểu dữ liệu). Hệ quả: game chạy nền vẫn bị trừ ngân sách |
@@ -201,3 +202,15 @@ Sửa: nhịp tim kèm mã phiên Windows (`session_id`), agent chỉ tính nh�
 Cùng ngày phát hiện lỗi thứ ba: bố mẹ bấm Khóa ngay thì dịch vụ ngắt phiên Windows liền, con bị đẩy ra màn hình đăng nhập và lớp phủ bị vẽ dở. Lý do là Tray báo "lớp phủ đã hiện" theo nhịp 5 giây, còn dịch vụ kiểm ngay giây đầu. Nay Tray báo ngay khi mở lớp phủ, dịch vụ chờ 12 giây kể từ lúc khóa rồi mới dùng tới cách ngắt phiên.
 
 Đánh đổi: khi máy đang khóa, người vừa đăng nhập có tối đa 15 giây trước khi dịch vụ ngắt phiên, để Tray kịp mở lớp phủ khóa.
+
+## QĐ26. DNS thượng nguồn chập chờn
+
+Phát hiện khi diễn thử kịch bản demo ngày 25/12/2026: `example.com` chưa bị chặn mà vẫn không mở được. Đo trực tiếp trên mạng nhà: mọi câu hỏi UDP về `example.com` tới 1.1.1.1, 8.8.8.8, 9.9.9.9 và DNS của nhà mạng đều mất, còn hỏi bằng TCP thì có trả lời; cùng lúc 1.1.1.1 có lúc im lặng với mọi tên miền. Bản cũ hỏi UDP lần lượt, mỗi máy chờ 2 giây, nên trang được phép bị chậm hoặc báo lỗi và con dễ tưởng là bị chặn.
+
+Sửa trong `dns/proxy.py`:
+
+- Máy đầu im lặng 0,4 giây thì hỏi thêm máy kế tiếp, ai trả lời trước thì dùng.
+- Sau 1,2 giây không có câu trả lời UDP nào thì hỏi lại bằng TCP (RFC 7766), để kịp trước mốc 2 giây của `nslookup`.
+- Máy vừa trả lời được hỏi đầu tiên ở lần sau.
+
+Đánh đổi: khi máy đầu chậm, một tên miền có thể được gửi tới cả hai DNS thượng nguồn. Cả hai đều nằm trong cấu hình và đã nêu trong `PRIVACY.md`.

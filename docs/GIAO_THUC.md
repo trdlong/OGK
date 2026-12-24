@@ -979,7 +979,7 @@ sequenceDiagram
 
 | Tham số | Giá trị | Nơi đặt trong mã | Mã YC |
 |---|---|---|---|
-| Chu kỳ heartbeat | 60 giây (server quyết định qua `heartbeat_seconds`; agent kẹp 10–300 giây) | `Settings.heartbeat_seconds = 60`; `runtime.on_heartbeat` đặt `sync.interval`; giá trị khởi đầu `SyncLoop(interval=60.0)` | P2 |
+| Chu kỳ heartbeat | 60 giây, cộng một nhịp ngay khi máy đổi trạng thái hoặc vừa làm lệnh của bố mẹ (server quyết định qua `heartbeat_seconds`; agent kẹp 10–300 giây) | `Settings.heartbeat_seconds = 60`; `runtime.on_heartbeat` đặt `sync.interval`; giá trị khởi đầu `SyncLoop(interval=60.0)` | P2 |
 | Thử lại heartbeat khi lỗi/ngoại tuyến | 15 giây | `SyncLoop(offline_retry=15.0)` | P2, P4 |
 | Backoff nối lại WebSocket | 1 → 2 → 4 → … tối đa 30 giây, + ngẫu nhiên 0–0,5 giây; về 1 giây sau khi nối thành công | `WsClient.run`, `max_backoff = 30.0` | P3 |
 | Ping tầng giao thức WS (agent) | 20 giây, timeout 20 giây | `ws_client._session` | P3 |

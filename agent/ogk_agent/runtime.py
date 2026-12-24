@@ -133,7 +133,7 @@ class AgentRuntime:
         self._tray_missing_reported = False
         self._last_disconnect = 0.0
         self._locked_since: float | None = None
-        self._report_soon = False  # vừa làm lệnh của bố mẹ: báo số mới ngay, không đợi nhịp heartbeat 60 giây
+        self._report_soon = False  # vừa làm lệnh của bố mẹ hoặc vừa đổi trạng thái: báo ngay, không đợi nhịp heartbeat 60 giây
         self._last_persist = mono()
         self.self_stop = False
         self._stop = threading.Event()
@@ -624,6 +624,9 @@ class AgentRuntime:
                                       self.status.state == "locked", paused)
         # Máy vừa bật, còn ở màn hình đăng nhập: chưa ai dùng máy nên không tính giờ (F1.3)
         active = active and self.platform.user_signed_in()
+        # 60 giây lưu bài (F1.4) là phần OGK cho thêm, không trừ vào giờ của em. Nếu trừ thì lúc bố mẹ cho 15 phút, máy
+        # phải bù phút đó và hai bên lại thấy "đã cho thêm 16 phút".
+        active = active and self.status.state != "grace"
         self._counting = active
         self.timekeeper.tick(now_mono, active, self._running_groups)
         quota_min = self.policy.quota_minutes(local)
@@ -644,6 +647,8 @@ class AgentRuntime:
                 self.notify("lock", "Máy tạm nghỉ", LOCK_REASON_TEXT.get(subject, ""), reason=subject)
             elif kind == "grace":
                 self.notify("grace", "Hết giờ rồi", "Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau 60 giây.")
+        # Vừa hết giờ, vừa khóa hay vừa mở: bố mẹ phải thấy ngay, không để dashboard ghi "Đang dùng được" thêm một phút
+        self._report_soon = self._report_soon or decision.state != self.status.state
         self.status = decision
         if self._report_soon:
             self._report_soon = False

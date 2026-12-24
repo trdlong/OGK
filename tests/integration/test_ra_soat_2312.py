@@ -53,6 +53,26 @@ def test_bonus_gives_full_minutes_even_when_already_over_quota(paired):
     assert agent.timekeeper.remaining_sec(90) == pytest.approx(15 * 60, abs=2)
 
 
+def test_saving_minute_is_not_charged_to_the_child(paired):
+    """60 giây lưu bài không tính vào giờ dùng: bố mẹ cho 15 phút thì hai bên thấy đúng 15, không phải 16."""
+    parent, cid, agent = paired
+    cur = parent.get_policy(cid)["settings"]
+    parent.put_policy(cid, cur | {"quota": {"weekday_min": 5, "weekend_min": 5}, "schedule": ["1" * 48] * 7})
+    agent.fetch_policy()
+    clock = {"t": agent.mono()}
+    agent.mono = lambda: clock["t"]
+    agent.timekeeper.used_sec = 5 * 60
+    states = []
+    for _ in range(62):
+        clock["t"] += 1
+        agent.tray |= {"last_beat": clock["t"], "idle_sec": 0, "session_locked": False}
+        states.append(agent.tick().state)
+    assert states[0] == "grace"
+    assert agent.timekeeper.used_sec <= 5 * 60 + 2
+    agent.handle_command({"id": 9201, "type": "add_time", "payload": {"minutes": 15}})
+    assert agent.timekeeper.bonus_sec == pytest.approx(15 * 60, abs=2)
+
+
 def test_warning_before_bonus_outside_schedule_ends():
     """Được cho thêm giờ khi đang ngoài khung giờ: vẫn phải nhắc trước khi khóa lại (F1.4)."""
     e, signals = Enforcer(), []
@@ -251,6 +271,11 @@ def test_agent_applies_both_kinds_of_unlock(paired):
     agent.handle_command({"id": 9103, "type": "unlock", "payload": {"scope": "day"}})
     agent.tick()
     assert (agent.status.state, agent.status_dict()["reason"]) == ("active", "override")
+    reports.clear()
+    agent.enforcer.override_until = 0           # tự hết giờ, không do lệnh nào của bố mẹ
+    agent.tick()
+    agent.tick()
+    assert len(reports) == 1 and reports[0] != "active"   # vẫn báo ngay, và chỉ báo một lần
 
 
 def test_unlock_from_yesterday_is_not_applied_today(device):

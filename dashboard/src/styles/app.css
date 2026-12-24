@@ -1341,6 +1341,16 @@ details.data-table summary {
   }
 }
 
+/* Trang có thanh Lưu: thông báo nằm phía trên, không che nút Lưu và dòng "Máy của con đã cập nhật" */
+body:has(.savebar) .toasts {
+  bottom: calc(var(--bottomnav-h) + 150px);
+}
+@media (min-width: 1024px) {
+  body:has(.savebar) .toasts {
+    bottom: 116px;
+  }
+}
+
 /* ---------- Sửa sau vòng chụp ảnh 2 ---------- */
 .kid .kid-big {
   font-size: var(--text-3xl);

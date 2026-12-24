@@ -74,7 +74,7 @@ export function AppProvider({ children: kids }: { children: ReactNode }) {
     if (me?.role === "parent" || me?.role === "admin") {
       refreshChildren();
       api<Meta>("/meta").then(setMeta).catch(() => {});
-      const t = setInterval(refreshChildren, 15000);
+      const t = setInterval(refreshChildren, 5000);
       return () => clearInterval(t);
     }
   }, [me, refreshChildren]);

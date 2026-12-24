@@ -2,6 +2,7 @@
 // Chỉ đọc — không có nút sửa/xóa (nhật ký chỉ-thêm).
 import { useState } from "react";
 import { api } from "../api";
+import { describeChange } from "../auditText";
 import { Card, EmptyState, ErrorState, LoadingState, Pager, useLoad } from "../components/ui";
 import { dateTime } from "../format";
 import { useApp } from "../state";
@@ -61,9 +62,20 @@ const FILTERS = [
   { value: "login", label: "Đăng nhập" },
 ];
 
-function short(v: string) {
-  if (!v) return "—";
-  return v.length > 140 ? v.slice(0, 140) + "…" : v;
+function ChangeCell({ row }: { row: Row }) {
+  const items = describeChange(row.action, row.old_value, row.new_value);
+  if (!items.length) return <span className="muted">—</span>;
+  return (
+    <span>
+      {items.map((c, i) => (
+        <span key={i} style={{ display: "block" }}>
+          {c.label && <span className="muted">{c.label}: </span>}
+          {c.old !== undefined && <>{c.old} → </>}
+          <strong>{c.now}</strong>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 export default function AuditPage() {
@@ -121,14 +133,12 @@ export default function AuditPage() {
                   {q.data.items.map((r) => (
                     <tr key={r.id}>
                       <td data-label="Lúc" className="num" style={{ whiteSpace: "nowrap" }}>{dateTime(r.ts)}</td>
-                      <td data-label="Ai">{ACTOR_VI[r.actor_type] ?? r.actor_type}</td>
+                      <td data-label="Ai" style={{ whiteSpace: "nowrap" }}>{ACTOR_VI[r.actor_type] ?? r.actor_type}</td>
                       <td data-label="Việc">{ACTION_VI[r.action] ?? r.action}</td>
                       <td data-label="Trẻ">{r.child_name || "—"}</td>
                       <td data-label="IP" className="num">{r.ip || "—"}</td>
                       <td data-label="Cũ → Mới" className="wrap small">
-                        <span>
-                          <span className="muted">{short(r.old_value)}</span> → {short(r.new_value)}
-                        </span>
+                        <ChangeCell row={r} />
                       </td>
                     </tr>
                   ))}

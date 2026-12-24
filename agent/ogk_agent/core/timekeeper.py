@@ -3,7 +3,8 @@
 - Tích lũy theo nhịp ~1 giây bằng đồng hồ đơn điệu; mỗi nhịp cộng tối đa MAX_TICK giây để một
   khoảng ngắt dài (máy ngủ, tiến trình bị treo) không bị tính là thời gian dùng.
 - KHÔNG đếm khi: phiên Windows bị khóa, không thao tác quá 5 phút (GetLastInputInfo do Tray báo về —
-  chỉ là thời điểm, không đọc phím), đang ở màn hình khóa OGK, hoặc phụ huynh tạm nghỉ.
+  chỉ là thời điểm, không đọc phím), đang ở màn hình khóa OGK, đang trong 60 giây lưu bài
+  (F1.4), hoặc phụ huynh tạm nghỉ.
 - Ghi xuống SQLite mỗi 10 giây và khi dừng → tắt đột ngột mất tối đa 10 giây.
 - Ngày được xét theo GIỜ TIN CẬY (clock_guard). Chỉ đặt lại bộ đếm khi ngày tin cậy TIẾN lên.
 - Ngân sách nhóm (F1.6): mỗi nhóm có bộ đếm riêng, cộng khi có ứng dụng thuộc nhóm đang chạy.

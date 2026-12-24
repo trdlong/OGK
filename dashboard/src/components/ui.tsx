@@ -70,7 +70,7 @@ export function Seg<T extends string>({ items, value, onChange, label, disabled 
 export function Modal({ open, title, onClose, children, actions, labelledBy }: { open: boolean; title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; labelledBy?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   const id = useId();
-  // Giữ onClose mới nhất trong ref: trang cha tự làm mới 15 giây một lần và tạo hàm onClose mới; nếu để nó trong
+  // Giữ onClose mới nhất trong ref: trang cha tự làm mới 5 giây một lần và tạo hàm onClose mới; nếu để nó trong
   // danh sách phụ thuộc thì hộp thoại đặt lại con trỏ về ô đầu tiên trong lúc người dùng đang gõ mật khẩu.
   const close = useRef(onClose);
   close.current = onClose;
@@ -221,24 +221,26 @@ export function ErrorState({ text, onRetry }: { text: string; onRetry?: () => vo
 }
 
 export function ProgressRing({ value, max, size = 88, label }: { value: number; max: number; size?: number; label: string }) {
-  const pct = max > 0 ? Math.min(1, value / max) : 0;
+  const pct = max > 0 ? Math.min(1, value / max) : value > 0 ? 1 : 0;
   const r = (size - 12) / 2;
   const c = 2 * Math.PI * r;
-  const over = value >= max && max > 0;
+  const over = value >= max && value > 0;
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label}>
       <circle cx={size / 2} cy={size / 2} r={r} stroke="var(--color-surface-2)" strokeWidth="10" fill="none" />
-      <circle
-        cx={size / 2}
-        cy={size / 2}
-        r={r}
-        stroke={over ? "var(--color-coral)" : pct > 0.8 ? "var(--chart-2)" : "var(--color-primary)"}
-        strokeWidth="10"
-        fill="none"
-        strokeDasharray={`${c * pct} ${c}`}
-        strokeLinecap="round"
-        transform={`rotate(-90 ${size / 2} ${size / 2})`}
-      />
+      {pct > 0 && ( // đầu nét bo tròn nên vòng 0% vẫn hiện thành một chấm nếu vẽ
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={over ? "var(--color-coral)" : pct > 0.8 ? "var(--chart-2)" : "var(--color-primary)"}
+          strokeWidth="10"
+          fill="none"
+          strokeDasharray={`${c * pct} ${c}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      )}
       <text x="50%" y="50%" dominantBaseline="central" textAnchor="middle" fontSize={size / 4.4} fontWeight="800" fill="var(--color-text)">
         {Math.round(pct * 100)}%
       </text>

@@ -12,7 +12,7 @@ export function MinutesBarChart({ data, xKey, title, xFormat }: { data: { minute
           <BarChart data={data} margin={{ top: 20, right: 4, left: -16, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis dataKey={xKey} tickFormatter={fmt} tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} interval="preserveStartEnd" tickLine={false} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} tickLine={false} axisLine={false} width={44} />
+            <YAxis tick={{ fontSize: 11, fill: "var(--color-text-muted)" }} tickLine={false} axisLine={false} width={44} allowDecimals={false} />
             <Tooltip
               cursor={{ fill: "var(--color-primary-soft)" }}
               formatter={(v: any) => [minutesText(Number(v)), "Thời gian"]}

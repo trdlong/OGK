@@ -12,6 +12,7 @@ Không làm MITM, không đọc nội dung trang, chỉ thấy TÊN MIỀN.
 from __future__ import annotations
 
 import logging
+import select
 import socket
 import socketserver
 import struct
@@ -29,6 +30,10 @@ BLOCK_TTL = 30
 # Địa chỉ thật chỉ cho máy nhớ tối đa 1 phút: trình duyệt giữ bộ nhớ riêng mà OGK không xóa được, nên nếu để
 # nguyên TTL gốc (có trang gần 1 giờ) thì bố mẹ chặn rồi con vẫn vào được rất lâu. OGK vẫn tự nhớ theo TTL gốc.
 CLIENT_TTL_MAX = 60
+# Thượng nguồn im lặng thì hỏi thêm máy kế tiếp sau UDP_STAGGER, và chuyển sang TCP sau UDP_PHASE. Hai mốc này giữ cho
+# câu trả lời về trước 2 giây, là lúc nslookup và Windows coi như hết giờ.
+UDP_STAGGER = 0.4
+UDP_PHASE = 1.2
 
 
 class DnsCache:
@@ -82,17 +87,70 @@ class DnsResolver:
 
     # ---------- thượng nguồn ----------
     def forward(self, raw: bytes) -> bytes:
-        last_exc: Exception | None = None
-        for host, port in self.upstreams:
+        """Hỏi thượng nguồn: UDP trước, không ai trả lời thì TCP. Máy vừa trả lời được hỏi đầu tiên ở lần sau.
+
+        Vì sao cần cả hai: có lúc nhà mạng làm rơi gói UDP cổng 53 (của một tên miền, hoặc của cả một máy chủ DNS).
+        Nếu chỉ chờ UDP lần lượt thì trang được phép vẫn chậm vài giây hoặc không mở được, con tưởng là bị chặn.
+        """
+        order = list(self.upstreams)
+        reply = self._ask_udp(raw, order) or self._ask_tcp(raw, order)
+        if reply is None:
+            raise OSError("Không DNS thượng nguồn nào trả lời (đã thử cả UDP và TCP)")
+        data, winner = reply
+        if self.upstreams and self.upstreams[0] != winner:
+            self.upstreams = [winner] + [u for u in order if u != winner]
+        return data
+
+    def _ask_udp(self, raw: bytes, order: list) -> tuple[bytes, tuple] | None:
+        waiting: dict[socket.socket, tuple] = {}
+        start, todo = time.monotonic(), list(order)
+        end = start + min(self.timeout, UDP_PHASE)
+        next_send = start
+        try:
+            while (now := time.monotonic()) < end and (todo or waiting):
+                if todo and (now >= next_send or not waiting):
+                    up = todo.pop(0)
+                    next_send = now + UDP_STAGGER
+                    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+                    waiting[s] = up
+                    try:
+                        s.connect(up)  # chỉ nhận gói từ đúng máy đã hỏi
+                        s.send(raw)
+                    except OSError:
+                        waiting.pop(s)  # máy này không gửi được, bỏ qua
+                        s.close()
+                        continue
+                until = min(end, next_send) if todo else end
+                ready, _, _ = select.select(list(waiting), [], [], max(0.0, until - time.monotonic()))
+                for s in ready:
+                    try:
+                        data = s.recv(4096)
+                    except OSError:  # cổng đóng: Windows báo ConnectionReset ngay
+                        waiting.pop(s)
+                        s.close()
+                        continue
+                    if data[:2] == raw[:2]:
+                        return data, waiting[s]
+        finally:
+            for s in waiting:
+                s.close()
+        return None
+
+    def _ask_tcp(self, raw: bytes, order: list) -> tuple[bytes, tuple] | None:
+        for up in order:
             try:
-                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-                    s.settimeout(self.timeout)
-                    s.sendto(raw, (host, port))
-                    data, _ = s.recvfrom(4096)
-                    return data
-            except OSError as exc:
-                last_exc = exc
-        raise OSError(f"Không DNS thượng nguồn nào trả lời: {last_exc}")
+                with socket.create_connection(up, self.timeout) as s, s.makefile("rb") as f:
+                    s.sendall(struct.pack("!H", len(raw)) + raw)
+                    hdr = f.read(2)
+                    if len(hdr) < 2:
+                        continue
+                    (length,) = struct.unpack("!H", hdr)
+                    data = f.read(length)
+                    if len(data) == length and data[:2] == raw[:2]:
+                        return data, up
+            except OSError:
+                continue
+        return None
 
     def _forward_cached(self, request: DNSRecord) -> DNSRecord:
         q = request.q
