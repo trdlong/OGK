@@ -1,4 +1,5 @@
 """Một trang gắn kèm nhiều trang bị chặn thì em chỉ thấy một cửa sổ (NT4)."""
+from ogk_agent.tray import tray_app
 from ogk_agent.tray.windows.block import TOGETHER_SEC, Blocked, merge_site, site_texts
 
 SOCIAL = "Trang thuộc nhóm “Mạng xã hội”. Mẹ đã đặt luật chặn nhóm này."
@@ -29,7 +30,37 @@ def test_site_chosen_by_parent_is_never_called_embedded():
     """Bố mẹ chặn đúng trang em đang mở: không được ghi "Trang em đang mở vẫn dùng được"."""
     why = "Mẹ đã chặn trang ve.test."
     b = merge_site(_embedded(), "ve.test", why, 101.0, chosen=True)
-    title, what, reason, hint = site_texts(b.sites)
+    title, what, reason, hint = site_texts(b.sites, b.chosen)
     assert (title, what, reason) == ("Trang này đang tạm nghỉ.", "Trang: ve.test", why)
-    assert "vẫn dùng được" not in hint
+    assert "vẫn dùng được" not in hint and "tải từ trước" in hint
     assert merge_site(b, "facebook.com", SOCIAL, 102.0) == b  # trang gắn kèm không che mất lời báo này
+
+
+def test_minimized_window_does_not_swallow_the_next_notice(monkeypatch):
+    """Lỗi 24/12/2026: em bấm dấu trừ, sau đó bố mẹ chặn trang khác thì lời báo nằm trong cửa sổ đang ẩn."""
+    opened = []
+
+    class FakeWindow:
+        def __init__(self, _root, _kind, site, *_a):
+            self.sites, self.open, self.closed = [site], True, False
+            opened.append(self)
+
+        def is_open(self):
+            return self.open
+
+        def add_site(self, site, *_a):
+            self.sites.append(site)
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(tray_app, "BlockWindow", FakeWindow)
+    app = object.__new__(tray_app.TrayApp)
+    app.root, app.site_window = None, None
+    note = lambda site: app._handle_note({"kind": "blocked_domain", "domain": site, "ts": 1.0})  # noqa: E731
+    note("tiktok.com")
+    note("line.me")
+    assert [w.sites for w in opened] == [["tiktok.com", "line.me"]]
+    opened[0].open = False                      # em bấm dấu trừ
+    note("ve.test")
+    assert opened[0].closed and opened[1].sites == ["ve.test"]

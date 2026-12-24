@@ -35,9 +35,12 @@ def merge_site(now: Blocked, site: str, reason: str, ts: float, chosen: bool = F
     return Blocked({site: reason}, ts, chosen)
 
 
-def site_texts(sites: dict[str, str]) -> tuple[str, str, str, str]:
+def site_texts(sites: dict[str, str], chosen: bool = False) -> tuple[str, str, str, str]:
     """(tiêu đề, dòng tên trang, lý do, câu gợi ý) của cửa sổ chặn trang web."""
     reasons = " ".join(dict.fromkeys(r or "Bố mẹ đã đặt luật cho mục này." for r in sites.values()))
+    if chosen:
+        return ("Trang này đang tạm nghỉ.", "Trang: " + next(iter(sites)), reasons,
+                "Nếu trang vẫn còn trên màn hình thì đó là phần đã tải từ trước, em bấm tiếp sẽ không được.")
     if len(sites) == 1:
         return ("Trang này đang tạm nghỉ.", "Trang: " + next(iter(sites)), reasons,
                 "Nếu em nghĩ bị chặn nhầm, em có thể nói với bố mẹ.")
@@ -64,7 +67,7 @@ class BlockWindow:
         if blocked != self.blocked:
             self.blocked = blocked
             # Nhiều trang thì để em tự ghi tên trang muốn xin mở
-            self._build(*site_texts(blocked.sites), site if len(blocked.sites) == 1 else "")
+            self._build(*site_texts(blocked.sites, blocked.chosen), site if len(blocked.sites) == 1 else "")
         self.win.lift()
 
     def _build(self, title: str, what_text: str, reason: str, hint: str, wrong_subject: str) -> None:
@@ -87,6 +90,10 @@ class BlockWindow:
         big_button(row, "Em nghĩ bị chặn nhầm", lambda: (self.close(), self.on_wrong_block(wrong_subject)),
                    "ghost").pack(side="left", expand=True, fill="x")
         fit_height(self.win, 480)
+
+    def is_open(self) -> bool:
+        """Em bấm dấu trừ cũng như đã đọc xong: lần chặn sau phải mở cửa sổ mới, không ghi vào cửa sổ đang ẩn."""
+        return bool(self.win.winfo_exists()) and self.win.state() != "iconic"
 
     def close(self):
         if self.win.winfo_exists():

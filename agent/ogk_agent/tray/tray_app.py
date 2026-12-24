@@ -337,9 +337,11 @@ class TrayApp:
         elif kind == "blocked_domain":
             site = (n.get("domain", ""), n.get("message", ""))
             ts, chosen = float(n.get("ts", 0)), bool(n.get("chosen"))
-            if self.site_window is not None and self.site_window.win.winfo_exists():
+            if self.site_window is not None and self.site_window.is_open():
                 self.site_window.add_site(*site, ts, chosen)
             else:
+                if self.site_window is not None:
+                    self.site_window.close()
                 self.site_window = BlockWindow(self.root, kind, *site, self.open_wrong_block, ts, chosen)
         elif kind == "blocked_app":
             subject = n.get("app", "")
