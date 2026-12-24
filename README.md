@@ -12,6 +12,19 @@ OGK gồm ba phần:
 
 OGK **chỉ ghi**: tên ứng dụng, tên miền cấp hai, thời lượng, thời điểm. OGK **không** đọc tin nhắn, chữ gõ, không chụp màn hình, không ghi địa chỉ trang cụ thể. Trẻ luôn thấy biểu tượng OGK và xem được cùng báo cáo với phụ huynh. Chi tiết: [`docs/PRIVACY.md`](docs/PRIVACY.md).
 
+**Cấu trúc thư mục**
+
+| Thư mục | Nội dung |
+|---|---|
+| [`agent/`](agent) | OGK-Agent chạy trên máy của trẻ: đếm giờ, khóa máy, lọc DNS, chặn ứng dụng, biểu tượng khay |
+| [`server/`](server) | OGK-Server: API, cơ sở dữ liệu, bảo mật, danh mục tên miền |
+| [`dashboard/`](dashboard) | Giao diện web; `dashboard/dist` là bản đã build sẵn |
+| [`tests/`](tests) | Kiểm thử unit và tích hợp; kết quả và số đo ở `tests/results` |
+| [`docs/`](docs) | Báo cáo và tài liệu (danh sách ở mục 10) |
+| [`tools/`](tools) | Script phụ: sinh chứng chỉ, cài dịch vụ, đo đạc, dựng tài liệu |
+| [`assets/`](assets) | Logo, biểu tượng và phông chữ |
+| [`certs/`](certs) | Nơi `setup.bat` sinh chứng chỉ TLS; khóa riêng không đưa lên GitHub |
+
 ## 1. Yêu cầu
 
 - Windows 10/11 x64.
