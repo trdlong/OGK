@@ -47,7 +47,8 @@ def today_quota(db: Session, child_id: int, settings: dict, devices: list) -> tu
     held = db.scalar(select(Policy).where(Policy.child_id == child_id, Policy.version == dev.policy_version_ack))
     if held is None or base_quota_today(policy_settings(held)) != base:
         return base, 0
-    bonus = max(0, round((dev.used_today_sec + dev.remaining_sec) / 60) - base)
+    # Làm tròn XUỐNG như "Màn hình của em" để ba nơi cùng một số; +2 giây vì hai số máy con gửi đã bị cắt phần lẻ
+    bonus = max(0, (dev.used_today_sec + dev.remaining_sec + 2) // 60 - base)
     return base + bonus, bonus
 
 
@@ -66,7 +67,7 @@ def daily_minutes(db: Session, child_id: int, days: int = 14) -> list[dict]:
     out = []
     for i in range(days):
         d = start + dt.timedelta(days=i)
-        out.append({"day": d.isoformat(), "minutes": round(by_day.get(d.isoformat(), 0) / 60)})
+        out.append({"day": d.isoformat(), "minutes": by_day.get(d.isoformat(), 0) // 60})
     return out
 
 

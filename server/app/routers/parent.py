@@ -70,7 +70,7 @@ def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
     return {"id": child.id, "display_name": child.display_name, "birth_year": child.birth_year,
             "avatar": child.avatar, "avatar_url": avatar_service.url(child, f"/api/v1/children/{child.id}/avatar"),
             "policy_version": pol.version if pol else 0,
-            "quota_today_min": quota_min, "bonus_today_min": bonus_min, "used_today_min": round(used_sec / 60),
+            "quota_today_min": quota_min, "bonus_today_min": bonus_min, "used_today_min": used_sec // 60,
             "devices": [_device_dict(d, ctx) for d in devices],
             "pending_requests": pending, "tasks_to_review": tasks_pending}
 

@@ -182,6 +182,10 @@ def test_extra_time_raises_todays_limit_only(device):
     assert view() == (base, 0, 20)
     _beat(client, h, used=1200, remaining=(base - 20 + 15) * 60, version=ver)
     assert view() == (base + 15, 15, 20)
+    # Số lẻ giây: dashboard và "Màn hình của em" cùng làm tròn xuống, không lệch nhau 1 phút
+    _beat(client, h, used=1259, remaining=(base + 15) * 60 + 50 - 1259, version=ver)
+    assert view() == (base + 15, 15, 20)
+    assert client.get(f"/api/v1/children/{cid}/report").json()["daily"][-1]["minutes"] == 20
     # Đổi luật khác (web) khi máy chưa kịp cập nhật: phần cho thêm vẫn còn, số không nhảy về hạn mức gốc
     def save(**change):
         cur = client.get(f"/api/v1/children/{cid}/policy").json()["settings"]

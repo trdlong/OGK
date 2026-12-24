@@ -122,11 +122,13 @@ function ChildShell({ path }: { path: string }) {
 }
 
 function KidBars({ items, unit = "phút", name = (s: string) => s }: { items: { subject: string; minutes: number; count?: number }[]; unit?: string; name?: (s: string) => string }) {
-  if (!items.length) return <p>Hôm nay chưa có gì cả.</p>;
-  const max = Math.max(...items.map((i) => i.minutes || 1), 1);
+  // Ẩn mục dưới 1 phút giống hệt trang của bố mẹ (Charts.tsx::TopList), để hai bên cùng một danh sách (NT5)
+  const shown = items.filter((i) => i.minutes >= 1);
+  if (!shown.length) return <p>Hôm nay chưa có gì cả.</p>;
+  const max = Math.max(...shown.map((i) => i.minutes), 1);
   return (
     <div className="kid-bars">
-      {items.map((i) => (
+      {shown.map((i) => (
         <div key={i.subject} className="kid-bar">
           <div className="label">
             <span style={{ wordBreak: "break-word" }} title={i.subject}>{name(i.subject)}</span>
@@ -153,7 +155,7 @@ function Today({ me }: { me: Me }) {
         <h2>Hôm nay em còn</h2>
         <p className="kid-big num">{me.pause_until ? "Không tính giờ" : minutesText(me.time.remaining_min)}</p>
         <div className="track kid-quota" aria-hidden>
-          <div className="fill" style={{ width: `${Math.min(100, (t.minutes_today / Math.max(1, me.time.quota_min)) * 100)}%` }} />
+          <div className="fill" style={{ width: `${Math.min(100, (me.time.remaining_min / Math.max(1, me.time.quota_min)) * 100)}%` }} />
         </div>
         <p>
           Em đã dùng {minutesText(t.minutes_today)} trên {minutesText(me.time.quota_min)} hôm nay
@@ -163,11 +165,11 @@ function Today({ me }: { me: Me }) {
       </section>
       <div className="kid-cols">
         <section className="card">
-          <h2>Ứng dụng em dùng</h2>
+          <h2>Ứng dụng em dùng nhiều nhất hôm nay</h2>
           <KidBars items={t.top_apps} name={appName} />
         </section>
         <section className="card">
-          <h2>Trang web em vào</h2>
+          <h2>Trang web nhiều nhất hôm nay</h2>
           <KidBars items={t.top_domains} />
         </section>
       </div>
@@ -189,7 +191,7 @@ function Today({ me }: { me: Me }) {
       </section>
       <section className="card">
         <h2>Bố mẹ xem gì, em xem nấy</h2>
-        <p>Đây là cùng bộ số liệu bố mẹ xem. Tuần này: {full.data ? `${full.data.top_apps.length} ứng dụng, ${full.data.top_domains.length} trang web, ${full.data.blocked.total} lần bị tạm nghỉ.` : "đang tải…"}</p>
+        <p>Đây là cùng bộ số liệu bố mẹ xem. Tuần này: {full.data ? `${full.data.top_apps.filter((i) => i.minutes >= 1).length} ứng dụng, ${full.data.top_domains.filter((i) => i.minutes >= 1).length} trang web, ${full.data.blocked.total} lần bị tạm nghỉ.` : "đang tải…"}</p>
       </section>
     </>
   );
