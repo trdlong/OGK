@@ -194,7 +194,12 @@ class AgentRuntime:
             return False
         with self._lock:
             changed = int(body["version"]) != self.policy.version
+            quota_before = self.policy.quota_minutes(self.local_now())
             self.policy = Policy(body)
+            if self.policy.quota_minutes(self.local_now()) != quota_before:
+                # Bố mẹ vừa đặt lại hạn mức của hôm nay: tính đúng theo số mới. Cộng dồn giờ cho thêm trước đó thì đặt
+                # 75 phút mà máy lại cho 105 phút (24/12/2026)
+                self.timekeeper.clear_bonus()
             self.store.set("policy_envelope", env)
             self.matcher.update_policy(self.policy)
             self.resolver.cache.clear()
@@ -719,6 +724,7 @@ class AgentRuntime:
             "unlock_text": self.unlock_text(d.reason) if d.state == "locked" else "",
             "remaining_sec": int(max(0, self.timekeeper.remaining_sec(quota_min))) if self.paired else None,
             "grace_left": int(d.grace_left), "quota_min": quota_min, "used_sec": int(self.timekeeper.used_sec),
+            "warn_left_sec": int(d.remaining_sec) if d.state == "active" and not d.reason else None,
             "bonus_sec": int(self.timekeeper.bonus_sec),  # giờ cho thêm của riêng hôm nay
             "games_remaining_sec": int(max(0, self.timekeeper.group_remaining_sec("games", games_budget)))
             if games_budget is not None else None,

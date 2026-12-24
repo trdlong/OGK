@@ -41,7 +41,7 @@ export default function TimePage() {
                 <QuotaInput id="q-weekend" label="Cuối tuần (T7, CN)" value={draft.quota.weekend_min} onChange={(v) => set((d) => (d.quota.weekend_min = v))} />
               </div>
               <p className="small muted" style={{ marginTop: "var(--space-3)" }}>
-                Máy chỉ đếm khi con thật sự dùng (không tính lúc khóa màn hình hoặc không thao tác quá 5 phút). Con được nhắc trước 10, 5, 1 phút và có 60 giây để lưu bài.
+                Máy chỉ đếm khi con thật sự dùng (không tính lúc khóa màn hình hoặc không thao tác quá 5 phút). Con được nhắc trước 10, 5, 1 phút và có 60 giây để lưu bài. Đổi hạn mức thì hôm nay tính đúng theo số mới, phần đã cho thêm trong hôm nay không còn.
               </p>
             </Card>
             <Card title="Lịch tuần" actions={<span className="small muted">Mỗi ô = 30 phút</span>}>

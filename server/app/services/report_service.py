@@ -10,7 +10,7 @@ import datetime as dt
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..models import ChildRequest, DailyUsage, Event
+from ..models import ChildRequest, DailyUsage, Event, Policy
 from ..models.core import utcnow
 from .background_noise import HIDDEN_BY_EVENT
 
@@ -26,19 +26,27 @@ def is_local_today(ts: dt.datetime | None) -> bool:
     return ts is not None and (ts + dt.timedelta(minutes=TZ_OFFSET_MIN)).date() == local_today()
 
 
-def today_quota(settings: dict, version: int, devices: list) -> tuple[int, int]:
+def base_quota_today(settings: dict) -> int:
+    q = settings["quota"]
+    return q["weekend_min"] if local_today().weekday() >= 5 else q["weekday_min"]
+
+
+def today_quota(db: Session, child_id: int, settings: dict, devices: list) -> tuple[int, int]:
     """(hạn mức hôm nay, trong đó bao nhiêu phút là cho thêm). Giờ cho thêm chỉ có hiệu lực trong ngày.
 
-    Máy con báo số đã dùng và số còn lại; cộng hai số ra hạn mức thật của hôm nay. Chỉ tính khi máy đã nhận đúng bản
-    luật mới nhất, nếu không thì lúc bố mẹ vừa hạ hạn mức sẽ hiện nhầm phần chênh thành "cho thêm".
+    Máy con báo số đã dùng và số còn lại; cộng hai số ra hạn mức thật của hôm nay theo bản luật MÁY ĐANG GIỮ, nên phải
+    trừ hạn mức của đúng bản đó. Bố mẹ vừa đổi hạn mức của hôm nay thì phần cho thêm hết hiệu lực (runtime của máy con
+    cũng làm vậy), nhờ thế con số trên dashboard không nhảy qua nhảy lại trong lúc máy con đang cập nhật.
     """
-    q = settings["quota"]
-    base = q["weekend_min"] if local_today().weekday() >= 5 else q["weekday_min"]
-    fresh = [d for d in devices if is_local_today(d.last_seen) and d.remaining_sec is not None
-             and d.policy_version_ack >= version]
+    from .policy_service import policy_settings
+    base = base_quota_today(settings)
+    fresh = [d for d in devices if is_local_today(d.last_seen) and d.remaining_sec is not None]
     if not fresh:
         return base, 0
     dev = max(fresh, key=lambda d: d.used_today_sec)
+    held = db.scalar(select(Policy).where(Policy.child_id == child_id, Policy.version == dev.policy_version_ack))
+    if held is None or base_quota_today(policy_settings(held)) != base:
+        return base, 0
     bonus = max(0, round((dev.used_today_sec + dev.remaining_sec) / 60) - base)
     return base + bonus, bonus
 

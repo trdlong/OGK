@@ -182,14 +182,38 @@ def test_extra_time_raises_todays_limit_only(device):
     assert view() == (base, 0, 20)
     _beat(client, h, used=1200, remaining=(base - 20 + 15) * 60, version=ver)
     assert view() == (base + 15, 15, 20)
-    # Máy chưa nhận bản luật mới nhất: số còn lại theo hạn mức cũ, không được coi phần chênh là "cho thêm"
-    _beat(client, h, used=1200, remaining=(base + 100) * 60, version=ver - 1)
-    assert view() == (base, 0, 20)
-    _beat(client, h, used=1200, remaining=(base + 100) * 60, version=ver)
+    # Đổi luật khác (web) khi máy chưa kịp cập nhật: phần cho thêm vẫn còn, số không nhảy về hạn mức gốc
+    def save(**change):
+        cur = client.get(f"/api/v1/children/{cid}/policy").json()["settings"]
+        r = client.put(f"/api/v1/children/{cid}/policy", json=cur | change)
+        assert r.status_code == 200, r.text
+    cur_web = client.get(f"/api/v1/children/{cid}/policy").json()["settings"]["web"]
+    save(web=cur_web | {"block": ["example.com"]})
+    assert view() == (base + 15, 15, 20)
+    # Đổi hạn mức: hôm nay tính đúng theo số mới, trước và sau khi máy con cập nhật
+    save(quota={"weekday_min": 75, "weekend_min": 75})
+    assert view() == (75, 0, 20)
+    _beat(client, h, used=1200, remaining=55 * 60, version=ver + 2)
+    assert view() == (75, 0, 20)
     with new_session() as db:
         db.scalar(select(Device)).last_seen -= dt.timedelta(days=1)
         db.commit()
-    assert view()[:2] == (base, 0)              # sang ngày mới thì hết hiệu lực
+    assert view() == (75, 0, 0)                 # sang ngày mới thì hết hiệu lực
+
+
+def test_new_limit_for_today_replaces_extra_time(paired):
+    """Đã cho thêm 30 phút rồi đặt lại hạn mức 75 phút: máy con còn đúng 75 trừ số đã dùng; đổi luật web thì giữ nguyên."""
+    parent, cid, agent = paired
+    agent.timekeeper.used_sec = 60 * 60
+    agent.timekeeper.add_bonus(30 * 60)
+    cur = parent.get_policy(cid)["settings"]
+    parent.put_policy(cid, cur | {"web": cur["web"] | {"block": ["example.com"]}})
+    agent.fetch_policy()
+    assert agent.timekeeper.bonus_sec == 30 * 60
+    parent.put_policy(cid, cur | {"quota": {"weekday_min": 75, "weekend_min": 75}})
+    agent.fetch_policy()
+    assert agent.timekeeper.bonus_sec == 0
+    assert agent.status_dict()["remaining_sec"] == pytest.approx(15 * 60, abs=2)
 
 
 def test_parent_chooses_how_to_unlock(device):

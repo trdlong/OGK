@@ -8,17 +8,22 @@ from .common import base_window, big_button, fit_height, mascot, title_label
 
 
 class WarningWindow:
-    """Cảnh báo sắp hết giờ: 'Còn 5 phút nữa thôi. Em lưu bài lại nhé!'"""
+    """Cảnh báo sắp hết giờ: 'Còn 5 phút nữa thôi. Em lưu bài lại nhé!'
 
-    def __init__(self, master, minutes: int, on_more_time):
+    Ở lại cho tới khi em bấm, số phút tự giảm theo. Bản cũ tự tắt sau 20 giây: em rời mắt một lát là không biết đã được nhắc.
+    """
+
+    def __init__(self, master, minutes: int, on_more_time, minutes_getter=None):
+        self.minutes_getter = minutes_getter
         self.win = base_window(master, "OGK — Sắp hết giờ", 460, 340)
         frame = ctk.CTkFrame(self.win, fg_color=theme.BG)
         frame.pack(fill="both", expand=True, padx=24, pady=20)
         top = ctk.CTkFrame(frame, fg_color=theme.BG)
         top.pack(fill="x")
         mascot(top, "happy", 80).pack(side="left")
-        ctk.CTkLabel(top, text=f"{minutes}", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 64, "bold")).pack(
-            side="left", padx=(16, 4))
+        self.number = ctk.CTkLabel(top, text=f"{minutes}", text_color=theme.PRIMARY,
+                                   font=(theme.TITLE_FONT, 64, "bold"))
+        self.number.pack(side="left", padx=(16, 4))
         ctk.CTkLabel(top, text="phút", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 22, "bold")).pack(
             side="left", pady=(28, 0))
         ctk.CTkLabel(top, text="nữa thôi", text_color=theme.MUTED, font=(theme.BODY_FONT, 16)).pack(
@@ -30,7 +35,18 @@ class WarningWindow:
         big_button(row, "Xin thêm giờ", lambda: (self.close(), on_more_time()), "ghost").pack(
             side="left", expand=True, fill="x")
         fit_height(self.win, 460)
-        self.win.after(20000, self.close)
+        if minutes_getter is not None:
+            self.win.after(1000, self._tick)
+
+    def _tick(self):
+        if not self.win.winfo_exists():
+            return
+        left = self.minutes_getter()
+        if left is None:  # đã khóa, đang ân hạn, hoặc bố mẹ vừa cho thêm giờ → lời nhắc này hết đúng
+            self.close()
+            return
+        self.number.configure(text=str(left))
+        self.win.after(1000, self._tick)
 
     def close(self):
         if self.win.winfo_exists():

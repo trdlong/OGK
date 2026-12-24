@@ -135,6 +135,7 @@ class TrayApp:
         self.lock_overlay: LockOverlay | None = None
         self.lock_dismissed: str | None = None  # chế độ dev: người demo đã đóng cửa sổ khóa giả lập
         self.grace_window: GraceWindow | None = None
+        self.warning_window: WarningWindow | None = None
         self.block_windows: dict[str, BlockWindow] = {}  # ứng dụng bị chặn → cửa sổ
         self.site_window: BlockWindow | None = None  # trang web bị chặn: một cửa sổ cho mọi trang
         self.pair_window: PairWindow | None = None
@@ -340,10 +341,18 @@ class TrayApp:
             self.grace_window.close()
             self.grace_window = None
 
+    def _minutes_left(self) -> int | None:
+        """Số phút tới lúc khóa cho cửa sổ nhắc; None khi không còn trong 10 phút cuối."""
+        left = self.status.get("warn_left_sec")
+        return max(1, -(-left // 60)) if left is not None and 0 < left <= 600 else None
+
     def _handle_note(self, n: dict):
         kind = n.get("kind")
         if kind == "warning":
-            WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time)
+            if self.warning_window is not None:
+                self.warning_window.close()  # lời nhắc mới thay lời nhắc cũ, không chồng cửa sổ
+            self.warning_window = WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time,
+                                                self._minutes_left)
         elif kind == "blocked_domain":
             site = (n.get("domain", ""), n.get("message", ""))
             ts, chosen = float(n.get("ts", 0)), bool(n.get("chosen"))

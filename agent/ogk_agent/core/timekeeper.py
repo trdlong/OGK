@@ -71,6 +71,10 @@ class Timekeeper:
         self.bonus_sec += seconds
         self.persist()
 
+    def clear_bonus(self) -> None:
+        self.bonus_sec = 0.0
+        self.persist()
+
     def remaining_sec(self, quota_min: int) -> float:
         """Thời gian còn lại hôm nay = hạn mức + giờ thưởng − đã dùng."""
         return quota_min * 60 + self.bonus_sec - self.used_sec

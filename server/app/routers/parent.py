@@ -66,7 +66,7 @@ def _child_dict(db: Session, child: Child, ctx: AppContext) -> dict:
     tasks_pending = db.scalar(select(func.count()).select_from(Task)
                               .where(Task.child_id == child.id, Task.status == "reported")) or 0
     used_sec = max((d.used_today_sec for d in devices if report_service.is_local_today(d.last_seen)), default=0)
-    quota_min, bonus_min = report_service.today_quota(settings, pol.version if pol else 0, devices)
+    quota_min, bonus_min = report_service.today_quota(db, child.id, settings, devices)
     return {"id": child.id, "display_name": child.display_name, "birth_year": child.birth_year,
             "avatar": child.avatar, "avatar_url": avatar_service.url(child, f"/api/v1/children/{child.id}/avatar"),
             "policy_version": pol.version if pol else 0,
