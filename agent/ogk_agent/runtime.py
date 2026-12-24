@@ -604,6 +604,8 @@ class AgentRuntime:
             session_locked = self.tray["session_locked"] or self._platform_session_locked()
         active = Timekeeper.is_active(session_locked, idle, self.cfg.idle_limit_seconds,
                                       self.status.state == "locked", paused)
+        # Máy vừa bật, còn ở màn hình đăng nhập: chưa ai dùng máy nên không tính giờ (F1.3)
+        active = active and self.platform.user_signed_in()
         self._counting = active
         self.timekeeper.tick(now_mono, active, self._running_groups)
         quota_min = self.policy.quota_minutes(local)

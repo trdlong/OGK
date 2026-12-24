@@ -110,6 +110,20 @@ def test_sign_in_screen_does_not_stop_the_agent(box):
     assert len(plat.launched_in) == before + 1  # đăng nhập xong mở ngay
 
 
+def test_time_is_not_counted_at_the_sign_in_screen(box, monkeypatch):
+    """F1.3: bật máy mà chưa đăng nhập thì không trừ giờ; đăng nhập xong đếm tiếp từ số đã dùng."""
+    rt, plat, run = box
+    monkeypatch.setattr(AgentRuntime, "paired", property(lambda self: True))
+    rt.tray["last_beat"] = None             # agent vừa khởi động cùng máy, chưa có Tray nào
+    plat.signed_in = False
+    rt.timekeeper.used_sec = 600.0
+    run(120)
+    assert rt.timekeeper.used_sec == 600.0
+    plat.signed_in = True
+    run(30, [PARENT])
+    assert 625 <= rt.timekeeper.used_sec <= 631
+
+
 def test_paired_agent_still_stops_when_the_child_has_no_icon(box):
     """F5.9 vẫn giữ: có người dùng mà 60 giây không hiện được biểu tượng thì tự dừng."""
     rt, plat, run = box

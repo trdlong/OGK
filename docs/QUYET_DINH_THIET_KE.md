@@ -193,6 +193,6 @@ Phát hiện khi chuẩn bị quay demo trên máy ảo ngày 24/12/2026: chuy�
 - Agent chưa ghép đôi không canh biểu tượng, nên Tray mất là không mở lại.
 - Windows cho nhiều tài khoản đăng nhập cùng lúc. Tray ở tài khoản nền vẫn gửi nhịp tim, agent tưởng người đang ngồi trước máy cũng thấy biểu tượng và vẫn thu thập (trái F5.9).
 
-Sửa: nhịp tim kèm mã phiên Windows (`session_id`), agent chỉ tính nhịp của phiên đang ở trước màn hình. Đăng nhập hoặc chuyển người dùng thì mở Tray ngay cho phiên đó. Chưa ghép đôi vẫn mở lại Tray sau 15 giây nhưng không tự dừng, vì lúc đó chưa thu gì. Ở màn hình đăng nhập, agent không tự dừng và không thu.
+Sửa: nhịp tim kèm mã phiên Windows (`session_id`), agent chỉ tính nhịp của phiên đang ở trước màn hình. Đăng nhập hoặc chuyển người dùng thì mở Tray ngay cho phiên đó. Chưa ghép đôi vẫn mở lại Tray sau 15 giây nhưng không tự dừng, vì lúc đó chưa thu gì. Ở màn hình đăng nhập, agent không tự dừng, không thu và không tính giờ (F1.3), vì chưa có ai dùng máy.
 
 Đánh đổi: khi máy đang khóa, người vừa đăng nhập có tối đa 15 giây trước khi dịch vụ ngắt phiên, để Tray kịp mở lớp phủ khóa.
