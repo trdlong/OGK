@@ -423,7 +423,7 @@ class AgentRuntime:
         self._block_reasons[sld] = decision.reason
         site = decision.site or sld  # YouTube gọi thêm ytimg.com, googlevideo.com: em chỉ thấy một cửa sổ "youtube.com"
         if self.recorder.blocked_domain(site):
-            self._notify_blocked_domain(site, decision.reason)
+            self._notify_blocked_domain(site, decision.reason, decision.source == "parent_block")
 
     def on_block_page_visit(self, host: str) -> None:
         """Em mở lại trang bị chặn (http hoặc https): báo lại dù trình duyệt không hỏi DNS nữa (NT4)."""
@@ -435,9 +435,9 @@ class AgentRuntime:
         self._block_reasons[sld] = decision.reason
         site = decision.site or sld
         self.recorder.blocked_domain(site)  # vẫn ghi tối đa 1 lần/phút/miền như khi hỏi DNS
-        self._notify_blocked_domain(site, decision.reason)
+        self._notify_blocked_domain(site, decision.reason, decision.source == "parent_block")
 
-    def _notify_blocked_domain(self, sld: str, reason: str) -> None:
+    def _notify_blocked_domain(self, sld: str, reason: str, chosen: bool = False) -> None:
         # Đo từ lần CHẠM gần nhất, không phải lần báo gần nhất: tab YouTube vừa bị ngắt tự thử lại vài giây một lần,
         # em không làm gì mà cửa sổ cứ hiện lại thì rất phiền. Em tự mở lại trang thì luôn có một khoảng nghỉ trước đó.
         now = self.mono()
@@ -449,7 +449,7 @@ class AgentRuntime:
             self._block_notified[sld] = (now, [*shown, now] if show else shown)
         if not show:
             return
-        self.notify("blocked_domain", f"Trang {sld} đang tạm nghỉ", reason, domain=sld)
+        self.notify("blocked_domain", f"Trang {sld} đang tạm nghỉ", reason, domain=sld, chosen=chosen)
 
     def block_reason(self, host: str) -> str:
         from .dns.categories import registrable_domain

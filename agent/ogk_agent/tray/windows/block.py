@@ -7,18 +7,32 @@ cả chục trang đó trong một giây; mỗi trang một cửa sổ thì che 
 """
 from __future__ import annotations
 
+from dataclasses import dataclass, field
+
 import customtkinter as ctk
 
 from .. import theme
 from .common import base_window, big_button, body_label, fit_height, mascot, title_label
 
-TOGETHER_SEC = 5.0  # các trang bị chặn cách nhau không quá 5 giây là do cùng một lần mở trang
+TOGETHER_SEC = 5.0  # các trang bị chặn trong 5 giây kể từ trang đầu tiên là do cùng một lần mở trang
 
 
-def merge_site(sites: dict[str, str], last_ts: float, site: str, reason: str, ts: float) -> dict[str, str]:
-    """Bị chặn gần như cùng lúc thì gộp vào danh sách; cách xa thì là lần mở khác, chỉ hiện trang mới."""
-    together = abs(ts - last_ts) <= TOGETHER_SEC
-    return {**sites, site: reason} if together else {site: reason}
+@dataclass(frozen=True)
+class Blocked:
+    """Các trang đang ghi trên cửa sổ. chosen: trang do chính bố mẹ đặt chặn, không phải chặn theo nhóm."""
+    sites: dict[str, str] = field(default_factory=dict)
+    since: float = 0.0
+    chosen: bool = False
+
+
+def merge_site(now: Blocked, site: str, reason: str, ts: float, chosen: bool = False) -> Blocked:
+    """Trang bố mẹ đặt chặn luôn đứng một mình: đó có thể là chính trang em đang mở, gộp vào "trang gắn kèm" là báo sai.
+    Trang chặn theo nhóm và bị chặn cùng lúc thì gộp; cách xa thì là lần mở khác, chỉ hiện trang mới."""
+    if site in now.sites or (now.chosen and not chosen):
+        return now  # trình duyệt tự gọi lại trang gắn kèm: giữ nguyên cửa sổ
+    if not chosen and now.sites and abs(ts - now.since) <= TOGETHER_SEC:
+        return Blocked({**now.sites, site: reason}, now.since)
+    return Blocked({site: reason}, ts, chosen)
 
 
 def site_texts(sites: dict[str, str]) -> tuple[str, str, str, str]:
@@ -32,26 +46,25 @@ def site_texts(sites: dict[str, str]) -> tuple[str, str, str, str]:
 
 
 class BlockWindow:
-    def __init__(self, master, kind: str, subject: str, reason: str, on_wrong_block, ts: float = 0.0):
+    def __init__(self, master, kind: str, subject: str, reason: str, on_wrong_block, ts: float = 0.0,
+                 chosen: bool = False):
         self.on_wrong_block = on_wrong_block
         self.win = base_window(master, "OGK — Đang tạm nghỉ", 480, 380)
         self.frame = None
-        self.sites: dict[str, str] = {}
-        self.last_ts = ts
+        self.blocked = Blocked()
         if kind == "blocked_app":
             self._build("Ứng dụng này đang tạm nghỉ.", "Ứng dụng: " + subject,
                         reason or "Bố mẹ đã đặt luật cho mục này.",
                         "Nếu em nghĩ bị chặn nhầm, em có thể nói với bố mẹ.", subject)
         else:
-            self.add_site(subject, reason, ts)
+            self.add_site(subject, reason, ts, chosen)
 
-    def add_site(self, site: str, reason: str, ts: float) -> None:
-        sites = merge_site(self.sites, self.last_ts, site, reason, ts)
-        self.last_ts = ts
-        if sites != self.sites:
-            self.sites = sites
+    def add_site(self, site: str, reason: str, ts: float, chosen: bool = False) -> None:
+        blocked = merge_site(self.blocked, site, reason, ts, chosen)
+        if blocked != self.blocked:
+            self.blocked = blocked
             # Nhiều trang thì để em tự ghi tên trang muốn xin mở
-            self._build(*site_texts(sites), site if len(sites) == 1 else "")
+            self._build(*site_texts(blocked.sites), site if len(blocked.sites) == 1 else "")
         self.win.lift()
 
     def _build(self, title: str, what_text: str, reason: str, hint: str, wrong_subject: str) -> None:

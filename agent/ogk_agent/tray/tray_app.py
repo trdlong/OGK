@@ -335,11 +335,12 @@ class TrayApp:
         if kind == "warning":
             WarningWindow(self.root, int(n.get("minutes", 5)), self.open_more_time)
         elif kind == "blocked_domain":
-            site, reason, ts = n.get("domain", ""), n.get("message", ""), float(n.get("ts", 0))
+            site = (n.get("domain", ""), n.get("message", ""))
+            ts, chosen = float(n.get("ts", 0)), bool(n.get("chosen"))
             if self.site_window is not None and self.site_window.win.winfo_exists():
-                self.site_window.add_site(site, reason, ts)
+                self.site_window.add_site(*site, ts, chosen)
             else:
-                self.site_window = BlockWindow(self.root, kind, site, reason, self.open_wrong_block, ts)
+                self.site_window = BlockWindow(self.root, kind, *site, self.open_wrong_block, ts, chosen)
         elif kind == "blocked_app":
             subject = n.get("app", "")
             old = self.block_windows.pop(subject, None)
