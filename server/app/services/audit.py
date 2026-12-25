@@ -123,6 +123,8 @@ def friendly_text(row: AuditLog, actor_name: str, tz_offset_min: int = 420) -> s
         phrase = _quota_phrase(row.old_value, row.new_value)
         if phrase:
             return f"{day}, {who} đổi {phrase}."
+    if row.action == "command.lock" and '"delay_sec": 60' in (row.new_value or ""):
+        return f"{day}, {who} khóa máy, có 60 giây cho em lưu bài."
     if row.action == "command.unlock":
         keep = '"scope": "keep"' in (row.new_value or "")
         return f"{day}, {who} mở khóa máy{', giới hạn thời gian vẫn như thường' if keep else ' đến hết hôm nay'}."

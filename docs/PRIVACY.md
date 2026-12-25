@@ -388,7 +388,7 @@ Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL ch�
 - `kv.pending_requests`. Nội dung: các yêu cầu của trẻ chưa gửi được (tối đa 20; gồm loại, số phút, tên miền, lý do). Mục đích: không mất yêu cầu khi ngoại tuyến (NT3). Thời hạn: xóa khi gửi thành công; xóa khi "xóa toàn bộ".
 - `kv.requests_cache`. Nội dung: 20 yêu cầu gần nhất và phản hồi của phụ huynh. Mục đích: Tray hiển thị trạng thái và phản hồi khi ngoại tuyến. Thời hạn: ghi đè; xóa khi "xóa toàn bộ".
 - `kv.processed_cmds`. Nội dung: 300 mã lệnh gần nhất đã thực hiện. Mục đích: không thực hiện một lệnh hai lần. Thời hạn: ghi đè, giữ 300 mục.
-- `kv.enforcer`. Nội dung: `manual_lock`, `override_until`. Mục đích: giữ trạng thái "phụ huynh khóa ngay" và "mở đến hết hôm nay" qua các lần khởi động lại. Thời hạn: ghi đè.
+- `kv.enforcer`. Nội dung: `manual_lock`, `lock_at`, `override_until`. Mục đích: giữ trạng thái "phụ huynh khóa ngay", "khóa sau 60 giây" và "mở đến hết hôm nay" qua các lần khởi động lại. Thời hạn: ghi đè.
 - `kv.uninstalled`. Nội dung: cờ đã gỡ. Mục đích: đánh dấu trong lúc chạy script gỡ cài đặt. Thời hạn: thư mục bị xóa ngay sau đó.
 
 ### 6.2. Các tệp khác trong thư mục dữ liệu

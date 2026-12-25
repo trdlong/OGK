@@ -192,7 +192,7 @@ def put_policy(child_id: int, body: PolicySettingsIn, request: Request, parent: 
 @router.post("/children/{child_id}/commands")
 def send_command(child_id: int, body: CommandIn, request: Request, parent: Parent = Depends(require_parent),
                  db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)):
-    """P3/F4.2: khóa ngay, mở khóa (giữ giới hạn hoặc đến hết hôm nay), cộng phút — đẩy qua WebSocket < 5 giây."""
+    """P3/F4.2: khóa (ngay hoặc sau 60 giây), mở khóa (giữ giới hạn hoặc đến hết hôm nay), cộng phút — đẩy qua WebSocket < 5 giây."""
     child = owned_child(db, parent, child_id)
     devices = device_service.child_devices(db, child.id)
     if not devices:
@@ -200,6 +200,8 @@ def send_command(child_id: int, body: CommandIn, request: Request, parent: Paren
     payload = {"minutes": body.minutes} if body.type == "add_time" else {}
     if body.type == "unlock":
         payload["scope"] = body.scope
+    if body.type == "lock" and body.delay_sec:
+        payload["delay_sec"] = body.delay_sec
     payload["by"] = parent.display_name
     ids = [device_service.send_command(db, ctx.hub, d, body.type, payload).id for d in devices]
     audit.record(db, actor_type="parent", actor_id=parent.id, parent_id=parent.id, child_id=child.id,

@@ -1,9 +1,10 @@
 // Tổng quan: thẻ từng trẻ (đã dùng/hạn mức hôm nay, trạng thái thiết bị, duyệt nhanh yêu cầu đang chờ)
-// + nút nhanh Khóa ngay / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
+// + nút nhanh Khóa máy / Mở khóa / +15 phút (P3 — đến máy trẻ dưới 5 giây qua WebSocket).
 // Trạng thái chỉ khẳng định khi có máy đang trực tuyến; máy ngoại tuyến thì ghi rõ đó là trạng thái LẦN CUỐI.
 import { useCallback, useEffect, useState } from "react";
 import { api, Child, ChildRequest } from "../api";
 import { DecideRequestModal } from "../components/DecideRequestModal";
+import { LockModal } from "../components/LockModal";
 import { UnlockChoice, UnlockModal } from "../components/UnlockModal";
 import { Avatar, Icon } from "../components/Illustrations";
 import { Badge, Button, Card, EmptyState, ErrorState, LoadingState, ProgressRing, useToast } from "../components/ui";
@@ -13,7 +14,7 @@ import { useApp } from "../state";
 
 const STATE_LABEL: Record<string, { text: string; tone: "ok" | "warn" | "danger" | "info" | "neutral" }> = {
   active: { text: "Đang dùng được", tone: "ok" },
-  grace: { text: "Đang ân hạn", tone: "warn" },
+  grace: { text: "Sắp khóa máy", tone: "warn" },
   locked: { text: "Đang tạm nghỉ", tone: "danger" },
   paused: { text: "Tạm tắt kiểm soát", tone: "info" },
   unpaired: { text: "Chưa ghép đôi", tone: "neutral" },
@@ -32,13 +33,14 @@ export async function sendCommand(
   minutes = 15,
   onAck?: () => void,
   scope: "day" | "keep" = "day",
+  delaySec: 0 | 60 = 0,
 ) {
-  const labels = { lock: "Khóa ngay", unlock: scope === "day" ? "Mở đến hết hôm nay" : "Mở khóa", add_time: `Cộng ${minutes} phút` };
+  const labels = { lock: delaySec ? "Khóa sau 60 giây" : "Khóa ngay", unlock: scope === "day" ? "Mở đến hết hôm nay" : "Mở khóa", add_time: `Cộng ${minutes} phút` };
   const t0 = performance.now();
   try {
     const r = await api<{ command_ids: number[]; delivered_live: string[] }>(`/children/${childId}/commands`, {
       method: "POST",
-      body: { type, minutes, scope },
+      body: { type, minutes, scope, delay_sec: delaySec },
     });
     const live = r.delivered_live.length > 0;
     toast(
@@ -90,9 +92,10 @@ function ChildCard({
   const known = STATE_LABEL[dev?.state ?? "unpaired"] ?? STATE_LABEL.unknown;
   const state = !dev || live ? known : { text: "Máy đang tắt hoặc mất mạng", tone: "neutral" as const };
   const [unlocking, setUnlocking] = useState(false);
-  const run = async (t: "lock" | "unlock" | "add_time", minutes = 15, scope: "day" | "keep" = "day") => {
+  const [locking, setLocking] = useState(false);
+  const run = async (t: "lock" | "unlock" | "add_time", minutes = 15, scope: "day" | "keep" = "day", delaySec: 0 | 60 = 0) => {
     setBusy(t);
-    await sendCommand(child.id, t, toast, minutes, refreshChildren, scope);
+    await sendCommand(child.id, t, toast, minutes, refreshChildren, scope, delaySec);
     setBusy(null);
     setTimeout(refreshChildren, 2500);
   };
@@ -195,11 +198,11 @@ function ChildCard({
         <div className="quick-actions">
           <Button
             variant="danger"
-            onClick={() => run("lock")}
+            onClick={() => setLocking(true)}
             loading={busy === "lock"}
-            aria-label={`Khóa ngay máy của ${child.display_name}`}
+            aria-label={`Khóa máy của ${child.display_name}`}
           >
-            <Icon name="lock" size={18} /> Khóa ngay
+            <Icon name="lock" size={18} /> Khóa máy
           </Button>
           <Button
             variant="secondary"
@@ -218,6 +221,16 @@ function ChildCard({
             +15 phút
           </Button>
         </div>
+      )}
+      {locking && (
+        <LockModal
+          name={child.display_name}
+          onClose={() => setLocking(false)}
+          onChoose={(d) => {
+            setLocking(false);
+            run("lock", 15, "day", d);
+          }}
+        />
       )}
       {unlocking && (
         <UnlockModal

@@ -53,6 +53,7 @@ def demo_windows(seconds: float = 1.5) -> int:
         ("home_unpaired", lambda: home(state="unpaired", state_text="Chưa ghép đôi với bố mẹ", paired=False, requests=[])),
         ("warning", lambda: WarningWindow(root, 5, noop)),
         ("grace", lambda: GraceWindow(root, lambda: 42, noop)),
+        ("grace_parent", lambda: GraceWindow(root, lambda: 42, noop, "Mẹ sắp khóa máy.")),
         ("block_app", lambda: BlockWindow(root, "blocked_app", "game.exe",
                                           "Trò chơi này đang tạm nghỉ. Bố mẹ đã đặt luật: chỉ chơi game sau 5 giờ chiều.", noop)),
         ("block_domain", lambda: BlockWindow(root, "blocked_domain", "tiktok.com",

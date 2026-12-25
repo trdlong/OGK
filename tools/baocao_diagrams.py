@@ -222,7 +222,7 @@ def lock_state():
     st(500, 118, 220, "grace", "đếm ngược 60 giây để lưu bài", YELLOW)
     st(910, 118, 250, "locked", "màn hình khóa, số 111–115", RED)
     st(480, 248, 260, "paused", "phụ huynh tạm nghỉ, không áp luật", "#eef1f4")
-    s += [path([(330, 140), (498, 140)]), text(414, 131, "hết hạn mức", 12.5, anchor="middle"),
+    s += [path([(330, 140), (498, 140)]), text(414, 131, "hết hạn mức", 12.5, anchor="middle"), text(414, 157, "hoặc hẹn khóa", 12.5, anchor="middle"),
           path([(500, 168), (332, 168)]), text(414, 186, "được cộng giờ", 12.5, anchor="middle"),
           path([(720, 150), (908, 150)]), text(814, 141, "hết 60 giây", 12.5, anchor="middle"),
           path([(215, 118), (215, 40), (1000, 40), (1000, 116)]),

@@ -257,6 +257,33 @@ def test_parent_chooses_how_to_unlock(device):
     assert "giới hạn thời gian vẫn như thường" in texts[0] and "đến hết hôm nay" in texts[1]
 
 
+def test_parent_gives_60_seconds_before_locking(paired):
+    """Nút Khóa máy → "Khóa sau 60 giây": máy con đếm ngược, bố mẹ thấy ngay; khởi động lại không thoát được."""
+    from server.app.db import new_session
+    from server.app.models import AuditLog
+    from server.app.services.audit import friendly_text
+    parent, cid, agent = paired
+    url = f"/children/{cid}/commands"
+    cur = parent.get_policy(cid)["settings"]
+    parent.put_policy(cid, cur | {"schedule": ["1" * 48] * 7})
+    agent.fetch_policy()
+    assert parent.c.post(url, json={"type": "lock", "delay_sec": 5}).status_code == 422
+    assert parent.c.post(url, json={"type": "lock", "delay_sec": 60}).status_code == 200
+    agent.sync.sync_once()
+    agent.tick()
+    assert agent.status.state == "grace"
+    st = agent.status_dict()
+    assert st["reason"] == "parent" and 50 < st["grace_left"] <= 60 and "sắp khóa" in st["state_text"]
+    assert any(n["kind"] == "grace" and "khóa máy sau 60 giây" in n["message"] for n in st["notifications"])
+    assert agent.store.get("enforcer")["lock_at"] is not None
+    with new_session() as db:
+        row = db.scalars(select(AuditLog).where(AuditLog.action == "command.lock")).one()
+        assert "60 giây cho em lưu bài" in friendly_text(row, "Mẹ")
+    agent.enforcer.lock_at = 0                  # hết 60 giây
+    agent.tick()
+    assert (agent.status.state, agent.status.reason) == ("locked", "parent")
+
+
 def test_agent_applies_both_kinds_of_unlock(paired):
     _parent, _cid, agent = paired
     agent.timekeeper.used_sec = 24 * 3600       # chắc chắn đã hết giờ hôm nay

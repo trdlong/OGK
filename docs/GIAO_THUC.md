@@ -471,7 +471,7 @@ Phụ huynh gửi `POST /api/v1/children/1/commands`:
 {"type": "add_time", "minutes": 15}
 ```
 
-`type` ∈ `{lock, unlock, add_time}`; `minutes` 1–240, mặc định 15 (chỉ dùng cho `add_time`); `scope` ∈ `{day, keep}`, mặc định `day` (chỉ dùng cho `unlock`). Phản hồi:
+`type` ∈ `{lock, unlock, add_time}`; `minutes` 1–240, mặc định 15 (chỉ dùng cho `add_time`); `scope` ∈ `{day, keep}`, mặc định `day` (chỉ dùng cho `unlock`); `delay_sec` ∈ `{0, 60}`, mặc định 0 (chỉ dùng cho `lock`). Phản hồi:
 
 ```json
 {"command_ids": [42], "delivered_live": ["3f2b9c1e-7a4d-4e8b-9c0f-2d6a5b8e1f47"]}
@@ -485,7 +485,7 @@ Dạng lệnh tới agent (qua WS `{"type": "command", "command": …}` hoặc m
 
 | `type` | Ai tạo | `payload` mẫu | Agent làm gì (`runtime.handle_command`) |
 |---|---|---|---|
-| `lock` | `POST /children/{id}/commands` | `{"by": "Mẹ"}` | `enforcer.lock_now()` — khóa ngay, báo Tray |
+| `lock` | `POST /children/{id}/commands` | `{"by": "Mẹ"}`; `{"by": "Mẹ", "delay_sec": 60}` | `enforcer.lock_now()` — khóa ngay, báo Tray. Có `delay_sec`: `enforcer.lock_soon()` — đếm ngược 60 giây rồi khóa |
 | `unlock` | `POST /children/{id}/commands` | `{"by": "Mẹ", "scope": "day"}` | `day`: mở khóa **đến hết hôm nay** (giờ địa phương). `keep`: chỉ gỡ khóa, hạn mức và lịch vẫn áp dụng; hết giờ thì chuyển sang màn hình hết giờ. Cả hai ghi `override_granted` |
 | `add_time` | `POST /children/{id}/commands`; duyệt yêu cầu `more_time`; duyệt nhiệm vụ | `{"minutes": 15, "by": "Mẹ"}`; `{"minutes": 15, "by": "Mẹ", "request_id": 7}`; `{"minutes": 15, "by": "Mẹ", "task_id": 3}` | Cộng phút thưởng, gỡ khóa thủ công, ghi `override_granted` |
 | `wipe` | `POST /children/{id}/wipe` (lưu DB); `POST /children/{id}/delete` (chỉ đẩy WS, `id = 0`) | `{}` | Xóa hàng đợi sự kiện, bộ đếm, cache yêu cầu, thông báo (giữ chính sách và token) |

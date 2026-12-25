@@ -336,7 +336,9 @@ class TrayApp:
         if s.get("state") == "grace":
             if self.grace_window is None or not self.grace_window.win.winfo_exists():
                 self.grace_window = GraceWindow(self.root, lambda: self.status.get("grace_left", 0),
-                                                self.open_more_time)
+                                                self.open_more_time,
+                                                f"{s.get('rule_owner', 'Bố mẹ')} sắp khóa máy."
+                                                if s.get("reason") == "parent" else "Hôm nay em đã dùng máy đủ rồi.")
         elif self.grace_window is not None:
             self.grace_window.close()
             self.grace_window = None

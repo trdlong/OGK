@@ -33,6 +33,7 @@ class Decision:
 class Enforcer:
     def __init__(self):
         self.manual_lock = False
+        self.lock_at: float | None = None              # bố mẹ chọn "Khóa sau 60 giây": thời điểm sẽ khóa
         self.override_until: float | None = None       # mở khóa đến hết ngày (ts tin cậy)
         self.schedule_override_until: float | None = None  # cộng giờ khi đang ngoài khung giờ
         self.grace_end: float | None = None
@@ -44,10 +45,22 @@ class Enforcer:
     # ---------- lệnh từ phụ huynh ----------
     def lock_now(self) -> None:
         self.manual_lock = True
+        self.lock_at = None
         self.override_until = None
+
+    def lock_soon(self, now: float) -> None:
+        """Khóa sau 60 giây để con kịp lưu bài. Máy đang khóa sẵn thì khóa luôn, không mở ra thêm 60 giây.
+
+        Giữ nguyên "mở đến hết hôm nay" cho tới lúc khóa; bỏ ngay thì ngoài khung giờ máy sẽ khóa liền.
+        """
+        if self.manual_lock or self._last_state == "locked":
+            self.lock_now()
+        elif self.lock_at is None:  # bấm lần nữa không được kéo dài thêm
+            self.lock_at = now + GRACE_SECONDS
 
     def unlock_until(self, ts: float) -> None:
         self.manual_lock = False
+        self.lock_at = None
         self.override_until = ts
         self.grace_end = None
 
@@ -58,6 +71,7 @@ class Enforcer:
         """
         was_locked = self.manual_lock or self._last_state == "locked"
         self.manual_lock = False
+        self.lock_at = None
         self.override_until = None
         self.grace_end = now if was_locked and out_of_time else None
 
@@ -65,6 +79,7 @@ class Enforcer:
         """Được cộng giờ: hủy ân hạn đang chạy, và cho phép dùng thêm cả khi đang ngoài khung giờ."""
         self.grace_end = None
         self.manual_lock = False
+        self.lock_at = None
         base = max(now, self.schedule_override_until or 0)
         self.schedule_override_until = base + minutes * 60
 
@@ -76,6 +91,8 @@ class Enforcer:
             self._fired.clear()
             self.override_until = None if (self.override_until or 0) < now else self.override_until
             self.grace_end = None
+        if self.lock_at is not None and now >= self.lock_at:
+            self.lock_now()
         sched_override = self.schedule_override_until is not None and self.schedule_override_until > now
         d = self._decide(now, remaining_quota, schedule_ok or sched_override, secs_to_schedule_block,
                          paused, expired_fail_open, self.schedule_override_until - now if sched_override else 0)
@@ -92,7 +109,14 @@ class Enforcer:
             return Decision("paused", "pause" if paused else "expired_open", remaining_quota)
         if self.manual_lock:
             return Decision("locked", "parent", remaining_quota)
-        if self.override_until and self.override_until > now:
+        opened = bool(self.override_until and self.override_until > now)
+        if self.lock_at is not None and (opened or schedule_ok):
+            left = self.lock_at - now
+            if not opened and remaining_quota <= 0 and self.grace_end is not None:
+                left = min(left, self.grace_end - now)  # đang đếm ngược hết giờ sẵn: mốc nào tới trước thì khóa
+            if left > 0:
+                return Decision("grace", "parent", remaining_quota, left)
+        if opened:
             return Decision("active", "override", remaining_quota)
         if not schedule_ok:
             self.grace_end = None

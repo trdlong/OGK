@@ -54,16 +54,16 @@ class WarningWindow:
 
 
 class GraceWindow:
-    """Ân hạn 60 giây: đếm ngược lớn 'Em lưu bài lại nhé' trước khi khóa."""
+    """Ân hạn 60 giây: đếm ngược lớn 'Em lưu bài lại nhé' trước khi khóa (hết giờ, hoặc bố mẹ hẹn khóa)."""
 
-    def __init__(self, master, seconds_getter, on_more_time):
+    def __init__(self, master, seconds_getter, on_more_time, title: str = "Hôm nay em đã dùng máy đủ rồi."):
         self.seconds_getter = seconds_getter
         self.win = base_window(master, "OGK — Lưu bài nhé", 480, 380)
         frame = ctk.CTkFrame(self.win, fg_color=theme.SUN_SOFT, corner_radius=0)
         frame.pack(fill="both", expand=True)
         inner = ctk.CTkFrame(frame, fg_color=theme.SUN_SOFT)
         inner.pack(fill="both", expand=True, padx=24, pady=20)
-        title_label(inner, "Hôm nay em đã dùng máy đủ rồi.", size=22).pack(anchor="w")
+        title_label(inner, title, size=22).pack(anchor="w")
         ctk.CTkLabel(inner, text="Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau:", text_color=theme.INK,
                      font=(theme.BODY_FONT, 16)).pack(anchor="w", pady=(6, 0))
         self.count = ctk.CTkLabel(inner, text="60", text_color=theme.PRIMARY, font=(theme.TITLE_FONT, 84, "bold"))

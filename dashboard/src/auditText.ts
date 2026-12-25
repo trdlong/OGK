@@ -106,6 +106,7 @@ export function describeChange(action: string, oldRaw: string, newRaw: string): 
     return out;
   }
   if (action === "command.add_time" && n) return [{ label: "Hôm nay", now: `thêm ${minutesText(n.minutes ?? 15)}` }];
+  if (action === "command.lock") return [{ label: "", now: n?.delay_sec ? "Khóa sau 60 giây" : "Khóa ngay" }];
   if (action === "command.unlock") return [{ label: "", now: n?.scope === "keep" ? "Chỉ mở khóa, giữ giới hạn" : "Mở đến hết hôm nay" }];
   if (action.startsWith("request.") && n) {
     return [{ label: n.kind === "wrong_block" ? "Báo chặn nhầm" : "Xin thêm giờ", now: n.message ? `“${n.message}”` : "không kèm lời nhắn" }];

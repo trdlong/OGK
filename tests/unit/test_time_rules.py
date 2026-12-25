@@ -222,6 +222,39 @@ def test_manual_lock_and_pause_priority():
     assert d.state == "active" and d.reason == "override"
 
 
+def test_lock_after_60_seconds():
+    """Bố mẹ chọn "Khóa sau 60 giây": đếm ngược rồi mới khóa, và không dùng nó để lách luật khác được."""
+    kw = {"day": "d", "secs_to_schedule_block": None, "paused": False}
+    e = Enforcer()
+    e.step(now=0, remaining_quota=600, schedule_ok=True, **kw)
+    e.lock_soon(1)
+    d = e.step(now=1, remaining_quota=600, schedule_ok=True, **kw)
+    assert (d.state, d.reason, d.grace_left) == ("grace", "parent", 60) and ("grace", "60") in d.signals
+    e.lock_soon(30)                                                             # bấm lần nữa không kéo dài thêm
+    assert e.step(now=60, remaining_quota=600, schedule_ok=True, **kw).grace_left == 1
+    d = e.step(now=61, remaining_quota=600, schedule_ok=True, **kw)
+    assert (d.state, d.reason) == ("locked", "parent")
+    e.lock_soon(62)                                                             # đang khóa thì không mở ra 60 giây
+    assert e.step(now=62, remaining_quota=600, schedule_ok=True, **kw).state == "locked"
+    e.on_bonus(63, 15)
+    e.lock_soon(64)
+    e.on_bonus(70, 15)                                                          # cho thêm giờ thì hủy hẹn khóa
+    assert e.step(now=200, remaining_quota=600, schedule_ok=True, **kw).state == "active"
+    e.unlock_until(10_000)
+    e.lock_soon(5000)                                                           # đang "mở đến hết hôm nay", ngoài lịch
+    assert e.step(now=5000, remaining_quota=0, schedule_ok=False, **kw).state == "grace"
+    assert e.step(now=5060, remaining_quota=0, schedule_ok=False, **kw).reason == "parent"
+    e = Enforcer()
+    e.step(now=0, remaining_quota=0, schedule_ok=True, **kw)                    # đã đếm ngược hết giờ từ giây 0
+    e.lock_soon(50)
+    assert e.step(now=50, remaining_quota=0, schedule_ok=True, **kw).grace_left == 10
+    assert e.step(now=60, remaining_quota=0, schedule_ok=True, **kw).state == "locked"
+    e = Enforcer()
+    e.step(now=0, remaining_quota=600, schedule_ok=True, **kw)
+    e.lock_soon(1)
+    assert e.step(now=2, remaining_quota=600, schedule_ok=False, **kw).reason == "schedule"  # hết khung giờ: khóa liền
+
+
 def test_unlock_that_keeps_limits():
     """Bố mẹ chọn "Chỉ mở khóa, giữ giới hạn" (24/12/2026: trước đây Mở khóa luôn bỏ giới hạn cả ngày)."""
     kw = {"day": "d", "schedule_ok": True, "secs_to_schedule_block": None, "paused": False}

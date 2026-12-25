@@ -15,7 +15,7 @@ const ACTION_VI: Record<string, string> = {
   "policy.web": "Đổi luật website",
   "policy.apps": "Đổi luật ứng dụng",
   "policy.update": "Cập nhật luật",
-  "command.lock": "Khóa ngay",
+  "command.lock": "Khóa máy",
   "command.unlock": "Mở khóa",
   "command.add_time": "Cộng giờ",
   "request.approved": "Đồng ý yêu cầu",

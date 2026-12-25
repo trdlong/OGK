@@ -101,6 +101,7 @@ class AgentRuntime:
         self.enforcer = Enforcer()
         saved = self.store.get("enforcer", {})
         self.enforcer.manual_lock = bool(saved.get("manual_lock"))
+        self.enforcer.lock_at = saved.get("lock_at")  # tắt máy trong lúc đếm ngược thì bật lại vẫn khóa
         self.enforcer.override_until = saved.get("override_until")
         self.recorder = EventRecorder(self.store, self._ids, lambda: self.policy.policy_id, self.clock.trusted_now,
                                       self.collecting)
@@ -310,7 +311,9 @@ class AgentRuntime:
         ctype, payload = cmd.get("type"), cmd.get("payload", {}) or {}
         who = payload.get("by") or self.policy.rule_owner
         now = self.clock.trusted_now()
-        if ctype == "lock":
+        if ctype == "lock" and payload.get("delay_sec"):
+            self.enforcer.lock_soon(now)
+        elif ctype == "lock":
             self.enforcer.lock_now()
             self.notify("lock", "Máy tạm khóa", f"{who} vừa tạm khóa máy.")
         elif ctype == "unlock" and payload.get("scope") == "keep":
@@ -350,7 +353,7 @@ class AgentRuntime:
         return True
 
     def _save_enforcer(self) -> None:
-        self.store.set("enforcer", {"manual_lock": self.enforcer.manual_lock,
+        self.store.set("enforcer", {"manual_lock": self.enforcer.manual_lock, "lock_at": self.enforcer.lock_at,
                                     "override_until": self.enforcer.override_until})
 
     def _end_of_day_ts(self, trusted: float) -> float:
@@ -645,6 +648,8 @@ class AgentRuntime:
             elif kind == "locked":
                 self.recorder.record("locked", subject)
                 self.notify("lock", "Máy tạm nghỉ", LOCK_REASON_TEXT.get(subject, ""), reason=subject)
+            elif kind == "grace" and decision.reason == "parent":
+                self.notify("grace", "Máy sắp khóa", f"{self.policy.rule_owner} sẽ khóa máy sau 60 giây. Em lưu bài lại nhé!")
             elif kind == "grace":
                 self.notify("grace", "Hết giờ rồi", "Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau 60 giây.")
         # Vừa hết giờ, vừa khóa hay vừa mở: bố mẹ phải thấy ngay, không để dashboard ghi "Đang dùng được" thêm một phút
@@ -724,6 +729,7 @@ class AgentRuntime:
         return {
             "paired": self.paired, "state": d.state,
             "state_text": "Luật đã hết hạn — OGK tạm ngừng kiểm soát" if d.reason == "expired_open"
+            else "Bố mẹ sắp khóa máy — em lưu bài nhé" if (d.state, d.reason) == ("grace", "parent")
             else STATE_TEXT.get(d.state, d.state),
             "reason": d.reason, "reason_text": LOCK_REASON_TEXT.get(d.reason, ""),
             "unlock_text": self.unlock_text(d.reason) if d.state == "locked" else "",

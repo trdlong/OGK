@@ -71,7 +71,7 @@ Trạng thái: **✔ Đã chạy** = có test tự động xanh hoặc đã ch�
 | Mã | Mức | Hiện thực | Kiểm thử | Trạng thái |
 |---|---|---|---|---|
 | F4.1 | BB | `models.Parent/Child/Device` (1:n:m) | I:`test_05_idor::test_child_view_reads_only_own_data` (2 trẻ/1 phụ huynh); hình đại diện có sẵn và ảnh tải lên: I:`test_avatar` | ✔ |
-| F4.2 | BB | `policy_service.publish_policy` → WS `policy_update`; lệnh khẩn `device_service.send_command` | I:`test_2` (≈ 0,06 s), `test_3` (< 5 s) | ✔ |
+| F4.2 | BB | `policy_service.publish_policy` → WS `policy_update`; lệnh khẩn `device_service.send_command` | I:`test_2` (≈ 0,06 s), `test_3` (< 5 s), `test_parent_gives_60_seconds_before_locking`; U:`test_lock_after_60_seconds` | ✔ |
 | F4.3 | BB | `security/signing.py` (Ed25519, JSON chuẩn hóa), `core/policy.py::verify_envelope`, `runtime.apply_envelope` | U:`test_policy_signature_detects_tamper`, `test_agent_rejects_tampered_and_older_policy`; I:`test_policy_with_tampered_signature_rejected` | ✔ |
 | F4.4 | BB | `services/audit.py::record` (chỉ thêm), `routers/parent.py::list_audit` (chỉ GET), `routers/child.py::child_audit` | U:`test_audit_has_no_update_or_delete_api`, `test_policy_change_audited_with_old_new_and_friendly_text` | ✔ |
 | F4.5 | NÊN | `routers/device.py::uninstall`, `__main__.py::cmd_uninstall` (Argon2id cục bộ khi ngoại tuyến), `uninstall_agent.bat` | I:`test_uninstall_requires_parent_password_online`, `test_uninstall_offline_uses_local_argon2_verifier` | ✔ (script ⚙ 7.x) |

@@ -885,7 +885,7 @@ def ch_30_architecture(r: Report) -> None:
     r.image(IMG / "lop_agent.png", "Biểu đồ lớp chính của OGK-Agent (mỗi lớp chỉ ghi phương thức tiêu biểu)", max_h=8.6)
     r.h2("3.5. Biểu đồ trạng thái khóa máy")
     r.p("`Enforcer` có bốn trạng thái. Khi nhiều điều kiện cùng đúng, thứ tự ưu tiên là: phụ huynh tạm nghỉ, khóa tay, mở khóa đến hết "
-        "ngày, lịch tuần, rồi mới tới hạn mức. Ngoài khung giờ và khóa tay có hiệu lực ngay, kể cả khi đang ân hạn.")
+        "ngày, lịch tuần, rồi mới tới hạn mức. Ngoài khung giờ và khóa ngay có hiệu lực liền, kể cả khi đang ân hạn. Phụ huynh cũng có thể hẹn khóa sau 60 giây để con lưu bài.")
     r.image(IMG / "trang_thai_khoa.png", "Biểu đồ trạng thái của `Enforcer` (F1.1, F1.2, F1.4, F4.6)".replace("`", ""), max_h=4.4)
 
 
