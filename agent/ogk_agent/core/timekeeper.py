@@ -68,6 +68,13 @@ class Timekeeper:
     def persist(self) -> None:
         self.store.save_usage(self.day, self.used_sec, self.group_used, self.bonus_sec)
 
+    def start_over(self, mono_now: float) -> None:
+        """Vừa ghép đôi hoặc vừa bị gỡ: đếm lại từ 0, để hồ sơ mới không nhận số phút của hồ sơ trước."""
+        self.used_sec, self.bonus_sec, self.group_used = 0.0, 0.0, {}
+        self.continuous_active_sec = 0.0
+        self._last_mono = mono_now  # khoảng thời gian trước khi ghép đôi không được tính
+        self.persist()
+
     def add_bonus(self, seconds: float) -> None:
         self.bonus_sec += seconds
         self.persist()

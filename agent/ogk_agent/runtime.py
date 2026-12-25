@@ -176,6 +176,8 @@ class AgentRuntime:
         self.store.set("uninstall_verifier", res["uninstall_verifier"])
         self.store.set("last_sync_ts", res["server_time"])
         self.clock.on_server_time(res["server_time"])
+        with self._lock:
+            self.timekeeper.start_over(self.mono())  # giờ dùng máy chỉ tính từ lúc ghép đôi
         self.apply_envelope(res["policy"])
         self.status = Decision("active")
         self.sync.kick()
@@ -279,6 +281,7 @@ class AgentRuntime:
                         "processed_cmds", "enforcer", "pending_incidents", "last_sync_ts"):
                 self.store.delete(key)
             self.store.forget_pairing_data()
+            self.timekeeper.start_over(self.mono())
             self._processed_cmds = set()
             self._pending_acks = []
             self._sent_incidents = []
