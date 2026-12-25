@@ -25,7 +25,14 @@ Chiều 23/12/2026 thử thêm bằng bộ đo tự động, cũng trong máy �
 
 Ngày 24/12/2026 sửa lỗi khay của `be-thu` không có biểu tượng sau khi chuyển từ tài khoản bố mẹ sang (QĐ25). Bản sửa đã chạy trên máy ảo: khởi động lại rồi đăng nhập `be-thu` thì biểu tượng và cửa sổ nhập mã hiện. Trường hợp chuyển qua lại khi cả hai tài khoản cùng đang đăng nhập mới chạy bằng unit test (`test_tray_sessions.py`), chưa thử trên máy ảo.
 
-Các mục còn lại trong tệp này vẫn chưa kiểm chứng: Chrome và Firefox thật (3.3, 3.4), khởi động vào Safe Mode và từ USB (3.6), khóa máy bằng `WTSDisconnectSession` (5.2), sai số đếm giờ 60 phút (5.9), chặn ứng dụng đổi tên (6), gỡ cài đặt (7), proxy HTTP tùy chọn (7b).
+Chiều 25/12/2026 thử trên máy ảo với bản mã mới, có chụp màn hình từng bước. Kết quả:
+
+- Notepad chép thành `game.exe`, chặn bằng SHA-256: ứng dụng không mở được, cửa sổ "Ứng dụng này đang tạm nghỉ" ghi tên `notepad.exe` và đúng lý do bố mẹ viết (mục 6.1, 6.2; chưa bấm giờ).
+- "Khóa sau 60 giây": máy con hiện đếm ngược rồi khóa ở giây 60,8. "Khóa ngay", mở khóa và duyệt xin thêm giờ: máy chủ ghi nhận trạng thái mới sau 0,12 giây (mỗi thao tác đo một lần).
+- Khởi động lại máy khi đang đếm ngược 60 giây do hết hạn mức: OGK đếm tiếp phần còn lại, không cho thêm lượt mới.
+- Phát hiện và sửa hai lỗi giao diện: ô nhập mã ghép đôi không có sẵn con trỏ, lời báo chặn trang nằm đè lên màn khóa.
+
+Các mục còn lại trong tệp này vẫn chưa kiểm chứng: Chrome và Firefox thật (3.3, 3.4), khởi động vào Safe Mode và từ USB (3.6), khóa máy bằng `WTSDisconnectSession` (5.2), sai số đếm giờ 60 phút (5.9), Task Manager và Explorer không bị đóng (6.3), gỡ cài đặt (7), proxy HTTP tùy chọn (7b).
 
 ## 0. Chuẩn bị máy ảo
 

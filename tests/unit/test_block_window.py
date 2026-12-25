@@ -56,7 +56,7 @@ def test_minimized_window_does_not_swallow_the_next_notice(monkeypatch):
 
     monkeypatch.setattr(tray_app, "BlockWindow", FakeWindow)
     app = object.__new__(tray_app.TrayApp)
-    app.root, app.site_window = None, None
+    app.root, app.site_window, app.lock_overlay = None, None, None
     note = lambda site: app._handle_note({"kind": "blocked_domain", "domain": site, "ts": 1.0})  # noqa: E731
     note("tiktok.com")
     note("line.me")
@@ -64,3 +64,29 @@ def test_minimized_window_does_not_swallow_the_next_notice(monkeypatch):
     opened[0].open = False                      # em bấm dấu trừ
     note("ve.test")
     assert opened[0].closed and opened[1].sites == ["ve.test"]
+
+
+def test_lock_screen_is_not_covered_by_block_notices(monkeypatch):
+    """Lỗi 25/12/2026: lời báo chặn trang chưa đóng nằm đè lên màn khóa, che mất các số khẩn cấp (NT6)."""
+    closed, opened = [], []
+
+    class FakeWindow:
+        def __init__(self, *_a):
+            opened.append(self)
+
+        def close(self):
+            closed.append(self)
+
+        def visible(self):
+            return True
+
+    monkeypatch.setattr(tray_app, "BlockWindow", FakeWindow)
+    app = object.__new__(tray_app.TrayApp)
+    app.root, app.lock_overlay = None, None
+    app.site_window, app.warning_window, app.block_windows = FakeWindow(), FakeWindow(), {"game.exe": FakeWindow()}
+    app._clear_notices()
+    assert len(closed) == 3 and app.site_window is None and app.block_windows == {}
+    app.lock_overlay = FakeWindow()             # máy đang khóa: trang nằm bên dưới tự gọi lại cũng không bật cửa sổ
+    before = len(opened)
+    app._handle_note({"kind": "blocked_domain", "domain": "tiktok.com", "ts": 1.0})
+    assert len(opened) == before and app.site_window is None

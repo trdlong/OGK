@@ -12,8 +12,8 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import (base_window, big_button, body_label, center, choice_buttons, fit_height, mascot, run_async,
-                     title_label)
+from .common import (base_window, big_button, body_label, center, choice_buttons, fit_height, focus_entry, mascot,
+                     run_async, title_label)
 
 REASONS = ["Em đang làm dở bài tập", "Em muốn xem nốt video học", "Em đang nói chuyện với ông bà", "Lý do khác"]
 OTHER = REASONS[-1]
@@ -160,7 +160,7 @@ class WrongBlockWindow(_SendWindow):
         self.reason.pack(fill="x", pady=(0, 14))
         self._build_send(f, self.LABEL)
         fit_height(self.win, 480)
-        (self.reason if domain else self.domain).focus_set()
+        focus_entry(self.win, self.reason if domain else self.domain)
 
     def _on_send(self):
         if self.sending:

@@ -321,6 +321,7 @@ class TrayApp:
             elif not dismissed:
                 if self.lock_overlay is not None:
                     self.lock_overlay.close()  # không để hai lớp phủ chồng nhau
+                self._clear_notices()
                 self.lock_overlay = LockOverlay(self.root, s.get("reason", ""), s.get("reason_text", ""),
                                                 s.get("rule_owner", "Bố mẹ"), s.get("emergency_numbers", []),
                                                 self.open_more_time, demo=demo,
@@ -348,8 +349,18 @@ class TrayApp:
         left = self.status.get("warn_left_sec")
         return max(1, -(-left // 60)) if left is not None and 0 < left <= 600 else None
 
+    def _clear_notices(self):
+        """Đóng các lời báo còn mở khi máy khóa: chúng luôn nằm trên cùng nên sẽ đè lên màn khóa và các số khẩn cấp."""
+        for w in (self.site_window, self.warning_window, *self.block_windows.values()):
+            if w is not None:
+                w.close()
+        self.site_window = self.warning_window = None
+        self.block_windows.clear()
+
     def _handle_note(self, n: dict):
         kind = n.get("kind")
+        if kind in ("blocked_domain", "blocked_app") and self.lock_overlay is not None and self.lock_overlay.visible():
+            return  # trình duyệt nằm dưới màn khóa vẫn tự gọi trang bị chặn: em không thấy trang đó nên khỏi báo
         if kind == "warning":
             if self.warning_window is not None:
                 self.warning_window.close()  # lời nhắc mới thay lời nhắc cũ, không chồng cửa sổ

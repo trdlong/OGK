@@ -35,6 +35,16 @@ def fit_height(win: ctk.CTkToplevel, width: int, min_height: int = 0) -> None:
     win.geometry(f"{width}x{h}")
 
 
+def focus_entry(win: ctk.CTkToplevel, entry: ctk.CTkEntry) -> None:
+    """Đặt sẵn con trỏ vào ô nhập để em gõ được ngay, không phải bấm chuột vào ô trước.
+
+    Gọi focus_set() lúc dựng cửa sổ là chưa đủ: Windows kích hoạt cửa sổ SAU đó và trao bàn phím cho khung cửa sổ,
+    chữ em gõ không vào đâu cả. Vì vậy mỗi khi chính khung cửa sổ nhận bàn phím thì chuyển tiếp cho ô nhập.
+    """
+    win.bind("<FocusIn>", lambda e: entry.focus_set() if e.widget is win else None, add="+")
+    entry.focus_set()
+
+
 def center(win: ctk.CTkToplevel) -> None:
     """Đưa cửa sổ ra giữa màn hình (trước đây Windows tự đặt, form xin giờ nằm lệch một góc trên màn khóa)."""
     win.update_idletasks()

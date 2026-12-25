@@ -8,7 +8,7 @@ from __future__ import annotations
 import customtkinter as ctk
 
 from .. import theme
-from .common import base_window, big_button, body_label, fit_height, mascot, run_async, title_label
+from .common import base_window, big_button, body_label, fit_height, focus_entry, mascot, run_async, title_label
 
 
 class AboutWindow:
@@ -58,7 +58,7 @@ class PairWindow:
         self.code.pack(fill="x")
         body_label(f, "Ví dụ: ABCD-2345 (chữ thường hay có dấu gạch đều được)", size=13,
                    color=theme.MUTED).pack(anchor="w", pady=(4, 0))
-        self.code.focus_set()
+        focus_entry(self.win, self.code)
         self.msg = body_label(f, "", size=14, color=theme.CORAL)
         self.msg.pack(anchor="w", pady=6)
         self.btn = big_button(f, "Ghép đôi", self._pair)
