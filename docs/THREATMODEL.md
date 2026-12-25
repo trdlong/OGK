@@ -88,7 +88,7 @@ Mô tả: trẻ đổi tên tệp, ví dụ từ `game.exe` thành `notepad.exe`
 - Phân loại: STRIDE S; tác nhân là trẻ; tài sản A3, A4.
 - Biện pháp: nhận diện ứng dụng bằng SHA-256 nội dung tệp (`apps/hashing.py::HashCache`). Luật cho phép có mã băm thì bắt buộc khớp mã băm. Tên trong danh sách `PROTECTED` chỉ được bỏ qua khi tệp nằm trong `System32`, `SysWOW64` hoặc `SystemApps`; nếu không, tệp vẫn bị chặn khi mã băm khớp luật chặn.
 - Bằng chứng: `agent/ogk_agent/apps/app_controller.py::AppRules._match`, `AppController.scan_once`; `tests/unit/test_filtering.py::test_renamed_notepad_detected_by_sha256`, `test_allow_rule_requires_hash_and_protected_processes`.
-- Rủi ro còn lại: luật chặn chỉ có tên (không có `sha256`) bị vượt bằng cách đổi tên. Game mới không thuộc luật nào thì không bị chặn, chỉ bị tính vào quota tổng. Sửa vài byte trong tệp sẽ làm đổi mã băm. Kiểm thật: Cần kiểm chứng (Admin), CHUA_KIEM_CHUNG mục 6.
+- Rủi ro còn lại: luật chặn chỉ có tên (không có `sha256`) bị vượt bằng cách đổi tên. Game mới không thuộc luật nào thì không bị chặn, chỉ bị tính vào quota tổng. Sửa vài byte trong tệp sẽ làm đổi mã băm. Đã thử trên máy ảo ngày 25/12/2026: Notepad chép thành `game.exe`, chặn bằng SHA-256 thì không mở được và cửa sổ giải thích hiện đúng tên `notepad.exe` (chưa bấm giờ; CHUA_KIEM_CHUNG mục 6.1, 6.2).
 
 #### T03. Vượt bộ lọc web
 
@@ -149,9 +149,9 @@ Mô tả: trẻ đọc `token.bin` rồi dùng token thiết bị để gửi he
 Mô tả: một tiến trình khác trên máy gọi API cục bộ giữa agent và Tray (`127.0.0.1:47913`).
 
 - Phân loại: STRIDE S, E; tác nhân là trẻ hoặc tiến trình cục bộ; tài sản A4, A7.
-- Biện pháp: API chỉ nghe trên `127.0.0.1`. Token ngẫu nhiên được sinh mỗi lần khởi động và nằm riêng ở `<data_dir>/ipc/tray_token` (thư mục duy nhất Users được đọc). Token được so sánh trong thời gian hằng. Thân yêu cầu tối đa 16 KiB. API chỉ có các thao tác ở mức quyền của trẻ: xem trạng thái, xin thêm giờ (15 hoặc 30 phút, vẫn cần phụ huynh duyệt), báo chặn nhầm, báo nhịp biểu tượng, mở trang của em, ghép đôi (chỉ khi chưa ghép). API không có thao tác cộng giờ, mở khóa hay tắt lọc.
-- Bằng chứng: `agent/ogk_agent/ipc/local_api.py::LocalApiServer`; `tests/integration/test_privacy_hardening.py::test_tray_token_in_separate_ipc_folder`.
-- Rủi ro còn lại: Tray chạy dưới quyền của trẻ nên mọi tiến trình của trẻ đọc được `tray_token`. Tiến trình đó có thể gửi yêu cầu hàng loạt (API cục bộ chưa giới hạn tần suất) và giả nhịp "biểu tượng đang hiện" (xem T13). Chưa có test cho việc từ chối token sai.
+- Biện pháp: API chỉ nghe trên `127.0.0.1`. Token ngẫu nhiên được sinh mỗi lần khởi động và nằm riêng ở `<data_dir>/ipc/tray_token` (thư mục duy nhất Users được đọc). Token được so sánh trong thời gian hằng. Thân yêu cầu tối đa 16 KiB. Xin thêm giờ, báo chặn nhầm và ghép đôi bị giới hạn 10 lần trong 60 giây cho mỗi loại (quá thì trả 429). API chỉ có các thao tác ở mức quyền của trẻ: xem trạng thái, xin thêm giờ (15 hoặc 30 phút, vẫn cần phụ huynh duyệt), báo chặn nhầm, báo nhịp biểu tượng, mở trang của em, ghép đôi (chỉ khi chưa ghép). API không có thao tác cộng giờ, mở khóa hay tắt lọc.
+- Bằng chứng: `agent/ogk_agent/ipc/local_api.py::LocalApiServer`; `tests/integration/test_privacy_hardening.py::test_tray_token_in_separate_ipc_folder`; `tests/unit/test_minh_realtime_ipc.py::test_local_api_rejects_bad_token_and_rate_limits_requests` (sai hoặc thiếu token trả 401, quá giới hạn trả 429).
+- Rủi ro còn lại: Tray chạy dưới quyền của trẻ nên mọi tiến trình của trẻ đọc được `tray_token`. Tiến trình đó có thể gửi yêu cầu thay trẻ trong mức giới hạn và giả nhịp "biểu tượng đang hiện" (xem T13). Các thao tác còn lại (xem trạng thái, báo nhịp biểu tượng, mở trang của em) không bị giới hạn tần suất.
 
 ### 2.2. Sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn (bắt buộc theo F5.8, F5.9)
 
@@ -269,7 +269,7 @@ Mô tả: trẻ rút mạng hoặc chặn máy chủ OGK để chờ chính sác
 
 Mô tả: proxy HTTP tùy chọn của OGK bị biến thành công cụ MITM.
 
-- Phân loại: STRIDE I, E; tác nhân là phụ huynh lạm dụng hoặc kẻ tấn công cục bộ; tài sản A2 (quyền riêng tư của trẻ).
+- Phân loại: STRIDE I, E; tác nhân là phụ huynh lạm dụng hoặc kẻ tấn công cục bộ; tài sản A1 (quyền riêng tư của trẻ).
 - Biện pháp: proxy F2.8 mặc định tắt và chỉ nghe trên 127.0.0.1. Với HTTPS, proxy chỉ đọc tên máy trong `CONNECT` rồi chuyển nguyên byte; không có mã giải mã TLS và không cài CA. Proxy không ghi URL hay đường dẫn; khi chặn chỉ báo tên miền cấp hai.
 - Bằng chứng: `agent/ogk_agent/dns/http_proxy.py::HttpFilterProxy._tunnel`, `path_blocked`; `tests/integration/test_http_proxy.py::test_connect_blocks_by_host_and_tunnels_without_decrypting`, `test_http_path_filter_and_forward`, `test_default_off`.
 - Rủi ro còn lại: với HTTP không mã hóa, về mặt kỹ thuật proxy thấy được đường dẫn để so luật, nhưng mã không lưu lại. Người sửa mã có thể thêm ghi log; đây là rủi ro chung của mọi phần mềm mã nguồn mở.
