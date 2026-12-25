@@ -1201,20 +1201,21 @@ def ch_70_ui(r: Report) -> None:
                 max_h=7.4, widths=[4.5, 6.8, 4.7])
     r.p("Các cửa sổ customtkinter của Tray đã được chụp và rà trực tiếp ở chế độ dev (`docs/screenshots/tray/`); việc kiểm tra "
         "bằng mắt ở độ phân giải/DPI máy thật của trẻ được ghi trong `docs/CHUA_KIEM_CHUNG.md` mục 8. Không có chức năng chụp màn hình nào trong gói `ogk_agent`.")
-    r.h2("7.4. Các phần điểm cộng")
-    r.p("Ngoài phần bắt buộc và nên có, OGK làm đủ bốn mục đề bài xếp mức CÓ THÌ TỐT và xác thực hai yếu tố (TOTP) mà đề ghi là "
-        "điểm cộng. Mỗi phần đều có chỗ dùng trên giao diện và có bài kiểm thử tự động.")
-    r.table(["Phần", "OGK làm được gì", "Kiểm thử"], [
-        ["Thưởng giờ (F1.7)", "Bố mẹ giao việc, con báo đã làm xong, bố mẹ duyệt thì máy của con được cộng số phút thưởng trong ngày",
-         "`test_f17_task_reward_full_flow`"],
-        ["Lọc theo đường dẫn (F2.8)", "Proxy HTTP cục bộ, mặc định tắt; chặn được từng đường dẫn của trang HTTP thường, không giải mã HTTPS",
-         "`test_http_path_filter_and_forward`"],
-        ["Nghỉ mắt 20-20-20 (F3.7)", "Sau mỗi 20 phút dùng liên tục, nhắc con nhìn xa 6 mét trong 20 giây; bố mẹ bật hoặc tắt được",
-         "`test_f37_eye_break_reminder_and_toggle`"],
-        ["Tạm nghỉ của phụ huynh (F4.6)", "Tạm dừng toàn bộ kiểm soát trong 2 giờ, phải nhập mật khẩu; con thấy thông báo, nhật ký có ghi",
-         "`test_parent_pause_reaches_agent`"],
-        ["Hai yếu tố TOTP (F5.1)", "Đăng nhập cần thêm mã 6 số từ ứng dụng xác thực; bí mật TOTP lưu mã hóa AES-256-GCM", "`test_totp_login_flow`"],
-    ], widths=[3.9, 7.9, 4.2], caption="Các phần điểm cộng đã làm", size=10)
+    r.h2("7.4. Các mục làm thêm theo đề xuất của đề bài")
+    r.p("Ngoài phần bắt buộc và nên có, nhóm làm thêm bốn mục đề bài đề xuất ở mức CÓ THÌ TỐT và xác thực hai yếu tố (TOTP). "
+        "Bảng dưới đây nêu cách OGK làm từng mục.")
+    r.table(["Phần", "Cách OGK làm"], [
+        ["Thưởng giờ (F1.7)", "Bố mẹ giao việc kèm số phút thưởng. Con bấm \"Em làm xong rồi\" trên trang của mình. Bố mẹ duyệt thì máy chủ "
+         "gửi lệnh cộng giờ, máy của con được thêm đúng số phút đó trong ngày."],
+        ["Lọc theo đường dẫn (F2.8)", "Một proxy HTTP chạy ngay trên máy của con, mặc định tắt. Với trang HTTP thường, proxy so đường dẫn với luật rồi chặn. "
+         "Với HTTPS chỉ xét tên miền, không giải mã nội dung."],
+        ["Nghỉ mắt 20-20-20 (F3.7)", "OGK đếm thời gian dùng liên tục. Đủ 20 phút thì hiện lời nhắc nhìn xa 6 mét trong 20 giây, rồi đếm lại từ đầu. "
+         "Bố mẹ bật hoặc tắt được."],
+        ["Tạm nghỉ của phụ huynh (F4.6)", "Bố mẹ nhập mật khẩu để tạm dừng toàn bộ kiểm soát trong 2 giờ. Trong lúc đó OGK không chặn và không tính giờ; "
+         "con thấy thông báo, nhật ký có ghi lại."],
+        ["Xác thực hai yếu tố TOTP (F5.1)", "Bố mẹ bật trong Cài đặt và nhập khóa bí mật vào ứng dụng xác thực. Từ đó đăng nhập cần cả mật khẩu và mã 6 số. Bí mật TOTP lưu trên máy chủ "
+         "được mã hóa AES-256-GCM."],
+    ], widths=[4.6, 11.4], caption="Cách OGK làm các mục đề xuất", size=10)
     r.image_row([(bonus_card("bonus_tasks"), "a) Giao nhiệm vụ và duyệt để thưởng giờ"),
                  (bonus_card("bonus_path_filter"), "b) Chặn theo đường dẫn")],
                 "Giao diện thưởng giờ và lọc theo đường dẫn (F1.7, F2.8)", max_h=4.0)
