@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720">
 <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f4e79"/></marker></defs>
-<rect width="1200" height="680" fill="#ffffff"/>
+<rect width="1200" height="720" fill="#ffffff"/>
 <rect x="60" y="16" width="180" height="54" rx="10" fill="#e7f0ff" stroke="#1f4e79" stroke-width="2"/>
 <text x="150" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#163a5c" text-anchor="middle">Phụ huynh</text>
 <text x="150" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="middle">Dashboard</text>
-<line x1="150" y1="70" x2="150" y2="668" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line x1="150" y1="70" x2="150" y2="708" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
 <rect x="390" y="16" width="180" height="54" rx="10" fill="#e7f0ff" stroke="#1f4e79" stroke-width="2"/>
 <text x="480" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#163a5c" text-anchor="middle">OGK-Server</text>
 <text x="480" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="middle">FastAPI</text>
-<line x1="480" y1="70" x2="480" y2="668" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line x1="480" y1="70" x2="480" y2="708" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
 <rect x="720" y="16" width="180" height="54" rx="10" fill="#e7f0ff" stroke="#1f4e79" stroke-width="2"/>
 <text x="810" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#163a5c" text-anchor="middle">OGK-Agent</text>
 <text x="810" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="middle">máy của trẻ</text>
-<line x1="810" y1="70" x2="810" y2="668" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line x1="810" y1="70" x2="810" y2="708" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
 <rect x="980" y="16" width="180" height="54" rx="10" fill="#fff4d6" stroke="#1f4e79" stroke-width="2"/>
 <text x="1070" y="40" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#163a5c" text-anchor="middle">Trẻ</text>
 <text x="1070" y="60" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#55646a" text-anchor="middle">Tray UI</text>
-<line x1="1070" y1="70" x2="1070" y2="668" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line x1="1070" y1="70" x2="1070" y2="708" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>
 <line x1="150" y1="112" x2="472" y2="112" stroke="#1f4e79" stroke-width="2" marker-end="url(#ah)"/>
 <text x="315.0" y="104" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">1. GET /api/v1/meta</text>
 <line x1="480" y1="148" x2="158" y2="148" stroke="#1f4e79" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah)"/>
@@ -34,17 +34,20 @@
 <line x1="480" y1="362" x2="158" y2="362" stroke="#1f4e79" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah)"/>
 <text x="315.0" y="354" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">6. 201: mã ghép đôi (hiện to, đếm ngược 10 phút)</text>
 <line x1="150" y1="408" x2="802" y2="408" stroke="#1f4e79" stroke-width="2" marker-end="url(#ah)"/>
+<rect x="336.79999999999995" y="384" width="286.40000000000003" height="20" rx="3" fill="#ffffff"/>
 <text x="480.0" y="400" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">7. Phụ huynh nhập mã trên máy của trẻ</text>
 <rect x="630.0" y="424" width="360" height="30" rx="6" fill="#fbf6ec" stroke="#c9b98f"/>
 <text x="640.0" y="444" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">8. Mở TLS, kiểm pin SPKI TRƯỚC khi gửi byte nào</text>
 <line x1="810" y1="492" x2="488" y2="492" stroke="#1f4e79" stroke-width="2" marker-end="url(#ah)"/>
 <text x="645.0" y="484" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">9. POST /enroll {code, fingerprint}</text>
-<line x1="480" y1="572" x2="802" y2="572" stroke="#1f4e79" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah)"/>
-<text x="645.0" y="534" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">10. device_id, access token (15 phút) + refresh token,</text>
-<text x="645.0" y="549" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="middle">khóa công khai Ed25519, chính sách đã ký,</text>
-<text x="645.0" y="564" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="middle">bản băm gỡ cài đặt (Argon2id)</text>
-<line x1="810" y1="618" x2="1062" y2="618" stroke="#1f4e79" stroke-width="2" marker-end="url(#ah)"/>
-<text x="940.0" y="610" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">11. kiểm chữ ký, lưu token DPAPI</text>
-<rect x="955.0" y="630" width="230" height="30" rx="6" fill="#fff4d6" stroke="#c9b98f"/>
-<text x="965.0" y="650" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">“OGK đang chạy để giúp em…”</text>
+<line x1="480" y1="568" x2="802" y2="568" stroke="#1f4e79" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ah)"/>
+<text x="645.0" y="530" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">10. device_id, access token (15 phút) + refresh token,</text>
+<text x="645.0" y="545" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="middle">khóa công khai Ed25519, chính sách đã ký,</text>
+<text x="645.0" y="560" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2a2e" text-anchor="middle">bản băm gỡ cài đặt (Argon2id)</text>
+<rect x="625.0" y="584" width="370" height="30" rx="6" fill="#e7f0ff" stroke="#c9b98f"/>
+<text x="635.0" y="604" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">11. Kiểm chữ ký Ed25519, áp chính sách, lưu token DPAPI</text>
+<line x1="810" y1="654" x2="1062" y2="654" stroke="#1f4e79" stroke-width="2" marker-end="url(#ah)"/>
+<text x="940.0" y="646" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="bold" fill="#1f2a2e" text-anchor="middle">12. Thông báo khởi động (NT1)</text>
+<rect x="955.0" y="668" width="230" height="30" rx="6" fill="#fff4d6" stroke="#c9b98f"/>
+<text x="965.0" y="688" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="normal" fill="#33454b" text-anchor="start">“OGK đang chạy để giúp em…”</text>
 </svg>

@@ -107,7 +107,7 @@
 <rect x="725" y="590" width="215" height="98" rx="3" fill="#fff" stroke="#1f4e79" stroke-width="1.5"/>
 <rect x="725" y="590" width="215" height="26" rx="3" fill="#e6f4ea" stroke="#1f4e79" stroke-width="1.5"/>
 <text x="832.5" y="608" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="bold" fill="#163a5c" text-anchor="middle">events (7 trường)</text>
-<text x="733" y="632" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2a2e" text-anchor="start">PK id · idem_key</text>
+<text x="733" y="632" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="bold" fill="#1f2a2e" text-anchor="start">PK id · UQ idem_key</text>
 <text x="733" y="648" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1f2a2e" text-anchor="start">FK child_id, device_id</text>
 <text x="733" y="664" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1f2a2e" text-anchor="start">ts, type, subject</text>
 <text x="733" y="680" font-family="Segoe UI, Arial, sans-serif" font-size="11.5" font-weight="normal" fill="#1f2a2e" text-anchor="start">duration_sec, policy_id</text>
@@ -126,6 +126,6 @@
 <path d="M1040,444 L1040,545 L670,545 L670,590" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#many)"/>
 <path d="M1080,444 L1080,562 L890,562 L890,590" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#many)"/>
 <path d="M1130,444 L1130,590" fill="none" stroke="#1f4e79" stroke-width="1.7" marker-end="url(#many)"/>
-<text x="20" y="735" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">Đầu chân chim là phía “nhiều”. PK: khóa chính, FK: khóa ngoại. Mỗi bảng chỉ ghi cột chính; đủ 125 cột nằm trong docs/PRIVACY.md.</text>
-<text x="20" y="757" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">consents, devices, daily_usage và pairing_codes còn giữ thêm khóa ngoại tới parents hoặc children (đã ghi ở dòng FK) để lọc quyền sở hữu</text>
-<text x="20" y="779" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">ngay trong một truy vấn; các đường này không vẽ hết để hình dễ đọc.</text></svg>
+<text x="20" y="735" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">Đầu chân chim là phía “nhiều”. PK: khóa chính, FK: khóa ngoại, UQ: duy nhất. Mỗi bảng chỉ ghi cột chính; đủ 125 cột nằm trong docs/PRIVACY.md.</text>
+<text x="20" y="757" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">devices, pairing_codes, sessions và policies còn giữ thêm khóa ngoại tới parents hoặc children (đã ghi ở dòng FK) để lọc quyền sở hữu</text>
+<text x="20" y="779" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="normal" fill="#55646a" text-anchor="start">hoặc truy vết ngay trong một truy vấn; các đường phụ này được lược bớt để sơ đồ dễ đọc.</text></svg>

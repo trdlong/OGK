@@ -136,8 +136,8 @@ def classes():
     s.append(path([(490, 46), (518, 46)]))
     s.append(path([(680, 46), (708, 46)]))
     s.append(path([(600, 90), (600, 138)], "a", "dia"))
-    s.append(path([(500, 250), (410, 200), (410, 75)], "a", "dia"))
-    s.append(path([(700, 250), (790, 200), (790, 92)], "a", "dia"))
+    s.append(path([(500, 250), (500, 212), (410, 212), (410, 75)], "a", "dia"))
+    s.append(path([(700, 250), (700, 212), (790, 212), (790, 92)], "a", "dia"))
     # Lớp nền (dưới)
     cls(470, 460, 260, "Platform «abstract»", ["+ session_locked()", "+ launch_tray()", "+ disconnect_session()"], abstract=True)
     s.append(path([(600, 388), (600, 458)], "a", "dia"))
@@ -150,14 +150,14 @@ def classes():
 
 # ---------------------------------------------------------------- luồng lọc web
 def web_flow():
-    W, H = 1200, 600
-    s = [f'<circle cx="60" cy="42" r="12" fill="{NAVY}"/>', rect(110, 18, 330, 48, BLUE, rx=22),
-         text(275, 47, "Trình duyệt hỏi địa chỉ một tên miền", 14, anchor="middle"), path([(72, 42), (108, 42)]),
-         rect(480, 18, 340, 48, BLUE, rx=22), text(650, 47, "DNS Proxy chuẩn hóa tên, lần lượt xét:", 14, anchor="middle"),
-         path([(440, 42), (478, 42)])]
+    W, H = 1220, 620
+    s = [f'<circle cx="42" cy="38" r="11" fill="{NAVY}"/>', rect(80, 14, 330, 48, BLUE, rx=22),
+         text(245, 43, "Trình duyệt hỏi địa chỉ một tên miền", 14, anchor="middle"), path([(53, 38), (78, 38)]),
+         rect(448, 14, 340, 48, BLUE, rx=22), text(618, 43, "DNS Proxy chuẩn hóa tên, lần lượt xét:", 14, anchor="middle"),
+         path([(410, 38), (446, 38)])]
 
     def dec(x, y, a, b=""):
-        s.append(f'<path d="M{x},{y - 40} L{x + 125},{y} L{x},{y + 40} L{x - 125},{y} z" fill="#fff" stroke="{NAVY}" stroke-width="1.6"/>')
+        s.append(f'<path d="M{x},{y - 40} L{x + 122},{y} L{x},{y + 40} L{x - 122},{y} z" fill="#fff" stroke="{NAVY}" stroke-width="1.6"/>')
         s.append(text(x, y + (5 if not b else -3), a, 12.5, True, DARK, "middle"))
         if b:
             s.append(text(x, y + 14, b, 12.5, anchor="middle"))
@@ -165,72 +165,83 @@ def web_flow():
     top = [(150, "1. Miền canary DoH?", ""), (450, "2. Máy chủ OGK hoặc", "trang an toàn NT6?"), (750, "3. Phụ huynh", "đang tạm nghỉ?"),
            (1050, "4. Trong danh sách", "cho phép?")]
     low = [(1050, "5. Trong danh sách", "chặn?"), (750, "6. Máy chủ", "DNS mã hóa (DoH)?"), (450, "7. Nhóm bị chặn, hoặc", "trò chơi hết ngân sách?")]
-    s.append(path([(650, 66), (650, 86), (150, 86), (150, 108)]))
+    # Đường vào bước 1: thoát từ cạnh đáy phẳng của hộp 2, đi trên đường gom bước 2–4 (y=94) nên không giao cắt
+    s.append(path([(480, 62), (480, 76), (150, 76), (150, 118)]))
     for x, a, b in top:
-        dec(x, 150, a, b)
+        dec(x, 160, a, b)
     for x, a, b in low:
-        dec(x, 360, a, b)
+        dec(x, 368, a, b)
     no = lambda x, y: s.append(text(x, y, "Không", 12, fill=GREY, anchor="middle"))
     yes = lambda x, y: s.append(text(x, y, "Có", 12, True, fill=NAVY))
     for x in (300, 600, 900):
-        s.append(path([(x - 25, 150), (x + 23, 150)]))
-        no(x, 141)
+        s.append(path([(x - 28, 160), (x + 26, 160)]))
+        no(x, 151)
     for x in (900, 600):
-        s.append(path([(x + 25, 360), (x - 23, 360)]))
-        no(*((932, 378) if x == 900 else (x, 351)))  # nhãn 5→6 đặt dưới để tránh đường gom của nhánh Có
-    s.append(path([(1175, 150), (1190, 150), (1190, 360), (1177, 360)]))
-    no(1160, 258)
+        s.append(path([(x + 28, 368), (x - 26, 368)]))
+        no(x, 359)
+    # 4 (Không) → 5 đi thẳng xuống, không cắt đường nào
+    s.append(path([(1050, 200), (1050, 326)]))
+    no(1078, 266)
 
     def end(x, y, w, a, b, fill):
         s.append(rect(x, y, w, 62, fill, rx=10))
         s.append(text(x + w / 2, y + 26, a, 14, True, DARK, "middle"))
         s.append(text(x + w / 2, y + 46, b, 12, anchor="middle"))
 
-    end(20, 470, 210, "Trả NXDOMAIN", "trình duyệt dùng lại DNS thường", "#eef1f4")
-    end(330, 470, 420, "CHẶN: trả 127.0.0.1", "Tray hiện lý do, người đặt luật, nút “bị chặn nhầm” (NT4)", RED)
-    end(840, 470, 340, "CHO PHÉP: hỏi DNS thượng nguồn", "Google, YouTube, Bing → địa chỉ SafeSearch", GREEN)
-    # nhánh Có
-    s.append(path([(60, 161), (60, 468)]))
-    yes(68, 214)
-    for x in (450, 750, 1050):  # 2, 3, 4 → cho phép (đường gom)
-        s.append(path([(x, 190), (x, 238)], ""))
-        yes(x + 8, 212)
-    s.append(path([(450, 238), (905, 238), (905, 468)]))
-    s.append(path([(1050, 238), (905, 238)], ""))
-    s.append(path([(1050, 400), (1050, 432), (700, 432), (700, 468)]))
-    yes(1058, 420)
-    s.append(path([(750, 400), (750, 416), (180, 416), (180, 468)]))
-    yes(758, 412)
-    s.append(path([(450, 400), (450, 468)]))
+    end(20, 488, 236, "Trả NXDOMAIN", "trình duyệt dùng lại DNS thường", "#eef1f4")
+    end(336, 488, 424, "CHẶN: trả 127.0.0.1", "Tray hiện lý do, người đặt luật, nút “bị chặn nhầm” (NT4)", RED)
+    end(826, 488, 350, "CHO PHÉP: hỏi DNS thượng nguồn", "Google, YouTube, Bing, DuckDuckGo → SafeSearch", GREEN)
+    # 1 (Có) → NXDOMAIN (đi thẳng xuống bên trái)
+    s.append(path([(150, 200), (150, 486)]))
+    yes(158, 232)
+    # 2, 3, 4 (Có) → gom lên trên (y=94), vòng mép phải (x=1198) vào CHO PHÉP — không cắt bất kỳ đường nào
+    for x in (450, 750, 1050):
+        s.append(path([(x, 120), (x, 94)], ""))
+        yes(x + 8, 112)
+    s.append(path([(450, 94), (1198, 94), (1198, 519), (1178, 519)]))
+    # 5 (Có) → CHẶN (dưới hàng 2, bên phải)
+    s.append(path([(1050, 408), (1050, 446), (700, 446), (700, 486)]))
+    yes(1058, 432)
+    # 6 (Có) → NXDOMAIN (đi hành lang trống giữa hai hàng y=268, rơi xuống x=212)
+    s.append(path([(750, 328), (750, 268), (212, 268), (212, 486)]))
+    yes(758, 312)
+    # 7 (Có) → CHẶN (đi thẳng xuống)
+    s.append(path([(450, 408), (450, 486)]))
     yes(458, 448)
-    s.append(path([(325, 360), (290, 360), (290, 560), (1010, 560), (1010, 534)]))
-    no(302, 350)
+    # 7 (Không) → CHO PHÉP (vòng khe giữa NXDOMAIN và CHẶN tại x=296, đi dưới CHẶN vào đáy CHO PHÉP)
+    s.append(path([(328, 368), (296, 368), (296, 586), (1001, 586), (1001, 552)]))
+    no(304, 358)
     return svg(W, H, s)
 
 
 # ---------------------------------------------------------------- trạng thái khóa máy
 def lock_state():
-    W, H = 1200, 330
-    s = [f'<circle cx="40" cy="150" r="12" fill="{NAVY}"/>', path([(52, 150), (98, 150)])]
+    W, H = 1200, 345
+    s = [f'<circle cx="40" cy="158" r="12" fill="{NAVY}"/>', path([(52, 158), (98, 158)])]
 
     def st(x, y, w, a, b, fill):
         s.append(rect(x, y, w, 64, fill, rx=18, sw=2))
         s.append(text(x + w / 2, y + 27, a, 15, True, DARK, "middle"))
         s.append(text(x + w / 2, y + 48, b, 12, anchor="middle"))
 
-    st(100, 118, 230, "active", "được dùng, nhắc 10/5/1 phút", GREEN)
-    st(500, 118, 220, "grace", "đếm ngược 60 giây để lưu bài", YELLOW)
-    st(910, 118, 250, "locked", "màn hình khóa, số 111–115", RED)
-    st(480, 248, 260, "paused", "phụ huynh tạm nghỉ, không áp luật", "#eef1f4")
-    s += [path([(330, 140), (498, 140)]), text(414, 131, "hết hạn mức", 12.5, anchor="middle"), text(414, 157, "hoặc hẹn khóa", 12.5, anchor="middle"),
-          path([(500, 168), (332, 168)]), text(414, 186, "được cộng giờ", 12.5, anchor="middle"),
-          path([(720, 150), (908, 150)]), text(814, 141, "hết 60 giây", 12.5, anchor="middle"),
-          path([(215, 118), (215, 40), (1000, 40), (1000, 116)]),
-          text(608, 31, "ngoài khung giờ, hoặc phụ huynh bấm “Khóa ngay”", 12.5, anchor="middle"),
-          path([(1080, 118), (1080, 76), (270, 76), (270, 116)]),
-          text(675, 94, "phụ huynh mở khóa hoặc cộng giờ · tới khung giờ · sang ngày mới", 12.5, anchor="middle"),
-          path([(215, 182), (215, 280), (478, 280)], "a", "a"), text(346, 271, "bắt đầu / hết tạm nghỉ", 12.5, anchor="middle"),
-          path([(1035, 182), (1035, 280), (742, 280)], "a", "a"), text(888, 271, "bắt đầu / hết tạm nghỉ", 12.5, anchor="middle")]
+    st(100, 126, 230, "active", "được dùng, nhắc 10/5/1 phút", GREEN)
+    st(500, 126, 220, "grace", "đếm ngược 60 giây để lưu bài", YELLOW)
+    st(910, 126, 250, "locked", "màn hình khóa, số 111–115", RED)
+    st(480, 262, 260, "paused", "phụ huynh tạm nghỉ, không áp luật", "#eef1f4")
+    s += [path([(330, 148), (498, 148)]), text(414, 139, "hết hạn mức", 12.5, anchor="middle"), text(414, 165, "hoặc hẹn khóa", 12.5, anchor="middle"),
+          path([(500, 176), (332, 176)]), text(414, 194, "được cộng giờ", 12.5, anchor="middle"),
+          path([(720, 158), (908, 158)]), text(814, 149, "hết 60 giây", 12.5, anchor="middle"),
+          # Trên cùng (y=36): locked → active
+          path([(1085, 126), (1085, 36), (170, 36), (170, 124)]),
+          text(628, 27, "phụ huynh mở khóa hoặc cộng giờ · tới khung giờ · sang ngày mới", 12.5, anchor="middle"),
+          # Thanh giữa (y=80): active và grace đều chuyển ngay sang locked khi ngoài khung giờ / Khóa ngay
+          path([(255, 126), (255, 80), (995, 80), (995, 124)]),
+          path([(610, 126), (610, 80)], ""),
+          text(628, 71, "ngoài khung giờ, hoặc phụ huynh bấm “Khóa ngay”", 12.5, anchor="middle"),
+          # Tạm nghỉ ↔ active, grace, locked
+          path([(215, 190), (215, 294), (478, 294)], "a", "a"), text(346, 285, "bắt đầu / hết tạm nghỉ", 12.5, anchor="middle"),
+          path([(610, 192), (610, 260)], "a", "a"), text(620, 232, "tạm nghỉ", 12, fill=GREY),
+          path([(1035, 190), (1035, 294), (742, 294)], "a", "a"), text(888, 285, "bắt đầu / hết tạm nghỉ", 12.5, anchor="middle")]
     return svg(W, H, s)
 
 
@@ -278,7 +289,7 @@ def erd():
     ent(20, 590, 220, "audit_log", ["PK id", "FK parent_id, child_id", "ts, actor_type, ip", "action, target", "old_value → new_value"])
     ent(255, 590, 215, "tasks", ["PK id", "FK child_id", "title, reward_minutes", "status, decided_at"], Y)
     ent(490, 590, 220, "child_requests", ["PK id", "FK child_id, device_id", "kind, minutes, subject", "reason, status", "response_message"], Y)
-    ent(725, 590, 215, "events (7 trường)", ["PK id · idem_key", "FK child_id, device_id", "ts, type, subject", "duration_sec, policy_id"], G)
+    ent(725, 590, 215, "events (7 trường)", ["PK id · UQ idem_key", "FK child_id, device_id", "ts, type, subject", "duration_sec, policy_id"], G)
     ent(960, 590, 220, "daily_usage", ["PK id", "FK child_id, device_id", "day, used_sec"], G)
     many([(80, 444), (80, 590)])
     many([(505, 444), (505, 500), (200, 500), (200, 590)])
@@ -289,9 +300,9 @@ def erd():
     many([(1040, 444), (1040, 545), (670, 545), (670, 590)])
     many([(1080, 444), (1080, 562), (890, 562), (890, 590)])
     many([(1130, 444), (1130, 590)])
-    s.append(text(20, 735, "Đầu chân chim là phía “nhiều”. PK: khóa chính, FK: khóa ngoại. Mỗi bảng chỉ ghi cột chính; đủ 125 cột nằm trong docs/PRIVACY.md.", 13, fill=GREY))
-    s.append(text(20, 757, "consents, devices, daily_usage và pairing_codes còn giữ thêm khóa ngoại tới parents hoặc children (đã ghi ở dòng FK) để lọc quyền sở hữu", 13, fill=GREY))
-    s.append(text(20, 779, "ngay trong một truy vấn; các đường này không vẽ hết để hình dễ đọc.", 13, fill=GREY))
+    s.append(text(20, 735, "Đầu chân chim là phía “nhiều”. PK: khóa chính, FK: khóa ngoại, UQ: duy nhất. Mỗi bảng chỉ ghi cột chính; đủ 125 cột nằm trong docs/PRIVACY.md.", 13, fill=GREY))
+    s.append(text(20, 757, "devices, pairing_codes, sessions và policies còn giữ thêm khóa ngoại tới parents hoặc children (đã ghi ở dòng FK) để lọc quyền sở hữu", 13, fill=GREY))
+    s.append(text(20, 779, "hoặc truy vết ngay trong một truy vấn; các đường phụ này được lược bớt để sơ đồ dễ đọc.", 13, fill=GREY))
     return svg(W, H, s)
 
 

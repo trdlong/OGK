@@ -48,13 +48,16 @@ VIDEO_URL = "[ĐIỀN LINK YOUTUBE]"
 TEAM_MEMBERS = [
     ("1", "Trần Đức Long", "25122078",
      "Backend, Bảo mật & CSDL: FastAPI Server, 15 bảng SQLite/SQLAlchemy, Argon2id, AES-256-GCM, Ed25519, TOTP, chống IDOR, retention 90 ngày, xóa dữ liệu F3.4, PRIVACY.md & THREATMODEL.md.",
-     "33,3%"),
+     "33,3%",
+     "Hoàn thành đầy đủ API, 15 bảng CSDL, kiểm thử bảo mật và tài liệu quyền riêng tư."),
     ("2", "Nguyễn Gia Bảo", "25122062",
      "Mạng & Hệ thống Agent: Windows Service (LocalSystem), DNS Proxy UDP/TCP, chống DoH 3 lớp, SafeSearch, chặn app SHA-256, ClockGuard, DPAPI, ghim SPKI, Báo cáo kỹ thuật mạng M1–M6.",
-     "33,3%"),
+     "33,3%",
+     "Hoàn thành agent, kiểm thử vượt rào/hiệu năng M1–M6 trên máy ảo và báo cáo kỹ thuật mạng."),
     ("3", "Lê Quang Minh", "25122052",
-     "Giao diện, Thời gian thực & Tích hợp: Dashboard React 19 + TS, WebSocket 2 chiều (<0,1 s), Tray UI & màn hình khóa ân hạn 60 s, Local IPC, kiểm thử 7 vòng UI/UX, Kịch bản Demo & Báo cáo chính.",
-     "33,3%"),
+     "Giao diện, Thời gian thực & Tích hợp: Dashboard React 19 + TS, WebSocket 2 chiều (<0,1 s), Tray UI & màn hình khóa ân hạn 60 s, Local IPC, kiểm thử 8 vòng UI/UX, kiểm thử E2E & Báo cáo chính.",
+     "33,3%",
+     "Hoàn thành dashboard/Tray, 8 vòng tự kiểm ảnh chụp, kiểm thử E2E và tổng hợp báo cáo chính."),
 ]
 
 
@@ -150,9 +153,22 @@ def set_widths(t, widths) -> None:
 
 
 _INLINE = re.compile(r"(\*\*.+?\*\*|`.+?`)")
+_CODE_BREAK = re.compile(r"(_|/|::|\\)")
 
 
-def add_inline(par, text: str, size=None, bold=False, italic=False):
+def _soft_wrap(s: str) -> str:
+    """Chèn điểm ngắt dòng vô hình sau dấu phân tách kỹ thuật để tránh vỡ giữa chữ trong ô bảng hẹp."""
+    return _CODE_BREAK.sub(r"\1" + "\u200b", s)
+
+
+def _vi_decimal(s: str) -> str:
+    """Đổi dấu chấm thập phân sang dấu phẩy kiểu Việt, giữ nguyên địa chỉ IP (1.1.1.1) và số phiên bản."""
+    if re.search(r"\d+\.\d+\.\d+", s):
+        return s
+    return re.sub(r"(?<!\d)(\d+)\.(\d+)(?!\d)", r"\1,\2", s)
+
+
+def add_inline(par, text: str, size=None, bold=False, italic=False, soft_code_wrap=False):
     """Thêm văn bản có đánh dấu tối giản: **đậm**, `mã`."""
     for part in _INLINE.split(text):
         if not part:
@@ -163,9 +179,10 @@ def add_inline(par, text: str, size=None, bold=False, italic=False):
             r.italic = italic
             run_font(r)
         elif part.startswith("`") and part.endswith("`"):
-            r = par.add_run(part[1:-1])
+            code = _soft_wrap(part[1:-1]) if soft_code_wrap else part[1:-1]
+            r = par.add_run(code)
             run_font(r, CODE_FONT)
-            r.font.size = Pt((size or 13) - 2)
+            r.font.size = Pt(max(7.5, (size or 12) - 2))
             r.bold = bold
             continue
         else:
@@ -197,20 +214,20 @@ class Report:
         d = self.doc
         sec = d.sections[0]
         sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-        for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
-            setattr(sec, side, Cm(2.5))
-        sec.header_distance = Cm(1.2)
-        sec.footer_distance = Cm(1.2)
+        sec.left_margin, sec.right_margin = Cm(2.5), Cm(2.5)
+        sec.top_margin, sec.bottom_margin = Cm(2.2), Cm(2.2)
+        sec.header_distance = Cm(1.1)
+        sec.footer_distance = Cm(1.1)
         st = d.styles
         style_font(st["Normal"], size=12)  # 12 pt để báo cáo nằm trong 20–30 trang theo đề
         pf = st["Normal"].paragraph_format
-        pf.space_after = Pt(4)
-        pf.line_spacing = 1.05
-        for name, size, ital in (("Heading 1", 16, False), ("Heading 2", 14, False), ("Heading 3", 13, True)):
+        pf.space_after = Pt(3.5)
+        pf.line_spacing = 1.04
+        for name, size, ital in (("Heading 1", 15.5, False), ("Heading 2", 13.5, False), ("Heading 3", 12.5, True)):
             s = st[name]
             style_font(s, size=size, bold=True, italic=ital, color=TEAL)
-            s.paragraph_format.space_before = Pt(14 if name == "Heading 1" else 10)
-            s.paragraph_format.space_after = Pt(6)
+            s.paragraph_format.space_before = Pt(11 if name == "Heading 1" else 8)
+            s.paragraph_format.space_after = Pt(4)
             s.paragraph_format.keep_with_next = True
         for name in ("Title", "Caption", "List Bullet", "List Bullet 2", "TOC Heading"):
             try:
@@ -309,9 +326,9 @@ class Report:
             for i, val in enumerate(row):
                 cell = r.cells[i]
                 lines = str(val).split("\n")
-                add_inline(cell.paragraphs[0], lines[0], size=size)
+                add_inline(cell.paragraphs[0], lines[0], size=size, soft_code_wrap=True)
                 for extra in lines[1:]:
-                    add_inline(cell.add_paragraph(), extra, size=size)
+                    add_inline(cell.add_paragraph(), extra, size=size, soft_code_wrap=True)
                 for par in cell.paragraphs:
                     par.paragraph_format.space_after = Pt(1)
                     par.paragraph_format.line_spacing = 1.0
@@ -346,18 +363,23 @@ class Report:
         par.add_run().add_picture(str(path), width=Cm(w))
         self._caption_fig(caption)
 
-    def image_row(self, items, caption: str, max_h=11.5):
+    def image_row(self, items, caption: str, max_h=11.5, widths=None):
         """Hai/ba ảnh cạnh nhau trong một bảng không viền; items = [(path, nhãn con)]."""
         n = len(items)
         t = self.doc.add_table(rows=2, cols=n)
         t.alignment = WD_TABLE_ALIGNMENT.CENTER
-        col_w = 16.0 / n
-        set_widths(t, [col_w] * n)
+        col_widths = list(widths) if widths else [16.0 / n] * n
+        set_widths(t, col_widths)
         for i, (path, sub) in enumerate(items):
             c = t.rows[0].cells[i]
+            # Căn giữa theo chiều dọc để các ảnh khác tỷ lệ không bị lệch hàng
+            tcPr = c._tc.get_or_add_tcPr()
+            va = OxmlElement("w:vAlign")
+            va.set(qn("w:val"), "center")
+            tcPr.append(va)
             c.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
             if path.exists():
-                w, _ = self._fit(path, col_w - 0.6, max_h)
+                w, _ = self._fit(path, col_widths[i] - 0.5, max_h)
                 c.paragraphs[0].add_run().add_picture(str(path), width=Cm(w))
             else:
                 add_inline(c.paragraphs[0], f"[THIẾU ẢNH {path.name}]")
@@ -427,7 +449,8 @@ def test_summary() -> dict:
     out = {"unit": "?", "integ": "?", "failed": "?", "time": ts.group(1)[:16].replace("T", " ") if ts else "?",
            "total": tot.group(1) if tot else "?"}
     if m:
-        out.update(unit=m.group(1), integ=m.group(2), failed=m.group(3))
+        u, i, f = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        out.update(unit=str(u), integ=str(i), failed=str(f), total=str(u + i))
     return out
 
 
@@ -553,7 +576,7 @@ def svg_architecture() -> tuple[str, int, int]:
 
 
 def svg_pairing() -> tuple[str, int, int]:
-    W, H = 1200, 680
+    W, H = 1200, 720
     xs = {"D": 150, "S": 480, "A": 810, "T": 1070}
     names = {"D": ("Phụ huynh", "Dashboard"), "S": ("OGK-Server", "FastAPI"), "A": ("OGK-Agent", "máy của trẻ"),
              "T": ("Trẻ", "Tray UI")}
@@ -566,10 +589,14 @@ def svg_pairing() -> tuple[str, int, int]:
         s.append(_t(x, 60, names[k][1], 12, fill="#55646a", anchor="middle"))
         s.append(f'<line x1="{x}" y1="70" x2="{x}" y2="{H - 12}" stroke="#9db2c7" stroke-width="1.5" stroke-dasharray="6 5"/>')
 
-    def msg(a, b, y, lines, dash=False):
+    def msg(a, b, y, lines, dash=False, halo=False):
         x1, x2 = xs[a], xs[b]
         s.append(_arrow(x1, y, x2 - (8 if x2 > x1 else -8), y, dash=dash))
         mid = (x1 + x2) / 2
+        if halo:
+            bw = max(len(ln) for ln in lines) * 7.2 + 20
+            bh = 16 * len(lines) + 4
+            s.append(f'<rect x="{mid - bw / 2}" y="{y - bh - 4}" width="{bw}" height="{bh}" rx="3" fill="#ffffff"/>')
         for i, ln in enumerate(lines):
             s.append(_t(mid, y - 8 - (len(lines) - 1 - i) * 15, ln, 12, "bold" if i == 0 else "normal",
                         "#1f2a2e", "middle"))
@@ -588,13 +615,14 @@ def svg_pairing() -> tuple[str, int, int]:
     note("S", 266, ["5. Ghi bảng consents: ai, lúc nào, IP, phiên bản,", "SHA-256 văn bản + nhật ký consent.given;",
                     "sinh mã 8 ký tự, hạn 10 phút, dùng một lần (lưu SHA-256)"], w=420, fill="#e7f0ff")
     msg("S", "D", 362, ["6. 201: mã ghép đôi (hiện to, đếm ngược 10 phút)"], dash=True)
-    msg("D", "A", 408, ["7. Phụ huynh nhập mã trên máy của trẻ"])
+    msg("D", "A", 408, ["7. Phụ huynh nhập mã trên máy của trẻ"], halo=True)
     note("A", 424, ["8. Mở TLS, kiểm pin SPKI TRƯỚC khi gửi byte nào"], w=360)
     msg("A", "S", 492, ["9. POST /enroll {code, fingerprint}"])
-    msg("S", "A", 572, ["10. device_id, access token (15 phút) + refresh token,",
+    msg("S", "A", 568, ["10. device_id, access token (15 phút) + refresh token,",
                         "khóa công khai Ed25519, chính sách đã ký,", "bản băm gỡ cài đặt (Argon2id)"], dash=True)
-    msg("A", "T", 618, ["11. kiểm chữ ký, lưu token DPAPI"])
-    note("T", 630, ["“OGK đang chạy để giúp em…”"], w=230, fill="#fff4d6")
+    note("A", 584, ["11. Kiểm chữ ký Ed25519, áp chính sách, lưu token DPAPI"], w=370, fill="#e7f0ff")
+    msg("A", "T", 654, ["12. Thông báo khởi động (NT1)"])
+    note("T", 668, ["“OGK đang chạy để giúp em…”"], w=230, fill="#fff4d6")
     s.append("</svg>")
     return "\n".join(s), W, H
 
@@ -675,17 +703,21 @@ def ch_00_cover(r: Report) -> None:
         shade(t.rows[0].cells[i], "D9E6F2")
         t.rows[0].cells[i].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_inline(t.rows[0].cells[i].paragraphs[0], h, size=12, bold=True)
-    for idx, (stt, full_name, mssv, _, _) in enumerate(TEAM_MEMBERS, start=1):
+    for idx, (stt, full_name, mssv, _, _, _) in enumerate(TEAM_MEMBERS, start=1):
         t.rows[idx].cells[0].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_inline(t.rows[idx].cells[0].paragraphs[0], stt, size=12)
         add_inline(t.rows[idx].cells[1].paragraphs[0], full_name, size=12, bold=True)
         t.rows[idx].cells[2].paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
         add_inline(t.rows[idx].cells[2].paragraphs[0], mssv, size=12)
     set_widths(t, (1.6, 8.2, 4.7))
-    p_date = r.p("Tp. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=0)
+    p_date = r.p("TP. Hồ Chí Minh, tháng 12 năm 2026", align=WD_ALIGN_PARAGRAPH.CENTER, size=13, bold=True, after=0)
     p_date.paragraph_format.space_before = Pt(115)
     # Phần nội dung là một section mới để bìa không có số trang và chỉ trang bìa mang khung viền đôi.
     new = d.add_section(WD_SECTION.NEW_PAGE)
+    new.page_width, new.page_height = Cm(21), Cm(29.7)
+    new.left_margin, new.right_margin = Cm(2.5), Cm(2.5)
+    new.top_margin, new.bottom_margin = Cm(2.2), Cm(2.2)
+    new.header_distance, new.footer_distance = Cm(1.1), Cm(1.1)
     _add_cover_border(d.sections[0])
     footer = new.footer
     footer.is_linked_to_previous = False
@@ -726,7 +758,7 @@ def ch_10_intro(r: Report) -> None:
         "Hiện thực đủ năm nhóm chức năng: F1 quản lý thời gian, F2 lọc ứng dụng và website theo độ tuổi, F3 ghi nhận và "
         "báo cáo minh bạch, F4 cấu hình từ xa, F5 bảo mật và quyền riêng tư — ở cả ba mức BẮT BUỘC, NÊN CÓ và CÓ THÌ TỐT.",
         "Bảo đảm sáu nguyên tắc minh bạch NT1–NT6 thấy được trong sản phẩm, và tuyệt đối không vi phạm danh mục cấm C1–C4.",
-        "Chạy được toàn bộ hệ thống bằng một cú nhấp đúp `run_demo.bat`, **không cần quyền Administrator**; bộ kiểm thử "
+        "Khởi chạy toàn bộ hệ thống bằng một thao tác chạy `run_demo.bat`, **không cần quyền Administrator**; bộ kiểm thử "
         "tự động chạy không cần Internet, không cần Admin.",
         "Gắn mỗi quyết định thiết kế quan trọng với yêu cầu, mã nguồn, bài kiểm thử và — với dữ liệu cá nhân — với khung "
         "pháp lý Việt Nam (chương 9).",
@@ -900,9 +932,9 @@ def ch_40_protocol(r: Report) -> None:
         "Agent **ghim SHA-256 của khóa công khai (SPKI)** chứng chỉ máy chủ. Trình tự trong `sync/pinning.py`: mở TCP (ưu "
         "tiên IPv4) → bắt tay TLS → so pin → chỉ khi khớp mới gửi byte HTTP đầu tiên (có token) hoặc thông điệp WebSocket "
         "đầu tiên. Pin sai thì mã ghép đôi không bị tiêu hao vì `/enroll` chưa hề được gửi.",
-        "Bốn kiểu xác thực: phiên phụ huynh (cookie `HttpOnly; Secure; SameSite=Lax`, 12 giờ, lưu phía máy chủ) + mã CSRF "
-        "đồng bộ cho mọi thao tác ghi; token thiết bị (access 15 phút, refresh 90 ngày xoay vòng, server chỉ lưu SHA-256); "
-        "phiên `child-view` 2 giờ tạo bằng mã dùng một lần do agent xin (mã nằm sau dấu `#` để không vào log).",
+        "Bốn cơ chế xác thực trên kênh máy chủ: (1) phiên phụ huynh (cookie `HttpOnly; Secure; SameSite=Lax`, 12 giờ, lưu phía máy chủ); "
+        "(2) mã CSRF đồng bộ qua `X-CSRF-Token` cho mọi thao tác ghi dùng cookie; (3) token thiết bị (access 15 phút, refresh 90 ngày xoay vòng, "
+        "server chỉ lưu SHA-256); (4) phiên `child-view` 2 giờ tạo bằng mã dùng một lần do agent xin (cookie riêng, mã nằm sau dấu `#` để không vào log).",
         "Lỗi luôn có dạng `{\"detail\": \"…\"}` tiếng Việt; trường lạ trong request bị từ chối (422); ID không thuộc mình trả 404 (chống IDOR).",
     ])
     r.h2("4.2. Năm yêu cầu giao thức")
@@ -910,22 +942,22 @@ def ch_40_protocol(r: Report) -> None:
         ["P1 Ghép đôi", "Phụ huynh đọc nội dung đồng ý, tick đồng ý, nhập lại mật khẩu → mã 8 ký tự, hạn 10 phút, dùng một lần. "
                         "Agent gửi mã + fingerprint, nhận `device_id`, access + refresh token, khóa công khai Ed25519, chính sách đã ký. "
                         "Đây là điểm ghi nhận **sự đồng ý của cha mẹ** (bảng `consents`)",
-         "`parent.py::create_pairing`, `device_service.create_pairing/enroll`, `runtime.pair`",
-         "`test_pairing_code_expiry_and_single_use`, `test_pairing_requires_consent`, `test_1_pair_policy_heartbeat`"],
+         "`parent.py::create_pairing`\n`device_service.create_pairing`\n`device_service.enroll`\n`runtime.pair`",
+         "`test_pairing_code_expiry_and_single_use`\n`test_pairing_requires_consent`\n`test_1_pair_policy_heartbeat`"],
         ["P2 Heartbeat 60 s", "Agent gửi trạng thái, quota đã dùng, `policy_version` đang có, sự cố chờ báo; server trả phiên bản mới nhất, "
                               "giờ máy chủ, lệnh chờ. Lệch phiên bản → `GET /device/policy`",
-         "`device.py::heartbeat`, `sync/heartbeat.py::SyncLoop`, `runtime.on_heartbeat`",
-         "`test_1`, `test_3b_command_still_arrives_via_heartbeat_without_ws`"],
+         "`device.py::heartbeat`\n`sync/heartbeat.py::SyncLoop`\n`runtime.on_heartbeat`",
+         "`test_1_pair_policy_heartbeat`\n`test_3b_command_still_arrives_via_heartbeat_without_ws`"],
         ["P3 Lệnh khẩn", "Khóa ngay, mở khóa, cộng 15 phút qua WebSocket; mất WS thì nối lại với backoff 1→30 s, lệnh vẫn đến qua heartbeat; khử trùng theo `id`",
-         "`device.py::device_ws`, `ws_hub.py`, `sync/ws_client.py`", "`test_3_emergency_commands_under_5s`"],
+         "`device.py::device_ws`\n`ws_hub.py`\n`sync/ws_client.py`", "`test_3_emergency_commands_under_5s`"],
         ["P4 Ngoại tuyến", "Áp chính sách cache, vẫn đếm giờ, đệm sự kiện trong SQLite; có mạng thì gửi lô (≤ 200/lô) với `idem_key` để không đếm trùng",
-         "`storage/local_db.py`, `sync/offline_queue.py`, `event_service.ingest_events`",
+         "`storage/local_db.py`\n`sync/offline_queue.py`\n`event_service.ingest_events`",
          "`test_4_offline_buffer_then_sync_without_duplicates`"],
         ["P5 Hết hạn", "Sau N = 7 ngày mất kết nối (cấu hình 1–60): mặc định **fail-closed có giới hạn** — giữ quota, lịch, bộ lọc; "
                        "NT6 và nhóm giáo dục luôn mở; báo trẻ và phụ huynh (sự cố `policy_expired`). Nhóm đã chốt mặc định này (QĐ5)",
-         "`runtime._check_expiry`, `expired_limited`, `expired_fail_open`",
-         "`test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement`"],
-    ], widths=[2.4, 6.4, 3.8, 3.4], caption="Tóm tắt yêu cầu giao thức P1–P5", size=10)
+         "`runtime._check_expiry`\n`expired_limited`\n`expired_fail_open`",
+         "`test_p5_fail_closed_limited_keeps_rules_but_opens_education`\n`test_p5_fail_open_disables_all_enforcement`"],
+    ], widths=[2.2, 6.0, 3.8, 4.0], caption="Tóm tắt yêu cầu giao thức P1–P5", size=9.5)
     r.image(IMG / "ghep_doi_p1.png", "Sơ đồ tuần tự P1 — ghép đôi và ghi nhận sự đồng ý",
             max_h=7.8)
     r.h2("4.3. Gói chính sách có chữ ký (F4.3)")
@@ -954,7 +986,7 @@ def ch_50_data(r: Report) -> None:
         "**15 bảng, 125 cột** (đếm bằng `Base.metadata`); `docs/PRIVACY.md` có một dòng cho **mỗi cột** với mục đích, thời "
         "hạn lưu và ai xem được (F3.5). Quan hệ chính là 1 phụ huynh : n trẻ : m thiết bị (F4.1); các khóa ngoại dùng "
         "`ON DELETE CASCADE` để \"xóa hẳn hồ sơ trẻ\" xóa theo mọi dữ liệu liên quan.")
-    r.image(IMG / "erd.png", "Sơ đồ quan hệ thực thể (ERD) của cơ sở dữ liệu máy chủ", max_h=10.6)
+    r.image(IMG / "erd.png", "Sơ đồ quan hệ thực thể (ERD) của cơ sở dữ liệu máy chủ", max_h=9.8)
     r.table(["Nhóm", "Bảng", "Nội dung chính", "Thời hạn lưu"], [
         ["Tài khoản", "`parents`, `sessions`", "Email, bản băm Argon2id, bí mật TOTP (AES-GCM), vai trò; phiên lưu SHA-256 mã phiên",
          "Đến khi xóa tài khoản; phiên 12 giờ"],
@@ -1025,8 +1057,8 @@ def ch_60_impl(r: Report) -> None:
         "**Ngân sách nhóm (F1.6):** bộ đếm riêng cho nhóm (ví dụ trò chơi 45 phút) chạy khi có ứng dụng của nhóm đang chạy; hết "
         "ngân sách thì chặn ứng dụng và tên miền nhóm đó (QĐ7: không đọc cửa sổ đang được chọn để giữ tối thiểu dữ liệu).",
         "**Thưởng giờ (F1.7):** phụ huynh giao nhiệm vụ → trẻ báo xong trên trang của em → phụ huynh duyệt → lệnh `add_time`.",
-        "**Kiểm thử:** 19 unit test trong `tests/unit/test_time_rules.py` (ranh giới nửa giờ, qua nửa đêm, không đếm khi nhàn rỗi, "
-        "sai số 1 giờ ≤ 30 s, lưu mỗi 10 s, lùi đồng hồ 3 giờ…); `test_f17_task_reward_full_flow`; e2e tiến trình thật (chương 10).",
+        "**Kiểm thử:** 21 unit test trong `tests/unit/test_time_rules.py` (ranh giới nửa giờ, qua nửa đêm, không đếm khi nhàn rỗi, "
+        "sai số 1 giờ ≤ 30 s, lưu mỗi 10 s, lùi đồng hồ 3 giờ, hẹn khóa 60 giây…); `test_f17_task_reward_full_flow`; e2e tiến trình thật (chương 10).",
     ])
     r.h2("6.2. F2 — Lọc ứng dụng và website")
     r.bullets([
@@ -1078,7 +1110,7 @@ def ch_60_impl(r: Report) -> None:
         "WebSocket; heartbeat 60 giây là đường dự phòng. Lệnh từ phụ huynh **đánh thức nhịp quyết định ngay** thay vì chờ nhịp 1 giây kế tiếp. "
         "Dashboard hiện \"Đã lưu — đang chờ máy của con xác nhận (trong vòng 1 phút)…\" rồi cập nhật khi thiết bị xác nhận.",
         "**Toàn vẹn (F4.3):** chữ ký Ed25519 + kiểm phiên bản (mục 4.3).",
-        "**Kiểm toán (F4.4):** `services/audit.py::record` chỉ thêm; API chỉ có GET. Trẻ xem bản diễn đạt lại, ví dụ \"Thứ Ba 12/11, "
+        "**Kiểm toán (F4.4):** `services/audit.py::record` chỉ thêm; API chỉ có GET. Trẻ xem bản diễn đạt lại, ví dụ \"Thứ Năm 12/11, "
         "Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút\" (`friendly_text`), không thấy IP và các dòng đăng nhập.",
         "**Gỡ hợp pháp (F4.5):** `uninstall_agent.bat` hỏi mật khẩu phụ huynh, agent xác minh với server (giới hạn 5 lần/5 phút/IP) "
         "hoặc bằng bản băm Argon2id cục bộ khi ngoại tuyến, ghi sự kiện gỡ, thu hồi token, gỡ dịch vụ, khôi phục DNS và chính sách trình duyệt.",
@@ -1122,30 +1154,30 @@ def ch_70_ui(r: Report) -> None:
         "`prefers-reduced-motion`. **Mobile-first:** từ 360 px, điện thoại dùng thanh điều hướng dưới, máy tính dùng thanh bên.",
     ])
     r.h2("7.2. Tự kiểm tra bằng ảnh chụp")
-    r.p("Vì đọc mã là chưa đủ để biết giao diện có đúng không, `tools/screenshot_ui.py` (Playwright + Edge có sẵn, chỉ dùng khi "
+    r.p("Để kiểm tra trực quan giao diện ngoài việc đọc mã, công cụ `tools/screenshot_ui.py` (Playwright + Edge có sẵn, chỉ dùng khi "
         "phát triển) khởi động server với dữ liệu mẫu, đi qua mọi màn hình phụ huynh và trang của trẻ ở 360/768/1280 px, sáng và tối, "
         "cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận, đồng thời ghi lỗi console và mọi yêu cầu mạng. Đã chạy **8 vòng** "
         "(109 ảnh dashboard mỗi vòng + bộ ảnh cửa sổ Tray ở vòng 6; vòng 7 hoàn thiện 5 hạng mục UI/UX: duyệt nhanh yêu cầu ngay trên "
         "thẻ Tổng quan, ẩn bộ chọn trẻ trên trang xem chung, nhãn rõ cho nút xóa hồ sơ, thanh bên không xuống dòng, lưới lịch tuần "
-        "7×48 chia 4 khung buổi kèm tổng giờ mỗi ngày; vòng 8 chụp lại sau khi đổi logo). Mọi lỗi ở từng vòng đều ghi nhật ký và sửa dứt điểm trong `docs/screenshots/DANH_GIA.md`. "
+        "7×48 chia 4 khung buổi kèm tổng giờ mỗi ngày; vòng 8 chụp lại sau khi đổi logo và cập nhật lại sau các bản sửa cuối). Mọi lỗi ở từng vòng đều ghi nhật ký và sửa dứt điểm trong `docs/screenshots/DANH_GIA.md`. "
         "Vòng cuối: **0 lỗi console, 0 yêu cầu ra ngoài máy chủ OGK, 0 ảnh có cuộn ngang ở 360/768/1280 px**.")
     r.p("Tương phản của tám cặp màu chính đều từ 4,78 : 1 trở lên (WCAG AA yêu cầu 4,5 : 1).")
     r.h2("7.3. Màn hình tiêu biểu")
     r.image(SHOTS / "reports_1280.png", "Báo cáo: thời lượng theo ngày, top 10 ứng dụng, top 10 tên miền, số lần bị chặn, "
-            "xuất PDF/CSV (1280 px)", max_h=8.2)
+            "xuất PDF/CSV (1280 px)", max_h=11.6)
     r.image_row([(SHOTS / "overview_360.png", "a) Tổng quan: quota, thiết bị, nút nhanh"),
                  (SHOTS / "dialog_pairing_consent_360.png", "b) Nội dung đồng ý trước khi tạo mã"),
                  (SHOTS / "dialog_pairing_code_360.png", "c) Mã ghép đôi, đếm ngược 10 phút")],
-                "Dashboard ở bề rộng 360 px: tổng quan và luồng ghép đôi có ghi nhận sự đồng ý (P1)", max_h=8.5)
+                "Dashboard ở bề rộng 360 px: tổng quan và luồng ghép đôi có ghi nhận sự đồng ý (P1)", max_h=8.4)
     r.image_row([(SHOTS / "child_today_768.png", "a) \"Hôm nay em đã dùng gì\" (768 px)"),
                  (SHOTS / "child_privacy_360.png", "b) \"Ứng dụng này ghi nhận gì về em\" (360 px)")],
                 "Trang của trẻ (vai trò child-view): cùng dữ liệu với báo cáo phụ huynh, ngôn ngữ cho học sinh tiểu học (NT1, NT5)",
-                max_h=9.5)
+                max_h=9.0)
     r.image_row([(SHOTS / "tray" / "home_active.png", "a) Màn hình của em (đồng hồ, trạng thái)"),
                  (SHOTS / "tray" / "lock_demo.png", "b) Màn hình khóa (lý do, 111–115)"),
                  (SHOTS / "tray" / "more_time.png", "c) Xin thêm giờ (15/30 phút, lý do)")],
                 "Cửa sổ Tray UI (customtkinter, tông xanh dương QĐ21) chụp trực tiếp bằng tools/screenshot_tray.py (F1.4, NT3, NT6)",
-                max_h=7.8)
+                max_h=7.4, widths=[4.5, 6.8, 4.7])
     r.p("Các cửa sổ customtkinter của Tray đã được chụp và rà trực tiếp ở chế độ dev (`docs/screenshots/tray/`); việc kiểm tra "
         "bằng mắt ở độ phân giải/DPI máy thật của trẻ được ghi trong `docs/CHUA_KIEM_CHUNG.md` mục 8. Không có chức năng chụp màn hình nào trong gói `ogk_agent`.")
 
@@ -1159,23 +1191,23 @@ def ch_80_security(r: Report) -> None:
     r.h2("8.1. Biện pháp bảo mật F5.1–F5.9")
     r.table(["Mã", "Hạng mục", "Biện pháp trong OGK", "Kiểm thử"], [
         ["F5.1", "Xác thực phụ huynh", "Argon2id (64 MiB, t = 3, p = 4); mật khẩu ≥ 10 ký tự; khóa 15 phút sau 5 lần sai; rate limit theo IP; TOTP",
-         "`test_argon2id_hash_and_verify`, `test_lockout_after_5_failures`, `test_totp_login_flow`"],
+         "`test_argon2id_hash_and_verify`\n`test_lockout_after_5_failures`\n`test_totp_login_flow`"],
         ["F5.2", "Phiên", "Cookie chỉ mang mã ngẫu nhiên, `HttpOnly; Secure; SameSite=Lax`, 12 giờ; đăng xuất hủy phía máy chủ; CSRF đồng bộ cho mọi POST/PUT/PATCH/DELETE",
-         "`test_session_cookie_flags`, `test_logout_revokes_server_session`, `test_csrf_required_for_writes`"],
+         "`test_session_cookie_flags`\n`test_logout_revokes_server_session`\n`test_csrf_required_for_writes`"],
         ["F5.3", "Kênh truyền", "TLS ≥ 1.2, CA tự ký; agent ghim SHA-256 SPKI, kiểm pin trước khi gửi token (HTTP và WS)",
          "`test_7_agent_rejects_mismatched_pin`"],
         ["F5.4", "Định danh thiết bị", "Access 15 phút, refresh 90 ngày xoay vòng, chỉ lưu SHA-256; thu hồi khi gỡ; WS kiểm lại token, đóng 4401",
-         "`test_device_token_expiry_refresh_and_revocation`, `test_refresh_token_expires_after_90_days`"],
+         "`test_device_token_expiry_refresh_and_revocation`\n`test_refresh_token_expires_after_90_days`"],
         ["F5.5", "Dữ liệu lưu trữ", "AES-256-GCM cho bí mật TOTP, tên trẻ, ảnh đại diện, fingerprint; khóa `OGK_DATA_KEY` trong `.env` (không hardcode); DPAPI cho token trên agent",
-         "`test_aes_gcm_roundtrip_and_tamper`, `test_encrypted_columns_not_plaintext_in_db`"],
+         "`test_aes_gcm_roundtrip_and_tamper`\n`test_encrypted_columns_not_plaintext_in_db`"],
         ["F5.6", "Phân quyền", "Vai trò `parent`, `child-view`, `admin`; lọc theo `parent_id` ở tầng truy vấn (`owned_child`, `owned_device`), ID lạ trả 404",
-         "`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`"],
-        ["F5.7", "Đặc quyền cục bộ", "Tài khoản trẻ là Standard User; ACL `C:\\ProgramData\\OGK` chỉ SYSTEM/Administrators; cảnh báo nếu người dùng là Admin",
-         "`test_tray_token_in_separate_ipc_folder`; ACL đã thử trên máy ảo"],
+         "`test_parent_b_cannot_access_parent_a`\n`test_child_view_reads_only_own_data`"],
+        ["F5.7", "Đặc quyền cục bộ", "Tài khoản trẻ là Standard User; ACL thư mục `C:\\ProgramData\\OGK` chỉ SYSTEM/Administrators; cảnh báo nếu người dùng là Admin",
+         "`test_tray_token_in_separate_ipc_folder`\nACL đã thử trên máy ảo"],
         ["F5.8", "Mô hình mối đe dọa", "STRIDE 21 mối đe dọa, có hai kịch bản bắt buộc (mục 8.2)", "—"],
         ["F5.9", "Chống lạm dụng", "Không chế độ ẩn; không hiện biểu tượng → ngừng thu, tự dừng; tuyên bố phạm vi sử dụng hợp pháp",
-         "`test_tray_watchdog_relaunch_then_self_stop`, `test_no_collection_without_tray_icon`"],
-    ], widths=[1.3, 2.6, 7.4, 4.7], caption="Biện pháp bảo mật và bài kiểm thử tương ứng", size=10)
+         "`test_tray_watchdog_relaunch_then_self_stop`\n`test_no_collection_without_tray_icon`"],
+    ], widths=[1.2, 2.5, 7.1, 5.2], caption="Biện pháp bảo mật và bài kiểm thử tương ứng", size=9.5)
     r.p("Bổ sung: header bảo mật (CSP `default-src 'self'`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, "
         "`X-Frame-Options: DENY`, HSTS), giới hạn kích thước request 1 MB, phân trang mọi danh sách, rate limit toàn cục 600/phút/IP "
         "và 20/phút/IP cho `/auth`, `/enroll`, `/child/login`.")
@@ -1207,7 +1239,7 @@ def ch_80_security(r: Report) -> None:
         "Dữ liệu tối thiểu: không tin nhắn, URL, tiêu đề cửa sổ, phím gõ, ảnh màn hình — gần như vô giá trị cho mục đích theo dõi lén.",
         "Có đường gỡ hợp pháp và tuyên bố phạm vi sử dụng hợp pháp trong README, PRIVACY.md và văn bản đồng ý.",
     ])
-    r.p("**Rủi ro còn lại — nói thẳng:** không loại bỏ được hoàn toàn. Người có quyền Admin có thể sửa mã nguồn Python mở để bỏ "
+    r.p("**Rủi ro còn lại:** cơ chế kỹ thuật không thể loại bỏ hoàn toàn nguy cơ lạm dụng. Người có quyền Admin có thể sửa mã nguồn Python mở để bỏ "
         "kiểm tra biểu tượng, chạy tiến trình giả nhịp \"biểu tượng đang hiện\" qua API cục bộ, hoặc khai man ở bước đồng ý (OGK "
         "không xác minh được tuổi hay quan hệ). Windows 11 có thể đưa biểu tượng mới vào vùng tràn \"^\" của khay. Mức \"theo dõi\" "
         "tối đa vẫn chỉ là tên ứng dụng, tên miền và thời lượng.")
@@ -1238,33 +1270,33 @@ def ch_90_legal(r: Report) -> None:
         "của cả trẻ em và người đại diện theo pháp luật; phải ngừng xử lý khi rút lại sự đồng ý hoặc theo yêu cầu cơ quan có thẩm "
         "quyền). Bảng dưới gắn từng nguyên tắc với quyết định cụ thể trong mã.")
     r.table(["Nguyên tắc / yêu cầu", "Quyết định thiết kế trong OGK", "Mã nguồn / kiểm thử"], [
-        [f"**Sự đồng ý** của cha mẹ/người giám hộ, rõ ràng, có thể chứng minh",
+        ["**Sự đồng ý** của cha mẹ/người giám hộ, rõ ràng, có thể chứng minh",
          "Luồng ghép đôi P1: dashboard hiện **toàn văn** nội dung đồng ý trước khi tạo mã; phải tick đồng ý và nhập lại mật khẩu. "
          "Bảng `consents` lưu ai (`parent_id`), cho trẻ nào, lúc nào, từ IP nào, phiên bản văn bản (`2026.1`) và SHA-256 của đúng "
          "văn bản đã hiện; nhật ký `consent.given`. Không có bản ghi đồng ý thì không có mã ghép đôi (`pairing_codes.consent_id` "
          "bắt buộc) → agent không ghép được → không thu gì. Văn bản đổi phiên bản thì phải đồng ý lại",
-         "`parent.py::create_pairing`, `device_service.CONSENT_TEXT`; `test_pairing_requires_consent`"],
-        [f"**Tối thiểu dữ liệu**, đúng mục đích",
+         "`parent.py::create_pairing`\n`device_service.CONSENT_TEXT`\n`test_pairing_requires_consent`"],
+        ["**Tối thiểu dữ liệu**, đúng mục đích",
          "Lược đồ sự kiện **đúng 7 trường**, `subject` chỉ là tên ứng dụng hoặc tên miền cấp hai, server từ chối chuỗi giống URL; "
          "`domain_query` gộp 5 phút; không thu tin nhắn, URL, tiêu đề cửa sổ, phím gõ, ảnh màn hình. Mỗi cột trong CSDL có mục đích "
          "ghi trong PRIVACY.md; cột không có mục đích đã bị bỏ (`sessions.reauth_at`)",
-         "`models/core.py::Event`; `test_event_schema_has_exactly_seven_data_columns`, `test_forbidden.py`"],
-        [f"**Quyền xóa dữ liệu**, rút lại đồng ý",
+         "`models/core.py::Event`\n`test_event_schema_has_exactly_seven_data_columns`\n`test_forbidden.py`"],
+        ["**Quyền xóa dữ liệu**, rút lại đồng ý",
          "Nút \"Xóa toàn bộ dữ liệu của con tôi\" xóa đồng thời trên server và trong cache agent (có trạng thái chờ thiết bị xác nhận); "
          "\"Xóa hẳn hồ sơ trẻ\" xóa cả bản ghi đồng ý; gỡ thiết bị; gỡ cài đặt hợp pháp; tự xóa sau 90 ngày",
-         "`wipe_service.py`, `parent.py::delete_child`, `retention.py`; `test_6_wipe_server_and_agent`, `test_delete_child_profile_requires_name_and_password`"],
-        [f"**Minh bạch**, quyền được biết",
+         "`wipe_service.py`\n`parent.py::delete_child`\n`retention.py`\n`test_6_wipe_server_and_agent`\n`test_delete_child_profile_requires_name_and_password`"],
+        ["**Minh bạch**, quyền được biết",
          "Biểu tượng khay luôn hiện; trang của trẻ \"Ứng dụng này ghi nhận gì về em\" (hai cột: có ghi / không ghi); trẻ xem cùng "
          "bộ báo cáo và nhật ký thay đổi luật; `PRIVACY.md` + `PRIVACY_CHO_EM.md`",
-         "`ChildApp.tsx`, `child.py::report/child_audit`; `test_reports_shared_csv_pdf`"],
-        [f"**Bảo đảm an toàn** dữ liệu",
+         "`ChildApp.tsx`\n`child.py::report`\n`child.py::child_audit`\n`test_reports_shared_csv_pdf`"],
+        ["**Bảo đảm an toàn** dữ liệu",
          "TLS + ghim chứng chỉ, AES-256-GCM cho trường nhạy cảm, Argon2id, DPAPI, chống IDOR, nhật ký kiểm toán chỉ thêm (chương 8)",
-         "`server/app/security/`, `THREATMODEL.md`"],
-        [f"Ý kiến của trẻ từ đủ 7 tuổi (Điều 24 Luật 91/2025/QH15)",
+         "`server/app/security/`\n`THREATMODEL.md`"],
+        ["Ý kiến của trẻ từ đủ 7 tuổi (Điều 24 Luật 91/2025/QH15)",
          "Văn bản đồng ý có cam kết \"Tôi sẽ giải thích cho con biết về OGK trước khi cài\"; trẻ được thông báo khi agent khởi động. "
          "**Đã chốt phạm vi đồ án:** chưa có bước ghi nhận ý kiến/đồng ý riêng của trẻ trong mã — ghi là hướng phát triển.",
          "QĐ16, PRIVACY.md mục 9"],
-    ], widths=[4.0, 8.0, 4.0], caption="Luật 91/2025/QH15 (Điều 24) ↔ quyết định thiết kế", size=10)
+    ], widths=[3.5, 7.8, 4.7], caption="Luật 91/2025/QH15 (Điều 24) ↔ quyết định thiết kế", size=9.5)
     r.h2("9.2. Bối cảnh chuyển tiếp từ Nghị định 13/2023/NĐ-CP")
     r.p("Đề bài viện dẫn Nghị định 13/2023/NĐ-CP (Điều 11 về sự đồng ý, Điều 20 về dữ liệu cá nhân của trẻ em). Từ 01/01/2026 nghị định này "
         "được thay bằng Luật 91/2025/QH15 và Nghị định 356/2025/NĐ-CP. Các cơ chế của OGK (đồng ý có bằng chứng, tối thiểu dữ liệu, quyền "
@@ -1280,7 +1312,7 @@ def ch_90_legal(r: Report) -> None:
         "cho quyền yêu cầu xóa → dữ liệu nằm trên máy chủ của gia đình, có nút xóa toàn bộ (F3.4).",
     ])
     r.h2("9.4. Luật An ninh mạng số 116/2025/QH15")
-    r.p("Luật An ninh mạng số 116/2025/QH15 (ban hành 10/12/2025, hiệu lực từ 01/07/2026) thay cho Luật An ninh mạng số 24/2018/QH14 (Điều 44). "
+    r.p("Luật An ninh mạng số 116/2025/QH15 (ban hành 10/12/2025, hiệu lực từ 01/07/2026) thay cho Luật An ninh mạng số 24/2018/QH14 (theo Điều 44 Luật 116/2025/QH15). "
         "**Điều 16** về phòng, chống xâm hại trẻ em trên không gian mạng ghi nhận quyền được tiếp cận thông tin và được bảo vệ bí mật cá nhân của trẻ "
         "(khoản 1), đồng thời giao cha mẹ hoặc người giám hộ trách nhiệm giám sát, quản lý nội dung trẻ truy cập trên các dịch vụ mạng (khoản 2). "
         "OGK hỗ trợ đúng cả hai vế: phụ huynh quản lý được theo nhóm nội dung và thời gian, nhưng không đọc nội dung riêng của trẻ. Thiết kế cũng tránh "
@@ -1319,14 +1351,14 @@ def ch_A0_testing(r: Report) -> None:
     r.table(["#", "Kịch bản", "Bài test", "Kết quả ghi nhận"], [
         ["1", "Ghép đôi → nhận chính sách → heartbeat", "`test_1_pair_policy_heartbeat`", "PASSED"],
         ["2", "Đổi chính sách → agent áp trong 60 giây", "`test_2_policy_change_applied_within_60s`", "PASSED (≈ 0,06 s trong test)"],
-        ["3", "Lệnh khẩn qua WebSocket dưới 5 giây", "`test_3_emergency_commands_under_5s`, `test_3b_…_without_ws`", "PASSED (khóa ≈ 0,01 s)"],
+        ["3", "Lệnh khẩn qua WebSocket dưới 5 giây", "`test_3_emergency_commands_under_5s`\n`test_3b_command_still_arrives_via_heartbeat_without_ws`", "PASSED (khóa ≈ 0,01 s)"],
         ["4", "Ngoại tuyến → đệm → đồng bộ lại không trùng", "`test_4_offline_buffer_then_sync_without_duplicates`",
          "PASSED (5 sự kiện, gửi lại → 5 duplicate)"],
-        ["5", "IDOR giữa hai phụ huynh", "`test_parent_b_cannot_access_parent_a`, `test_child_view_reads_only_own_data`", "PASSED"],
+        ["5", "IDOR giữa hai phụ huynh", "`test_parent_b_cannot_access_parent_a`\n`test_child_view_reads_only_own_data`", "PASSED"],
         ["6", "Xóa toàn bộ dữ liệu trên server và agent", "`test_6_wipe_server_and_agent`", "PASSED (máy tắt → chờ xác nhận → bật lại → xóa)"],
         ["7", "Agent từ chối chứng chỉ không khớp", "`test_7_agent_rejects_mismatched_pin`", "PASSED (mã ghép đôi không bị tiêu hao)"],
         ["8", "Bộ 50 tên miền: chặn ≥ 95%, 0 dương tính giả giáo dục", "`test_8_fifty_domains`", "PASSED — xem 10.3"],
-    ], widths=[0.8, 5.0, 6.0, 4.2], caption="Tám kịch bản tích hợp bắt buộc", size=10)
+    ], widths=[0.8, 4.8, 6.2, 4.2], caption="Tám kịch bản tích hợp bắt buộc", size=9.5)
     r.p("Ngoài tám kịch bản trên còn các test tích hợp cho P5 (fail-closed có giới hạn / fail-open), chính sách bị sửa chữ ký, "
         "refresh token hết hạn 90 ngày, WebSocket bắt buộc `type=auth` và đóng thiết bị bị thu hồi, vai trò admin, chính sách cache bị "
         "sửa, xóa hồ sơ trẻ, ghép lại cùng máy, gỡ cài đặt trực tuyến/ngoại tuyến, tạm nghỉ, thưởng giờ, nghỉ mắt và proxy HTTP tùy chọn.")
@@ -1376,11 +1408,14 @@ def ch_A0_testing(r: Report) -> None:
         if not hdr:
             r.p(f"{cap}: {MEASURE}")
             continue
+        vi_rows = [[_vi_decimal(c) for c in row] for row in rows]
         first = 5.2  # cột đầu là chữ nên cần rộng, các cột sau chỉ là số
-        r.table(hdr, rows, widths=[first] + [(16.0 - first) / (len(hdr) - 1)] * (len(hdr) - 1),
+        r.table(hdr, vi_rows, widths=[first] + [(16.0 - first) / (len(hdr) - 1)] * (len(hdr) - 1),
                 caption=f"{cap} (nguồn: tests/results/m4/{fname})", size=9.5)
     cond, _, _ = md_table(RESULTS / "m4" / "dns_summary.md")
-    r.p(f"**Điều kiện đo:** {cond}. Mỗi phép đo ≥ 30 mẫu; công cụ đo là các tệp `tools/measure_*.py`, mẫu thô CSV nằm cùng thư mục. CPU tính theo % toàn máy; RAM là RSS tiến trình agent (chưa gồm Tray). "
+    cond_tail = cond.split("·", 1)[1].strip() if "·" in cond else cond
+    cond_tail = " · ".join(_vi_decimal(p.strip()) for p in cond_tail.split("·"))
+    r.p(f"**Điều kiện đo (chế độ dev):** 17/11/2026 (02:18–02:26) · {cond_tail}. Mỗi phép đo ≥ 30 mẫu; công cụ đo là các tệp `tools/measure_*.py`, mẫu thô CSV nằm cùng thư mục. CPU tính theo % toàn máy; RAM là RSS tiến trình agent (chưa gồm Tray). "
         "Độ trễ áp chính sách đo khi server và agent chạy **cùng máy**; DNS đo trên mạng gia đình "
         "nên dao động theo thời điểm.")
     r.p("**Phép đo mất kết nối** (22/12/2026) dùng 30 agent thật chạy song song với một server. Mức ≤ 5 giây của lệnh khẩn chỉ đạt khi "
@@ -1416,15 +1451,18 @@ def ch_A0_testing(r: Report) -> None:
         ["Lùi đồng hồ 3 giờ bằng quyền Admin", "Thời gian còn lại vẫn giảm đều, nhật ký ghi sự cố lệch giờ"],
         ["Tắt máy chủ 3 lần", "Máy con vẫn chặn và vẫn mở trang được phép; nối lại sau 0,6–11,5 giây"],
     ], widths=[8.6, 7.4], caption="Kết quả thử vượt rào và gây lỗi trong máy ảo", size=9.5)
-    r.p("Lần thử này tìm ra một lỗi: dịch vụ không mở lại được biểu tượng khi trẻ tắt, vì tìm `pythonw.exe` sai thư mục. Lỗi đã sửa, có bài thử "
-        "(`test_tray_launch.py`) và số đo ở bảng trên lấy sau khi sửa.")
+    r.p("Lần thử ngày 23/12 tìm ra một lỗi: dịch vụ không mở lại được biểu tượng khi trẻ tắt, vì tìm `pythonw.exe` sai thư mục. Lỗi đã sửa, có bài thử "
+        "(`test_tray_launch.py`) và số đo ở bảng trên lấy sau khi sửa. Chiều 25/12/2026 tiếp tục kiểm thử bản mã mới trên máy ảo: chặn `notepad.exe` chép "
+        "thành `game.exe` bằng SHA-256 thành công (cửa sổ giải thích hiện đúng tên `notepad.exe` và lý do của phụ huynh); \"Khóa sau 60 giây\" khóa đúng ở "
+        "giây 60,8; \"Khóa ngay\", mở khóa và duyệt xin thêm giờ phản hồi về máy chủ sau 0,12 giây; khởi động lại máy khi đang đếm ngược ân hạn 60 giây vẫn "
+        "đếm tiếp phần còn lại (`docs/CHUA_KIEM_CHUNG.md`).")
     r.p("**Chưa thử** (các bước nằm trong `docs/CHUA_KIEM_CHUNG.md`): chính sách tắt DoH trên Chrome và Firefox thật (mới thấy đúng trong registry), VPN thương "
-        "mại, khởi động vào Safe Mode và từ USB, `WTSDisconnectSession`, sai số đếm giờ 60 phút, chặn `notepad.exe` đổi tên, gỡ hợp pháp.")
+        "mại, khởi động vào Safe Mode và từ USB, `WTSDisconnectSession`, sai số đếm giờ 60 phút, Task Manager/Explorer khi đặt luật chặn, gỡ hợp pháp và proxy HTTP tùy chọn.")
 
 
 def ch_B0_limits(r: Report) -> None:
     r.h1("11. Hạn chế")
-    r.p("Các hạn chế dưới đây được nêu thẳng; phần lớn là giới hạn có chủ đích để giữ NT2 và danh mục cấm, phần còn lại là việc chưa làm kịp.")
+    r.p("Các hạn chế dưới đây được tổng hợp đầy đủ; phần lớn là giới hạn có chủ đích để giữ NT2 và danh mục cấm, phần còn lại là các hạng mục chưa kịp kiểm chứng thực địa.")
     r.h2("11.1. Giới hạn của phương pháp lọc")
     r.bullets([
         "**Lệnh khẩn chậm khi mất WebSocket:** chờ tới 60 giây (số đo ở mục 10.5).",
@@ -1457,7 +1495,7 @@ def ch_B0_limits(r: Report) -> None:
         "`/auth/register` trả 409 làm lộ email đã đăng ký; phiên chưa có hạn nhàn rỗi.",
         "Khóa ký chính sách lưu PEM không mã hóa, chưa có quy trình xoay vòng khóa.",
         "Cache chính sách hỏng khi ngoại tuyến → áp chính sách dự phòng mặc định thay cho luật riêng của phụ huynh.",
-        "Chưa xóa được tài khoản phụ huynh từ giao diện; `agent.log` không theo hạn 90 ngày; xóa hồ sơ trẻ khi máy đang tắt không xóa được cache cục bộ.",
+        "Chưa xóa được tài khoản phụ huynh từ giao diện; `agent.log` không theo hạn 90 ngày; xóa hồ sơ trẻ khi máy đang tắt chưa xóa được cache cục bộ ngay lập tức (khi máy bật lại và nhận mã 401, agent tự xóa cache và quay về trạng thái chưa ghép đôi theo QĐ18).",
         "**Chưa có bước ghi nhận ý kiến của trẻ từ 7 tuổi** khi ghép đôi (Điều 24 Luật 91/2025/QH15); nhóm ghi là hướng phát triển.",
         "Không loại bỏ hoàn toàn được việc lạm dụng làm stalkerware bởi người có quyền Admin (mục 8.2b).",
     ])
@@ -1480,14 +1518,18 @@ def ch_C0_future(r: Report) -> None:
 def ch_D0_team(r: Report) -> None:
     r.h1("13. Phân công và tự đánh giá đóng góp")
     r.p("Nhóm gồm 03 thành viên phân chia khối lượng công việc cân bằng theo 3 mảng chuyên môn độc lập (33,3%/thành viên, "
-        "tổng 100%).")
-    rows = [[stt, f"**{name}**", mssv, role, pct, "Hoàn thành tốt (nhóm rà soát)"]
-            for stt, name, mssv, role, pct in TEAM_MEMBERS]
+        "làm tròn, tổng 100%).")
+    rows = [[stt, f"**{name}**", mssv, role, pct, eval_note]
+            for stt, name, mssv, role, pct, eval_note in TEAM_MEMBERS]
     rows.append(["", "**Tổng cộng**", "", "Hoàn thiện toàn bộ hệ thống OGK (Server, Agent, Dashboard, Kiểm thử & Tài liệu)", "**100%**", ""])
     r.table(["STT", "Họ và tên", "MSSV", "Nhiệm vụ phụ trách", "Tỉ lệ (%)", "Tự đánh giá"],
             rows,
-            widths=[1.3, 3.2, 2.1, 5.2, 1.8, 2.4], caption="Phân công và tự đánh giá đóng góp của nhóm", size=10)
-    r.p("Nhận xét chung của nhóm về quá trình làm việc, khó khăn và bài học: [NHÓM ĐIỀN THÊM NẾU CẦN]", italic=True)
+            widths=[1.1, 3.0, 2.0, 5.1, 1.6, 3.2], caption="Phân công và tự đánh giá đóng góp của nhóm", size=9.5)
+    r.p("**Nhận xét chung của nhóm:** Khó khăn lớn nhất của đồ án là cân bằng giữa yêu cầu tối thiểu dữ liệu (NT2 — không giải mã HTTPS, "
+        "không đọc tiêu đề cửa sổ hay cài cơ chế ẩn) với trải nghiệm thực tế trên máy Windows chuẩn. Qua quá trình chạy kiểm thử tiến trình thật "
+        "và diễn thử trên máy ảo Hyper-V, nhóm phát hiện và xử lý nhiều lỗi không thể thấy khi chỉ chạy unit test như sai bố cục `WTSINFOEXW` "
+        "(QĐ19), lỗi tìm `pythonw.exe` dưới dịch vụ LocalSystem, hay việc trình duyệt giữ kết nối TCP/QUIC sau khi tên miền bị chặn (QĐ23). "
+        "Bài học rút ra là mọi cơ chế ở tầng hệ điều hành và mạng cần được đo kiểm thực tế trên môi trường tài khoản chuẩn thay vì chỉ giả lập.")
 
 
 def ch_E0_appendix(r: Report) -> None:
@@ -1500,13 +1542,13 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/GIAO_THUC.md`", "Đặc tả giao thức P1–P5: endpoint, mẫu JSON, sơ đồ tuần tự, tham số thời gian"],
         ["`docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md`", "Bảng trường dữ liệu – mục đích – thời hạn – ai xem được (15 bảng, 125 cột); bản cho trẻ đọc"],
         ["`docs/THREATMODEL.md`", "STRIDE 21 mối đe dọa + checklist ASVS + rủi ro còn lại"],
-        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ24 và lập luận"],
+        ["`docs/QUYET_DINH_THIET_KE.md`", "Các quyết định thiết kế QĐ0–QĐ26 và lập luận"],
         ["`docs/TRACEABILITY.md`", "Đối chiếu từng mã yêu cầu ↔ tệp, hàm ↔ test ↔ trạng thái"],
         ["`docs/CHUA_KIEM_CHUNG.md`", "Các bước kiểm chứng cần Admin/thao tác tay"],
         ["`docs/AI_USAGE.md`", "Khai báo sử dụng AI"],
         ["`docs/screenshots/`, `DANH_GIA.md`", "Bộ ảnh giao diện và nhật ký đánh giá qua 8 vòng chụp"],
         ["`tests/results/`", "Kết quả pytest, bộ tên miền, e2e, số đo M4"],
-    ], widths=[5.1, 10.9], caption="Tài liệu kèm theo", size=9.5)
+    ], widths=[5.1, 10.9], caption="Tài liệu kèm theo", size=9.0)
     r.h3("B. Video demo và cách chạy")
     r.p(f"**Video demo:** {VIDEO_URL}")
     r.steps([
@@ -1518,6 +1560,27 @@ def ch_E0_appendix(r: Report) -> None:
     r.h3("C. Khai báo sử dụng AI")
     r.p("Mã nguồn, tài liệu và báo cáo này được làm với sự hỗ trợ của công cụ AI. Nhật ký chi tiết (công cụ, phần việc, cách kiểm chứng) nằm trong "
         "`docs/AI_USAGE.md`. Số liệu trong báo cáo được đọc từ tệp kết quả chạy thật ở `tests/results/`.")
+
+
+def update_toc_in_word(path: Path) -> None:
+    """Cập nhật tự động Mục lục (TOC) và số trang bằng Microsoft Word COM nếu máy có cài Word."""
+    ps = (
+        "$w = $null; try { "
+        "$w = New-Object -ComObject Word.Application; $w.Visible = $false; $w.DisplayAlerts = 0; "
+        f"$d = $w.Documents.Open('{str(path.resolve())}'); "
+        "foreach ($t in $d.TablesOfContents) { $t.Update() }; "
+        "$d.Fields.Update() | Out-Null; $d.Repaginate(); "
+        "$pages = $d.ComputeStatistics(2); "
+        "$d.Save(); $d.Close($false); "
+        "Write-Output \"Word TOC updated: $pages pages\" "
+        "} finally { if ($w) { $w.Quit() } }"
+    )
+    try:
+        cp = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=90)
+        if cp.stdout.strip():
+            print(" ", cp.stdout.strip())
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def main() -> int:
@@ -1534,6 +1597,8 @@ def main() -> int:
     props.comments = ""
     r.doc.save(OUT)
     print(f"Đã ghi {OUT.relative_to(ROOT)} — {r.fig} hình, {r.tab} bảng có chú thích")
+    if "--no-word" not in sys.argv:
+        update_toc_in_word(OUT)
     return 0
 
 

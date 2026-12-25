@@ -1,5 +1,7 @@
 # Chính sách quyền riêng tư của OGK (bản dành cho phụ huynh)
 
+> **Phiên bản dành cho trẻ em đọc** (viết bằng ngôn ngữ học sinh tiểu học) được đặt tại [Phụ lục cuối tài liệu này](#15-phụ-lục-phiên-bản-dành-cho-trẻ-đọc-ogk-ghi-nhận-gì-về-em) và phát hành riêng ở tệp [`docs/PRIVACY_CHO_EM.md`](PRIVACY_CHO_EM.md) cũng như hiển thị trực tiếp trong trang *"Ứng dụng này ghi nhận gì về em"* của trẻ.
+
 ## 1. Tổng quan
 
 OGK được xây dựng theo nguyên tắc "Công cụ đồng hành, không phải phần mềm theo dõi lén". Tài liệu này đáp ứng yêu cầu F3.5: mỗi trường dữ liệu OGK lưu đều được nêu mục đích, thời hạn lưu và đối tượng được xem.
@@ -286,7 +288,7 @@ Thời hạn lưu chung: 90 ngày; "xóa toàn bộ" xóa các lệnh cũ của 
 - `id`: khóa chính; agent bỏ qua lệnh trùng `id` (lệnh có thể đến qua cả WebSocket và heartbeat). Đối tượng xem: nội bộ, agent.
 - `device_id`: gửi cho máy nào. Đối tượng xem: nội bộ.
 - `type`: `lock`, `unlock`, `add_time`, `wipe`, `request_update` hoặc `policy_update`. Đối tượng xem: agent.
-- `payload_json`: tham số của lệnh, gồm số phút, tên người ra lệnh (`by`) và phản hồi yêu cầu (có lời nhắn của phụ huynh). Đối tượng xem: agent, sau đó trẻ qua thông báo trên Tray.
+- `payload_json`: tham số của lệnh, gồm số phút, tên người ra lệnh (`by`), tùy chọn `delay_sec` (hẹn khóa sau 60 giây), `scope` (`day` mở hết hôm nay hoặc `keep` giữ giới hạn khi mở khóa) và phản hồi yêu cầu (có lời nhắn của phụ huynh). Đối tượng xem: agent, sau đó trẻ qua thông báo trên Tray.
 - `status`: `pending`, `acked` hoặc `expired`, cho biết lệnh đã tới máy hay chưa; `expired` là lệnh mở khóa hoặc cộng giờ của hôm trước mà máy chưa kịp nhận. Đối tượng xem: phụ huynh.
 - `created_at`: thời điểm ra lệnh. Đối tượng xem: nội bộ.
 - `acked_at`: thời điểm máy xác nhận. Đối tượng xem: phụ huynh.
@@ -414,7 +416,7 @@ Dữ liệu chỉ nằm trong RAM, không ghi xuống đĩa: bộ đệm DNS (`d
 ### 8.1. Quy trình "Xóa toàn bộ dữ liệu của con tôi"
 
 1. Tại dashboard, mục Cài đặt, thẻ xóa dữ liệu (`dashboard/src/pages/Settings.tsx::WipeCard`), phụ huynh gõ cụm xác nhận `XOA DU LIEU` và nhập lại mật khẩu (`POST /api/v1/children/{id}/wipe`, `routers/parent.py::wipe`). Sai cụm xác nhận trả về lỗi 400, sai mật khẩu trả về 403. Chỉ phụ huynh sở hữu trẻ mới gọi được; người khác nhận 404.
-2. Máy chủ xóa `events`, `daily_usage`, `child_requests`, `tasks`, các `commands` cũ của mọi máy của trẻ, và đặt `devices.used_today_sec = 0` (`services/wipe_service.py::wipe_child_data`). Nhật ký kiểm toán được giữ nguyên, vì F4.4 yêu cầu chỉ ghi thêm; nhật ký ghi hành động của phụ huynh, không chứa dữ liệu sử dụng và tự hết hạn sau 90 ngày.
+2. Máy chủ xóa `events`, `daily_usage`, `child_requests`, `tasks`, các `commands` cũ của mọi máy của trẻ, xóa `children.avatar_image` (ảnh đại diện tự tải lên, `avatar_service.remove_photo`), và đặt `devices.used_today_sec = 0` (`services/wipe_service.py::wipe_child_data`). Nhật ký kiểm toán được giữ nguyên, vì F4.4 yêu cầu chỉ ghi thêm; nhật ký ghi hành động của phụ huynh, không chứa dữ liệu sử dụng và tự hết hạn sau 90 ngày.
 3. Máy chủ ghi một dòng kiểm toán `data.wipe` gắn với trẻ, chỉ chứa số dòng đã xóa theo từng bảng, để trẻ thấy thông báo "… xóa toàn bộ dữ liệu của em" trong trang "Luật của em" (NT5).
 4. Máy chủ đặt cờ `pending_wipe` và gửi lệnh `wipe` tới mọi máy của trẻ qua WebSocket, dự phòng qua heartbeat.
 5. Agent xóa `event_queue`, `usage`, `kv.requests_cache`, `kv.pending_requests` (gồm lý do trẻ đã viết nhưng chưa gửi được) (`storage/local_db.py::wipe_child_data`) và danh sách thông báo trong RAM (`runtime.py::handle_command`), báo cho trẻ "Bố mẹ đã xóa toàn bộ dữ liệu sử dụng của em", rồi gửi xác nhận; cờ `pending_wipe` trở về `False`.
@@ -430,7 +432,7 @@ Kiểm chứng: `tests/integration/test_06_wipe_reports.py::test_6_wipe_server_a
 3. Máy chủ xóa hồ sơ trẻ; khóa ngoại `ON DELETE CASCADE` xóa theo mọi dữ liệu gắn với trẻ: `devices`, `events`, `daily_usage`, `commands`, `child_requests`, `tasks`, `policies`, `consents`, `pairing_codes`, `child_login_codes`, các phiên `child-view` và các dòng `audit_log` của trẻ.
 4. Chỉ còn lại một dòng kiểm toán `child.deleted` ở mức phụ huynh (`target = child:<id>`, không có tên trẻ), tự hết hạn sau 90 ngày.
 
-Kiểm chứng: `tests/integration/test_privacy_hardening.py::test_delete_child_profile_requires_name_and_password`. Giới hạn: lệnh xóa bộ đệm chỉ đến được máy đang kết nối; máy đang tắt bị thu hồi token nhưng bộ đệm cục bộ còn lại đến khi gỡ cài đặt (`uninstall_agent.bat` xóa toàn bộ thư mục dữ liệu).
+Kiểm chứng: `tests/integration/test_privacy_hardening.py::test_delete_child_profile_requires_name_and_password`, `tests/integration/test_device_revoked.py::test_removed_device_returns_to_unpaired_and_can_repair`. Giới hạn: lệnh xóa bộ đệm tức thời chỉ đến được máy đang kết nối; máy đang tắt giữ bộ đệm cục bộ trong lúc ngoại tuyến, nhưng ngay khi bật lại và nhận phản hồi `401` (thiết bị đã bị thu hồi) qua kênh đã ghim chứng chỉ, agent tự xóa token, chính sách lưu đệm và hàng đợi sự kiện chưa gửi, rồi quay về trạng thái chưa ghép đôi (`runtime.on_revoked`, QĐ18; giữ riêng bộ đếm giờ hôm nay để không tăng quota nếu ghép lại trong ngày). Gỡ cài đặt (`uninstall_agent.bat`) xóa toàn bộ thư mục dữ liệu.
 
 ## 9. Ghi nhận sự đồng ý khi ghép đôi (pháp luật bảo vệ dữ liệu cá nhân)
 
@@ -454,7 +456,7 @@ Trẻ em là đối tượng được bảo vệ đặc biệt khi xử lý dữ
 
 1. Quyền biết mình đang được hỗ trợ: biểu tượng khay luôn hiện; thông báo xuất hiện mỗi lần khởi động; có trang "Ứng dụng này ghi nhận gì về em" (`dashboard/src/child/ChildApp.tsx::Privacy`) và bản chính sách dành cho trẻ `docs/PRIVACY_CHO_EM.md`.
 2. Quyền xem cùng bộ báo cáo phụ huynh xem: `routers/child.py::report` dùng chung `report_service.build_report` với dashboard phụ huynh (`test_reports_shared_csv_pdf`). Trẻ mở trang của mình bằng mã đăng nhập một lần, không cần mật khẩu (bảng `child_login_codes`, mục 4.14).
-3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Ba 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
+3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Năm 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
 4. Quyền xin thêm giờ và báo chặn nhầm, luôn nhận được phản hồi: yêu cầu đi từ Tray qua `ipc/local_api.py` tới `POST /device/requests`; phụ huynh bắt buộc trả lời kèm lời nhắn (`RequestDecisionIn.message` tối thiểu 1 ký tự); phản hồi về Tray qua lệnh `request_update`.
 5. Quyền biết vì sao bị chặn và ai đặt luật: `dns/matcher.py::Decision.reason`, `apps/app_controller.py::AppVerdict.reason`, trang giải thích cục bộ và thông báo Tray (NT4).
 6. Quyền luôn liên hệ được trợ giúp: danh sách miễn chặn NT6 (`services/safelist.py`) được tra trước mọi luật chặn; màn hình khóa luôn hiển thị các số 111, 112, 113, 114, 115.
@@ -484,9 +486,9 @@ Phần này tóm tắt; chi tiết ở `docs/THREATMODEL.md`.
 1. `devices.agent_version` và `policies.created_by` chỉ được ghi, chưa được hiển thị hay đọc ở đâu. Ảnh hưởng: mục đích đã nêu (hỗ trợ kỹ thuật, biết ai phát hành phiên bản) chưa được dùng trên giao diện. Quyết định: giữ trong lược đồ để phục vụ kiểm toán và hỗ trợ kỹ thuật; có thể hiển thị trên giao diện ở bản nâng cấp.
 2. Chưa có chức năng xóa tài khoản phụ huynh (chức năng xóa hồ sơ trẻ đã có, mục 8.2). Ảnh hưởng: bảng `parents` và nhật ký mức phụ huynh được giữ đến khi người vận hành xóa thủ công. Đề xuất: thêm API xóa tài khoản (cơ chế cascade đã có sẵn trong lược đồ).
 3. `agent.log` đã được xoay vòng (1 MB, tối đa 3 bản) nhưng không theo hạn 90 ngày và không bị "xóa toàn bộ" xóa. Ảnh hưởng: tên ứng dụng có thể còn trong log cũ. Đề xuất: xóa log khi nhận lệnh `wipe`, hoặc lọc tên ứng dụng khỏi log.
-4. Khi xóa hồ sơ trẻ trong lúc máy của trẻ đang tắt, máy bị thu hồi token nhưng không nhận được lệnh xóa bộ đệm. Ảnh hưởng: bộ đệm cục bộ (hàng đợi sự kiện, bộ đếm) còn trên máy đến khi gỡ cài đặt. Đề xuất: agent tự xóa bộ đệm khi nhận phản hồi 401 "thiết bị đã bị thu hồi".
+4. Khi xóa hồ sơ trẻ trong lúc máy của trẻ đang tắt, máy không nhận được lệnh xóa bộ đệm ngay lập tức. Ảnh hưởng: bộ đệm cục bộ còn trên máy trong thời gian máy chưa kết nối lại; khi máy bật lại có mạng và nhận phản hồi `401` từ máy chủ đã ghim chứng chỉ, `runtime.on_revoked` tự động xóa token, chính sách lưu đệm, hàng đợi sự kiện chưa gửi và đưa agent về trạng thái chưa ghép đôi (QĐ18, `test_removed_device_returns_to_unpaired_and_can_repair`), chỉ giữ bộ đếm giờ hôm nay để tránh đặt lại hạn mức nếu ghép lại trong ngày.
 5. `uninstall_verifier` trên agent là bản băm mật khẩu tại thời điểm ghép đôi; đổi mật khẩu sau đó không cập nhật giá trị này. Ảnh hưởng: gỡ cài đặt ngoại tuyến vẫn dùng mật khẩu cũ. Đề xuất: gửi bản băm mới qua lệnh khi phụ huynh đổi mật khẩu.
-6. Mọi tiến trình chạy dưới tài khoản của trẻ đọc được `ipc/tray_token` (cần để Tray hoạt động). Ảnh hưởng: có thể gửi nhịp "biểu tượng đang hiện" giả và gửi yêu cầu hàng loạt, vì API cục bộ chưa giới hạn tần suất. Đề xuất: xem `docs/THREATMODEL.md`, T09 và T13.
+6. Mọi tiến trình chạy dưới tài khoản của trẻ đọc được `ipc/tray_token` (cần để Tray hoạt động). Các thao tác ghi gửi yêu cầu và ghép đôi (`/requests/*`, `/pair`) đã được giới hạn tần suất sliding-window (`10 lần/60 giây` trong `ipc/local_api.py`, kiểm chứng bằng `test_local_api_rejects_bad_token_and_rate_limits_requests`). Ảnh hưởng còn lại: tiến trình độc hại dưới tài khoản trẻ hoặc kẻ lạm dụng vẫn có thể giả nhịp `/tray/beat` (`icon_visible=true`) để đánh lừa cơ chế giám sát biểu tượng F5.9. Đề xuất: xem `docs/THREATMODEL.md`, T09 và T13.
 7. ACL của `C:\ProgramData\OGK` là lớp bảo vệ duy nhất cho `agent.db` và `token.bin` trước tài khoản của trẻ (đã thử trên máy ảo, đọc bị từ chối). Ảnh hưởng: nếu trẻ có tài khoản Admin hoặc ACL bị sửa, rủi ro T07 và T08 quay lại. Đề xuất: giữ tài khoản của trẻ là tài khoản chuẩn.
 8. Chưa ghi nhận ý kiến của chính trẻ khi ghép đôi. Ảnh hưởng: xem mục 9. Quyết định: giữ phạm vi hiện tại (thông báo cho trẻ theo NT1 và cam kết của phụ huynh), ghi là hướng phát triển.
 
@@ -515,3 +517,49 @@ Phần này tóm tắt; chi tiết ở `docs/THREATMODEL.md`.
 - Refresh token hết hạn sau 90 ngày (`devices.refresh_expires_at`): `tests/integration/test_p5_and_hardening.py::test_refresh_token_expires_after_90_days`.
 - Vai trò admin chỉ thấy số đếm, không thấy dữ liệu cá nhân: `tests/integration/test_p5_and_hardening.py::test_admin_role_overview_without_personal_data`.
 - Chính sách hết hạn (P5): `tests/integration/test_p5_and_hardening.py::test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement`.
+- API cục bộ từ chối token sai và giới hạn tần suất gửi yêu cầu/ghép đôi: `tests/unit/test_minh_realtime_ipc.py::test_local_api_rejects_bad_token_and_rate_limits_requests`.
+- Thiết bị bị thu hồi (401) tự xóa bộ đệm cục bộ và quay về trạng thái chưa ghép đôi: `tests/integration/test_device_revoked.py::test_removed_device_returns_to_unpaired_and_can_repair`.
+- Ảnh đại diện bỏ EXIF, mã hóa AES-GCM và bị xóa khi xóa dữ liệu: `tests/integration/test_avatar.py`.
+
+---
+
+## 15. Phụ lục: Phiên bản dành cho trẻ đọc ("OGK ghi nhận gì về em?")
+
+*(Nội dung đồng bộ với tệp riêng [`docs/PRIVACY_CHO_EM.md`](PRIVACY_CHO_EM.md) và trang "Ứng dụng này ghi nhận gì về em" trong giao diện của trẻ.)*
+
+### Chào em!
+
+Đây là trang nói cho em biết OGK làm gì trên máy tính của em. OGK là bạn đồng hành giúp bố mẹ và em cùng dùng máy tính hợp lý. OGK **không lén lút**. Em luôn thấy biểu tượng con cú OGK ở góc dưới màn hình. Nếu biểu tượng không hiện được, OGK sẽ tự dừng và không ghi gì cả.
+
+### Những gì OGK có ghi
+
+- Tên ứng dụng em mở (ví dụ: Scratch, Google Chrome).
+- Tên trang web em vào — chỉ tên trang chính thôi (ví dụ: `olm.vn`).
+- Em dùng bao lâu và lúc nào (ví dụ: 30 phút, buổi chiều).
+- Những điều em gửi cho bố mẹ (ví dụ: xin thêm giờ, báo trang bị chặn nhầm, báo đã làm xong nhiệm vụ).
+
+### Những gì OGK không ghi
+
+- Tin nhắn của em.
+- Chữ em gõ trên bàn phím.
+- Hình ảnh màn hình của em.
+- Trang cụ thể em đang đọc bên trong một trang web.
+- Bài làm, tài liệu, email của em.
+- Những gì em sao chép (copy).
+
+### OGK giữ thông tin bao lâu và ai được xem
+
+- Thông tin dùng máy được giữ **90 ngày** (khoảng 3 tháng) rồi tự xóa.
+- Bố mẹ cũng có thể xóa hết bất cứ lúc nào. Khi đó, máy tính sẽ xóa luôn phần lưu tạm trên máy em và em sẽ thấy dòng thông báo trong trang **"Luật của em"**.
+- Chỉ bố mẹ và em xem được. OGK **không** gửi thông tin của em cho bất kỳ ai khác bên ngoài.
+
+### Quyền của em
+
+1. **Xem mọi thứ bố mẹ xem về em:** Bấm vào biểu tượng OGK để mở *"Màn hình của em"* và trang *"Hôm nay em đã dùng gì"*.
+2. **Xin thêm giờ:** Khi cần thêm 15 hoặc 30 phút (ví dụ đang làm dở bài tập), em gửi yêu cầu cho bố mẹ. Bố mẹ luôn có lời trả lời gửi lại cho em.
+3. **Báo chặn nhầm:** Khi em nghĩ một trang học tập bị tạm nghỉ nhầm, em bấm *"Em nghĩ trang này bị chặn nhầm"*. Bố mẹ luôn xem và trả lời em.
+4. **Biết luật là gì và ai đã đổi luật:** Em xem ở trang *"Luật của em và ai đã đổi"* để biết hạn mức và thời điểm bố mẹ điều chỉnh luật.
+5. **Biết lý do khi bị tạm nghỉ:** Mọi lần ứng dụng hoặc trang web tạm nghỉ, OGK luôn giải thích rõ vì sao và ai đặt luật đó.
+6. **Luôn được an toàn khi cần giúp đỡ:** Em luôn có thể mở trang Tổng đài Quốc gia bảo vệ trẻ em (`tongdai111.vn`) và các cổng học tập của trường. Kể cả khi máy đang khóa tạm nghỉ, màn hình vẫn luôn hiện rõ các số khẩn cấp: **111** (Bảo vệ trẻ em), **112** (Cứu nạn), **113** (Công an), **114** (Cứu hỏa) và **115** (Cấp cứu).
+
+Nếu em có câu hỏi, em cứ hỏi bố mẹ nhé! Hỏi và cùng trao đổi với bố mẹ là điều rất tốt.
