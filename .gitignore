@@ -27,3 +27,5 @@ certs/*.crt
 certs/server_pin.txt
 docs/src/_edge_profile/
 docs/src/_render_*
+# Mỗi vòng chụp ra 109 ảnh; chỉ đưa lên những ảnh tài liệu có dùng (thêm ảnh mới: git add -f)
+docs/screenshots/*.png

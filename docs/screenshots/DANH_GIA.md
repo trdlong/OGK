@@ -2,6 +2,8 @@
 
 Công cụ: `tools/screenshot_ui.py` (Playwright + Microsoft Edge có sẵn, `ignore_https_errors`), server chạy trong tiến trình với DB tạm + dữ liệu mẫu. Mỗi vòng chụp toàn bộ màn hình phụ huynh (mục 8.2), trang của trẻ (mục 8.3) ở 360 / 768 / 1280 px, sáng và tối, cùng các trạng thái rỗng, đang tải, lỗi và hộp thoại xác nhận. Kết quả máy đo của vòng gần nhất: `docs/screenshots/_report.json`.
 
+Kho mã nguồn chỉ giữ những ảnh được tài liệu dùng tới. Muốn xem đủ 109 ảnh thì chạy lại `.venv\Scripts\python tools\screenshot_ui.py`.
+
 Tiêu chí chấm từng ảnh: tràn/cắt/đè chữ; dấu tiếng Việt (ặ, ễ, ữ, ợ); phân cấp thị giác (3 giây biết thông tin chính); khoảng cách đều; cuộn ngang ở 360 px; vùng chạm ≥ 44 px; tương phản; biểu đồ đọc được; lịch 7×48 dùng được trên điện thoại; phần của trẻ thân thiện, không giống bảng giám sát.
 
 ## Vòng 1 — 106 ảnh (2026-11-17)
