@@ -1,339 +1,289 @@
-# OGK: ứng dụng hỗ trợ quản lý việc sử dụng máy tính của trẻ em
+# OGK (OpenGuard Kids)
 
-> *"Công cụ đồng hành, không phải phần mềm theo dõi lén"*
-
-OGK (OpenGuard Kids) giúp bố mẹ đặt giờ dùng máy, lọc trang web và ứng dụng trên máy Windows của con. Con luôn thấy biểu tượng OGK, biết vì sao bị chặn, xin thêm giờ được và xem cùng báo cáo với bố mẹ.
-
-## Chạy nhanh trong 15 phút
-
-| Bước | Làm gì | Thời gian |
-|:---:|---|:---:|
-| 1 | Cài [Python 3.11 trở lên](https://www.python.org/downloads/), nhớ tick *Add python.exe to PATH*. Đã có thì bỏ qua | 3 phút |
-| 2 | Tải dự án về, nhấp đúp **`setup.bat`** và chờ dòng `CAI DAT XONG` (cần Internet) | 1–5 phút |
-| 3 | Nhấp đúp **`run_demo.bat`**, trình duyệt tự mở `https://localhost:8443`. Gặp cảnh báo chứng chỉ thì bấm *Advanced, Proceed* | 1 phút |
-| 4 | Đăng nhập, làm theo [7 bước demo](#35-các-bước-demo) | 5–6 phút |
-
-| Email | Mật khẩu |
-|---|---|
-| `demo@ogk.lab` | `OgkDemo@2026` |
-
-Các bước này không cần quyền Administrator. Đo ngày 25/12/2026 trên laptop của nhóm, từ bản tải mới và không dùng bộ nhớ đệm: `setup.bat` chạy hết 69 giây. Mạng chậm thì bước 2 lâu hơn.
-
-Dừng demo bằng **`stop_demo.bat`**. Chạy kiểm thử bằng **`run_tests.bat`**: 203/203 bài đạt ([ảnh kết quả](tests/results/run_tests_window.png)).
+Hệ thống hỗ trợ phụ huynh quản lý việc sử dụng máy tính Windows của trẻ em, được xây dựng theo nguyên tắc minh bạch: trẻ biết hệ thống đang hoạt động, xem được chính sách áp dụng và lý do bị chặn.
 
 ## Mục lục
 
-| Giới thiệu | Sử dụng | Tra cứu |
+- [OGK (OpenGuard Kids)](#ogk-openguard-kids)
+  - [Mục lục](#mục-lục)
+  - [1. Tổng quan](#1-tổng-quan)
+    - [1.1. Kiến trúc](#11-kiến-trúc)
+    - [1.2. Chức năng](#12-chức-năng)
+    - [1.3. Giới hạn thu thập dữ liệu](#13-giới-hạn-thu-thập-dữ-liệu)
+  - [2. Yêu cầu và cài đặt](#2-yêu-cầu-và-cài-đặt)
+  - [3. Cài đặt nhanh trên một máy](#3-cài-đặt-nhanh-trên-một-máy)
+  - [4. Triển khai đầy đủ trên máy thật và máy ảo](#4-triển-khai-đầy-đủ-trên-máy-thật-và-máy-ảo)
+    - [4.1. Mô hình](#41-mô-hình)
+    - [4.2. Chuẩn bị máy ảo](#42-chuẩn-bị-máy-ảo)
+    - [4.3. Cấu hình máy chủ trên máy thật](#43-cấu-hình-máy-chủ-trên-máy-thật)
+    - [4.4. Cài đặt agent trên máy ảo](#44-cài-đặt-agent-trên-máy-ảo)
+    - [4.5. Kiểm tra kết quả triển khai](#45-kiểm-tra-kết-quả-triển-khai)
+    - [4.6. Triển khai trên hai máy vật lý](#46-triển-khai-trên-hai-máy-vật-lý)
+  - [5. Sử dụng các chức năng](#5-sử-dụng-các-chức-năng)
+  - [6. Cấu trúc dự án](#6-cấu-trúc-dự-án)
+  - [7. Kiểm thử](#7-kiểm-thử)
+  - [8. Xử lý sự cố](#8-xử-lý-sự-cố)
+  - [9. Phạm vi sử dụng và gỡ cài đặt](#9-phạm-vi-sử-dụng-và-gỡ-cài-đặt)
+    - [Phạm vi sử dụng](#phạm-vi-sử-dụng)
+    - [Tài khoản cho trẻ](#tài-khoản-cho-trẻ)
+    - [Gỡ cài đặt](#gỡ-cài-đặt)
+  - [10. Tài liệu](#10-tài-liệu)
+
+## 1. Tổng quan
+
+### 1.1. Kiến trúc
+
+| Thành phần | Chức năng | Công nghệ |
 |---|---|---|
-| [Giao diện](#giao-diện) | [1. Yêu cầu](#1-yêu-cầu) | [6. Tài khoản cho trẻ](#6-tài-khoản-cho-trẻ) |
-| [Chức năng](#chức-năng) | [2. Cài đặt](#2-cài-đặt) | [7. Kiểm thử](#7-kiểm-thử) |
-| [Kiến trúc](#kiến-trúc) | [3. Chạy demo](#3-chạy-demo) | [8. Xử lý sự cố](#8-xử-lý-sự-cố) |
-| [Cấu trúc thư mục](#cấu-trúc-thư-mục) | [4. Các tệp .bat](#4-các-tệp-bat) | [9. Gỡ bỏ](#9-gỡ-bỏ) |
-| | [5. Tin cậy chứng chỉ](#5-tin-cậy-chứng-chỉ) | [10. Tài liệu](#10-tài-liệu) |
+| OGK-Agent | Dịch vụ Windows trên máy của trẻ: tính thời gian, khóa máy, lọc tên miền, chặn ứng dụng | Python, pywin32, dnslib, customtkinter |
+| OGK-Server | Quản lý tài khoản và thiết bị, ký và phân phối chính sách, tổng hợp số liệu | Python, FastAPI, SQLite |
+| Dashboard | Giao diện web dành cho phụ huynh và trang minh bạch dành cho trẻ | React, TypeScript, Vite |
 
-## Giao diện
+Agent và máy chủ trao đổi dữ liệu qua HTTPS và WebSocket bảo mật, có ghim chứng chỉ. Chính sách được ký số Ed25519 và lưu trên máy của trẻ để tiếp tục có hiệu lực khi mất kết nối.
 
-| Trang quản lý của bố mẹ | Màn hình của con | Màn hình khóa |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/overview_1280.png" alt="Trang Tổng quan của bố mẹ" width="430"> | <img src="docs/screenshots/tray/home_active.png" alt="Màn hình của em" width="165"> | <img src="docs/screenshots/tray/lock_demo.png" alt="Màn hình khóa có số khẩn cấp" width="290"> |
+![Kiến trúc hệ thống OGK](docs/src/img/kien_truc.png)
 
-## Chức năng
+Hình 1. Kiến trúc hệ thống.
 
-| Nhóm | OGK làm được gì |
+### 1.2. Chức năng
+
+| Nhóm | Mô tả |
 |---|---|
-| **Thời gian** | Số phút mỗi ngày, lịch theo khung giờ, nhắc trước khi hết giờ, 60 giây lưu bài, chống lùi đồng hồ |
-| **Trang web và ứng dụng** | Chặn theo nhóm hoặc theo địa chỉ, tìm kiếm an toàn, nhận ra ứng dụng đã đổi tên bằng SHA-256 |
-| **Báo cáo** | Thời gian dùng, ứng dụng và trang dùng nhiều, xuất PDF hoặc CSV, tự xóa sau 90 ngày |
-| **Điều khiển từ xa** | Khóa, mở khóa, cho thêm giờ; mất mạng thì luật vẫn áp dụng |
-| **Bảo mật** | HTTPS có ghim chứng chỉ, luật có chữ ký số, mật khẩu băm Argon2id, xác thực hai yếu tố |
+| Thời gian sử dụng | Hạn mức theo ngày, lịch theo khung giờ, cảnh báo trước khi khóa, phát hiện thay đổi đồng hồ hệ thống |
+| Tên miền | Lọc bằng DNS cục bộ theo nhóm hoặc theo tên miền, bắt buộc tìm kiếm an toàn |
+| Ứng dụng | Chặn theo tên hoặc theo nhóm, nhận diện tệp đã đổi tên bằng SHA-256 |
+| Báo cáo | Thời gian sử dụng, ứng dụng và tên miền truy cập nhiều nhất, xuất PDF và CSV |
+| Điều khiển từ xa | Khóa, mở khóa, cấp thêm thời gian |
+| Minh bạch với trẻ | Hiển thị chính sách và lý do bị chặn, yêu cầu thêm giờ, báo chặn nhầm |
+| Bảo mật | Mật khẩu băm Argon2id, xác thực hai yếu tố, mã hóa dữ liệu nhạy cảm bằng AES-256-GCM |
 
-**Về việc dùng máy**, OGK chỉ ghi tên ứng dụng, tên trang web, thời điểm và thời gian dùng. OGK **không** đọc tin nhắn, không ghi phím gõ, không chụp màn hình và không ghi địa chỉ trang cụ thể. Danh sách đầy đủ mọi dữ liệu được lưu nằm ở [`docs/PRIVACY.md`](docs/PRIVACY.md).
+### 1.3. Giới hạn thu thập dữ liệu
 
-## Kiến trúc
+Hệ thống không thu thập nội dung tin nhắn, thao tác bàn phím, ảnh chụp màn hình và địa chỉ URL đầy đủ. Danh mục dữ liệu, mục đích và thời hạn lưu trữ được trình bày tại [PRIVACY.md](docs/PRIVACY.md).
 
-| Thành phần | Việc phải làm | Công nghệ |
+## 2. Yêu cầu và cài đặt
+
+Yêu cầu: Windows 10 hoặc 11 (64 bit), Python 3.11 trở lên, kết nối Internet khi cài đặt.
+
+1. Cài đặt [Python](https://www.python.org/downloads/) với tùy chọn "Add python.exe to PATH".
+2. Tải mã nguồn (trên GitHub: "Code", "Download ZIP") và giải nén.
+3. Chạy `setup.bat`. Tệp này tạo môi trường Python, cài thư viện, sinh chứng chỉ TLS và khởi tạo cơ sở dữ liệu. Quá trình hoàn tất khi cửa sổ lệnh hiển thị "CAI DAT XONG".
+
+Tài khoản phụ huynh dùng để đăng nhập dashboard:
+
+```
+Email:     demo@ogk.lab
+Mật khẩu:  OgkDemo@2026
+```
+
+Hệ thống hỗ trợ hai cách triển khai:
+
+| Tiêu chí | Một máy (mục 3) | Máy thật và máy ảo (mục 4) |
 |---|---|---|
-| **OGK-Server** | Giữ tài khoản, luật và số liệu; ký luật rồi gửi xuống máy con | Python, FastAPI, SQLite |
-| **OGK-Agent** | Chạy trên máy của con: đếm giờ, khóa máy, lọc web, chặn ứng dụng | Python, pywin32, dnslib, customtkinter |
-| **Dashboard** | Trang quản lý của bố mẹ (dùng được trên điện thoại) và trang của con | React, TypeScript, Vite |
+| Hình thức chạy agent | Tiến trình thường | Dịch vụ Windows |
+| Lọc tên miền trên trình duyệt | Không | Có |
+| Khóa toàn màn hình | Không, hiển thị dạng cửa sổ | Có |
+| Phân quyền giữa phụ huynh và trẻ | Không | Có |
+| Quyền Administrator | Không cần | Cần trên máy ảo |
+| Chuẩn bị trước | Không | Máy ảo Windows có hai tài khoản |
 
-<details>
-<summary><b>Xem sơ đồ kiến trúc</b></summary>
+## 3. Cài đặt nhanh trên một máy
 
-![Sơ đồ kiến trúc OGK](docs/src/img/kien_truc.png)
+Cách này không yêu cầu quyền Administrator và phù hợp để cài đặt, sử dụng thử trong thời gian ngắn. Trình duyệt đóng vai trò máy của phụ huynh, cửa sổ "Màn hình của em" đóng vai trò máy của trẻ.
 
-</details>
+1. Hoàn thành mục 2.
+2. Chạy `run_demo.bat`. Máy chủ, agent, dashboard và giao diện của trẻ được khởi động tự động. Hai cửa sổ lệnh "OGK Server" và "OGK Agent (dev)" cần được duy trì trong quá trình sử dụng.
+3. Trình duyệt mở https://localhost:8443. Tại cảnh báo chứng chỉ tự ký, chọn "Advanced", "Proceed", sau đó đăng nhập bằng tài khoản ở mục 2.
+4. Tại trang "Trẻ và thiết bị", chọn "Thêm trẻ", sau đó chọn "Tạo mã ghép đôi".
+5. Trên cửa sổ "Màn hình của em", chọn "Nhập mã ghép đôi" và nhập mã.
+6. Sử dụng các chức năng theo mục 5. Khi kết thúc, chạy `stop_demo.bat`.
 
-## Cấu trúc thư mục
+Cấu hình DNS của máy được giữ nguyên nên bộ lọc tên miền không áp dụng cho trình duyệt. Để lọc trực tiếp trên trình duyệt, sử dụng cách triển khai ở mục 4. Có thể kiểm tra riêng bộ lọc bằng lệnh sau khi hệ thống đã dừng:
 
-| Thư mục | Nội dung |
-|---|---|
-| [`agent/`](agent) | OGK-Agent chạy trên máy của con |
-| [`server/`](server) | OGK-Server: API, cơ sở dữ liệu, bảo mật, danh mục tên miền |
-| [`dashboard/`](dashboard) | Giao diện web; `dashboard/dist` là bản đã build sẵn |
-| [`tests/`](tests) | Kiểm thử; kết quả và số đo ở `tests/results` |
-| [`docs/`](docs) | Báo cáo và tài liệu |
-| [`tools/`](tools) | Script phụ: sinh chứng chỉ, đo đạc, dựng tài liệu |
-| [`assets/`](assets) | Logo, biểu tượng, phông chữ |
-| [`certs/`](certs) | Nơi `setup.bat` sinh chứng chỉ; khóa riêng không đưa lên GitHub |
+```
+.venv\Scripts\python tools\dns_dev_check.py
+```
 
-## 1. Yêu cầu
+Kết quả: `www.facebook.com` trả về `127.0.0.1` (bị chặn), `olm.vn` trả về địa chỉ thật (được phép).
 
-- Windows 10/11 x64.
-- Python 3.11 trở lên (đã thử với 3.14).
-- Internet ở lần cài đầu để tải thư viện. Sau đó OGK chạy trong mạng nội bộ.
-- Không cần quyền Administrator khi chạy demo cách A.
-- Không bắt buộc có Node.js, vì giao diện đã build sẵn. Máy có Node thì `setup.bat` tự build lại.
+## 4. Triển khai đầy đủ trên máy thật và máy ảo
 
-## 2. Cài đặt
+Cách triển khai này phản ánh đúng điều kiện sử dụng thực tế: máy của phụ huynh và máy của trẻ là hai máy riêng biệt, kết nối qua mạng. Máy ảo Windows cần được chuẩn bị trước theo mục 4.2; thời gian chuẩn bị không thuộc thời gian cài đặt OGK.
 
-1. Giải nén hoặc clone dự án vào một đường dẫn ngắn.
-2. Nhấp đúp **`setup.bat`**. Script tạo môi trường Python, cài thư viện, sinh chứng chỉ, tạo cơ sở dữ liệu và nạp dữ liệu mẫu. Chạy lại nhiều lần cũng không hỏng.
-3. *(Nên làm)* Nhấp đúp **`tools\trust_lab_ca.bat`**, bấm **Yes** để trình duyệt không còn báo "kết nối không riêng tư".
+### 4.1. Mô hình
 
-> **Dữ liệu mẫu** gồm hai trẻ "Na" và "Bin" với 14 ngày số liệu giả, để biểu đồ không trống. Muốn xem số liệu thật thì thêm một trẻ mới rồi ghép đôi.
+```
+        MÁY THẬT (phụ huynh)                      MÁY ẢO (trẻ)
+┌──────────────────────────────┐        ┌──────────────────────────────┐
+│ OGK-Server, cổng 8443        │ HTTPS  │ OGK-Agent (dịch vụ Windows)  │
+│ Dashboard trên trình duyệt   │<──────>│ Giao diện của trẻ            │
+└──────────────────────────────┘        └──────────────────────────────┘
+          Mạng ảo Hyper-V "Default Switch"
+```
 
-## 3. Chạy demo
+Máy ảo có hai tài khoản Windows, tương ứng với hai mức quyền:
 
-Chọn **một** trong bốn cách:
+| Tài khoản | Loại | Người dùng | Mục đích |
+|---|---|---|---|
+| `bo-me` | Administrator | Phụ huynh | Cài đặt và gỡ OGK-Agent |
+| `tre-em` | Standard User | Trẻ | Sử dụng máy hằng ngày, chịu tác động của chính sách |
 
-| Cách | Cần gì | Chạy tệp nào | Khác nhau ở đâu |
-|:---:|---|---|---|
-| **A** | Một máy | `run_demo.bat` | Dễ nhất. Không chặn được trang web trên trình duyệt |
-| **B** | Một máy, có quyền Admin | `demo_web.bat`, bấm **B** | Như A, thêm chặn trang web thật |
-| **C** | Hai máy cùng mạng | [Xem cách C](#33-cách-c-hai-máy) | Giống dùng thật nhất |
-| **D** | Một laptop và một máy ảo | [Xem cách D](#34-cách-d-máy-thật-và-máy-ảo) | Như C nhưng chỉ cần một laptop |
+Việc tách hai tài khoản là điều kiện bảo mật của hệ thống. Tài khoản chuẩn không có quyền dừng dịch vụ, thay đổi DNS hoặc sửa tệp của OGK. Nếu trẻ sử dụng tài khoản Administrator, các biện pháp kiểm soát có thể bị vô hiệu hóa. Tên tài khoản có thể đặt tùy ý.
 
-### 3.1. Cách A: một máy
+### 4.2. Chuẩn bị máy ảo
 
-Nhấp đúp **`run_demo.bat`**. Các cửa sổ sau tự mở:
+1. Trên máy thật, bật Hyper-V tại "Turn Windows features on or off" và khởi động lại. Hyper-V có trên Windows bản Pro, Enterprise và Education.
+2. Trong Hyper-V Manager, tạo máy ảo Generation 2, bộ nhớ tối thiểu 4 GB, card mạng "Default Switch", cài đặt Windows 10 hoặc 11. Windows 11 yêu cầu bật TPM trong phần "Security" của máy ảo.
+3. Khi cài đặt Windows, tạo tài khoản `bo-me` có quyền Administrator.
+4. Tại "Settings", "Accounts", "Other users", tạo thêm tài khoản `tre-em`, loại Standard User.
+5. Đăng nhập `bo-me`, cài đặt Python cho tất cả người dùng.
+6. Tạo checkpoint để có thể khôi phục trạng thái ban đầu.
 
-- **OGK Server** và **OGK Agent (dev)**: để chạy, không cần đụng vào.
-- **Trình duyệt** ở `https://localhost:8443`: phần của bố mẹ.
-- **Màn hình của em** ở mép phải và **biểu tượng OGK** ở khay: phần của con.
+### 4.3. Cấu hình máy chủ trên máy thật
 
-Đặt trình duyệt bên trái, Màn hình của em bên phải để thấy hai bên đổi cùng lúc.
+1. Hoàn thành mục 2.
+2. Chạy `ipconfig` và ghi lại địa chỉ IPv4 của "vEthernet (Default Switch)", ví dụ 172.20.112.1.
+3. Tại thư mục dự án, sinh chứng chỉ TLS cho địa chỉ này:
 
-### 3.2. Cách B: một máy, chặn web thật
-
-1. Nhấp đúp **`demo_web.bat`**, bấm **B**, rồi bấm **Yes** khi Windows hỏi quyền.
-2. Đóng hết trình duyệt rồi mở lại. `https://www.facebook.com` bị chặn và có cửa sổ giải thích, còn `https://olm.vn` vào bình thường.
-3. Xong thì chạy lại **`demo_web.bat`**, bấm **T** để trả DNS về như cũ.
-
-> **Lưu ý:** đang bật cách B mà tắt agent thì máy không vào được mạng. Chạy `demo_web.bat`, bấm **T** là hết.
-
-<details>
-<summary><b>Dùng điện thoại làm máy của bố mẹ</b></summary>
-
-1. Cho điện thoại và laptop bắt cùng một Wi-Fi. Trên laptop chạy `ipconfig` để xem IPv4, ví dụ `192.168.1.103`.
-2. Trên điện thoại mở `https://192.168.1.103:8443`, chấp nhận cảnh báo chứng chỉ rồi đăng nhập.
-3. Đóng trang quản lý trên laptop, vì lúc này laptop đóng vai máy của con.
-
-</details>
-
-### 3.3. Cách C: hai máy
-
-<details>
-<summary><b>Xem các bước</b></summary>
-
-**Máy của bố mẹ**
-
-1. Chạy `setup.bat`.
-2. Chạy `ipconfig` để lấy IP, ví dụ `192.168.1.10`.
-3. Sinh chứng chỉ cho IP đó:
-   ```
-   .venv\Scripts\python tools\gen_certs.py --force --host 192.168.1.10
-   ```
-4. Chạy `run_server.bat`. Windows hỏi tường lửa thì bấm **Allow**.
-5. Mở `https://localhost:8443`, đăng nhập và tạo mã ghép đôi.
-
-**Máy của con**
-
-1. Chép thư mục dự án sang, chạy `setup.bat`.
-2. Chép đè `certs\server_pin.txt` và `certs\ca.crt` từ máy bố mẹ, sau khi bên đó đã làm xong bước 3. **Không** chép tệp `.key`.
-3. Chạy hai lệnh:
-   ```
-   run_agent_dev.bat --server https://192.168.1.10:8443
-   run_tray.bat
-   ```
-4. Nhập mã ghép đôi.
-
-Muốn cài như máy thật thì dùng `install_agent_service.bat` thay cho bước 3, theo [hướng dẫn cài dịch vụ](agent/HUONG_DAN_CAI_DICH_VU.md).
-
-Wi-Fi trường thường không cho hai máy thấy nhau. Khi đó cho cả hai bắt hotspot của một điện thoại.
-
-</details>
-
-### 3.4. Cách D: máy thật và máy ảo
-
-Máy của con là một máy ảo Windows trên chính laptop. OGK được cài như máy thật, còn việc chặn web và khóa máy chỉ xảy ra trong máy ảo.
-
-<details>
-<summary><b>Chuẩn bị máy ảo (một lần)</b></summary>
-
-1. Bật Hyper-V (có trên Windows 10/11 Pro): *Turn Windows features on or off*, tick **Hyper-V**, khởi động lại.
-2. Tạo máy ảo Windows 10/11: Generation 2, khoảng 4 GB RAM, card mạng **Default Switch**. Windows 11 cần bật TPM ở *Settings, Security*.
-3. Trong máy ảo, cài Python 3.11 trở lên cho *All users*, tick *Add to PATH*.
-4. Tạo thêm tài khoản Windows chuẩn `be-thu` để làm tài khoản của con.
-
-</details>
-
-<details>
-<summary><b>Các bước chạy</b></summary>
-
-**Máy thật (bố mẹ)**
-
-1. Chạy `ipconfig`, lấy IPv4 của dòng **vEthernet (Default Switch)**, ví dụ `172.20.112.1`.
-2. Sinh chứng chỉ cho IP đó:
    ```
    .venv\Scripts\python tools\gen_certs.py --force --host 172.20.112.1
    ```
-3. Chạy `run_server.bat`. Windows hỏi tường lửa thì tick **cả ô Public** rồi bấm **Allow**.
-4. Mở `https://localhost:8443`, đăng nhập và tạo mã ghép đôi.
 
-**Máy ảo (con)**
+4. Chạy `run_server.bat`. Khi Windows Firewall yêu cầu, cho phép truy cập trên mạng Private và Public.
+5. Truy cập https://localhost:8443. Tại cảnh báo chứng chỉ tự ký, chọn "Advanced", "Proceed", sau đó đăng nhập.
+6. Tại trang "Trẻ và thiết bị", chọn "Thêm trẻ", sau đó chọn "Tạo mã ghép đôi". Hệ thống cấp mã 8 ký tự, có hiệu lực trong 10 phút.
 
-1. Chép dự án vào đường dẫn không dấu, ví dụ `C:\OGK-src`, rồi chạy `setup.bat`.
-2. Chép đè `certs\server_pin.txt` và `certs\ca.crt` từ máy thật, sau khi bên đó đã làm xong bước 2. **Không** chép tệp `.key`.
-3. Tạo checkpoint trong Hyper-V Manager, để hỏng thì khôi phục.
-4. Chạy `install_agent_service.bat`, nhập `https://172.20.112.1:8443` và mã ghép đôi.
+### 4.4. Cài đặt agent trên máy ảo
 
-**Cần nhớ**
+Thực hiện bằng tài khoản `bo-me`:
 
-- Chuột kẹt trong máy ảo thì bấm **Ctrl+Alt+←**.
-- IP của Default Switch có thể đổi sau khi khởi động lại laptop. Nếu đổi, làm lại bước 1–3 trên máy thật, khôi phục checkpoint, rồi làm lại bước 2 và 4 trong máy ảo.
+1. Sao chép mã nguồn vào đường dẫn không dấu, ví dụ `C:\OGK-src`, và chạy `setup.bat`.
+2. Sao chép hai tệp `certs\server_pin.txt` và `certs\ca.crt` từ máy thật vào thư mục `certs`, ghi đè tệp cùng tên. Hai tệp này giúp agent xác thực đúng máy chủ. Không sao chép các tệp `.key` vì đây là khóa riêng của máy chủ.
+3. Chạy `install_agent_service.bat` và chấp nhận yêu cầu cấp quyền.
+4. Nhập địa chỉ máy chủ, ví dụ `https://172.20.112.1:8443`, và mã ghép đôi.
 
-</details>
+Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `tre-em`. Biểu tượng OGK xuất hiện tại khay hệ thống.
 
-### 3.5. Các bước demo
+### 4.5. Kiểm tra kết quả triển khai
 
-Dùng cho cả bốn cách:
+| Nội dung | Cách kiểm tra | Kết quả mong đợi |
+|---|---|---|
+| Dịch vụ | Chạy `sc query OGKAgent` trên máy ảo | Trạng thái `RUNNING` |
+| Kết nối | Trang "Tổng quan" trên dashboard | Thiết bị trực tuyến |
+| Tên miền bị chặn | Chạy `nslookup www.facebook.com` trên máy ảo | Trả về `127.0.0.1` |
+| Tên miền được phép | Truy cập https://olm.vn trên máy ảo | Trang hiển thị bình thường |
+| Phân quyền | Thay đổi DNS bằng tài khoản `tre-em` | Windows yêu cầu mật khẩu Administrator |
 
-| Bước | Máy bố mẹ | Máy con |
-|:---:|---|---|
-| 1 | **Trẻ và thiết bị**, bấm **Thêm trẻ** | |
-| 2 | **Tạo mã ghép đôi**: đọc, tick đồng ý, nhập mật khẩu | Nhập mã 8 ký tự |
-| 3 | **Thời gian**: đặt 3 phút, bấm **Lưu thay đổi** | Nhận luật mới ngay |
-| 4 | | Nhắc sắp hết giờ, đếm ngược 60 giây, rồi **khóa** |
-| 5 | | Bấm **Xin bố mẹ thêm giờ** |
-| 6 | Bấm **Đồng ý**, gửi lời nhắn | Tự mở khóa, hiện lời nhắn |
-| 7 | Tải lại trang **Báo cáo** | Dùng vài ứng dụng, vào vài trang web |
+### 4.6. Triển khai trên hai máy vật lý
 
-Máy đã ghép với trẻ mẫu thì gỡ thiết bị khỏi trẻ đó trước, máy sẽ tự hiện lại cửa sổ nhập mã.
+Quy trình tương tự mục 4.3 và 4.4, thay địa chỉ của "Default Switch" bằng địa chỉ IPv4 của máy phụ huynh trong mạng nội bộ. Hai máy phải thuộc cùng một mạng cho phép kết nối trực tiếp giữa các thiết bị.
 
-<details>
-<summary><b>Khóa toàn màn hình và kiểm tra tự động</b></summary>
+## 5. Sử dụng các chức năng
 
-- Khi demo một máy, màn hình khóa chỉ là một cửa sổ để bạn còn bấm được trang quản lý. Muốn khóa toàn màn hình, mở cmd trong thư mục dự án rồi chạy:
-  ```
-  set OGK_TRAY_FULLSCREEN=1
-  run_demo.bat
-  ```
-- Chạy cùng luồng này không cần bấm chuột, kết quả ở `tests/results/e2e_demo.txt`:
-  ```
-  .venv\Scripts\python tools\e2e_demo_check.py
-  ```
+<p align="center">
+  <img src="docs/screenshots/overview_1280.png" alt="Dashboard của phụ huynh" height="260">
+  <img src="docs/screenshots/tray/home_active.png" alt="Giao diện trên máy của trẻ" height="260">
+</p>
 
-</details>
+Hình 2. Dashboard của phụ huynh (trái) và giao diện trên máy của trẻ (phải).
 
-## 4. Các tệp .bat
+Ở các trang "Thời gian", "Ứng dụng", "Website", "Báo cáo" và "Nhiệm vụ thưởng giờ", chọn hồ sơ của trẻ ở góc trên bên phải trước khi thao tác. Thay đổi chính sách có hiệu lực sau khi chọn "Lưu thay đổi".
 
-| Tệp | Dùng để làm gì | Cần Admin |
-|---|---|:---:|
-| **`setup.bat`** | Cài đặt lần đầu | |
-| **`run_demo.bat`** | Demo cách A | |
-| **`demo_web.bat`** | Demo cách B: **B** để bật, **T** để tắt | Có |
-| **`stop_demo.bat`** | Dừng demo, trả DNS về như cũ | |
-| **`run_tests.bat`** | Chạy toàn bộ kiểm thử | |
-| `run_server.bat`, `run_agent_dev.bat`, `run_tray.bat` | Chạy riêng từng phần (cách C, D) | |
-| `install_agent_service.bat` | Cài OGK lên máy của con như một dịch vụ Windows | Có |
-| `uninstall_agent.bat` | Gỡ OGK khỏi máy của con, cần mật khẩu phụ huynh | Có |
-| `tools\trust_lab_ca.bat`, `tools\untrust_lab_ca.bat` | Bật hoặc tắt tin cậy chứng chỉ | |
-| `build_docs.bat` | Dựng lại PDF và DOCX trong `docs/` | |
+| Chức năng | Trang | Cách sử dụng |
+|---|---|---|
+| Hạn mức thời gian | Thời gian | Đặt số phút tại "Ngày thường" và "Cuối tuần". Khi hết hạn mức, máy của trẻ đếm ngược 60 giây rồi khóa. |
+| Lịch sử dụng | Thời gian | Chọn các khung giờ được phép tại "Lịch tuần". Máy của trẻ bị khóa ngoài các khung giờ này. |
+| Chặn ứng dụng | Ứng dụng | Tại "Luôn chặn", nhập tên tệp chạy, ví dụ `notepad.exe`, và chọn "Thêm". Ứng dụng bị đóng khi khởi chạy. |
+| Lọc tên miền | Website | Chọn "Cho phép" hoặc "Chặn" cho từng nhóm, hoặc thêm tên miền vào "Luôn chặn". |
+| Điều khiển từ xa | Tổng quan | Chọn "Khóa máy", "Mở khóa" hoặc "+15 phút". |
+| Yêu cầu thêm giờ | Yêu cầu của con | Trẻ chọn "Xin bố mẹ thêm giờ". Phụ huynh chọn "Đồng ý" hoặc "Từ chối" và nhập lời nhắn. |
+| Nhiệm vụ thưởng giờ | Nhiệm vụ thưởng giờ | Giao nhiệm vụ kèm số phút thưởng, duyệt sau khi trẻ báo hoàn thành. |
+| Báo cáo | Báo cáo | Xem số liệu theo ngày hoặc theo tuần, xuất PDF hoặc CSV. |
+| Nhật ký | Nhật ký thay đổi | Xem lịch sử thay đổi chính sách, yêu cầu và sự cố. |
+| Xác thực hai yếu tố | Cài đặt | Chọn "Bật xác thực hai yếu tố", nhập khóa được cấp vào ứng dụng xác thực và xác nhận mã 6 số. |
 
-## 5. Tin cậy chứng chỉ
+Hai hồ sơ mẫu "Na" và "Bin" có sẵn số liệu giả lập để xem báo cáo.
 
-OGK dùng chứng chỉ tự cấp, do `setup.bat` sinh riêng cho từng máy, nên trình duyệt sẽ cảnh báo cho tới khi được tin cậy.
+## 6. Cấu trúc dự án
 
-| Việc | Cách làm |
-|---|---|
-| Bỏ cảnh báo | Nhấp đúp `tools\trust_lab_ca.bat`, bấm **Yes**, đóng hết trình duyệt rồi mở lại |
-| Trên điện thoại | Mở `https://<IP của laptop>:8443`, chấp nhận cảnh báo |
-| Gỡ sau khi demo | Nhấp đúp `tools\untrust_lab_ca.bat` |
-
-Không chia sẻ hay đưa lên mạng tệp `certs\ca.key`.
-
-<details>
-<summary><b>Cài bằng tay nếu tệp .bat không chạy</b></summary>
-
-1. Nhấp đúp `certs\ca.crt`, chọn *Install Certificate*, *Current User*.
-2. Chọn *Place all certificates in the following store*, rồi **Trusted Root Certification Authorities**, bấm Finish.
-3. Muốn gỡ: mở `certmgr.msc`, vào *Trusted Root Certification Authorities, Certificates*, xóa **OGK Lab CA**.
-
-</details>
-
-## 6. Tài khoản cho trẻ
-
-Khi dùng thật, tài khoản Windows của con **phải là tài khoản chuẩn (Standard User)**. Nếu con dùng tài khoản quản trị, con có thể tắt OGK hoặc đổi DNS. OGK sẽ ghi cảnh báo vào nhật ký khi gặp trường hợp này.
-
-Cách tạo: *Settings, Accounts, Family & other users, Add account*, sau đó *Change account type* thành **Standard User**.
-
-> **Phạm vi sử dụng:** OGK chỉ dành cho cha mẹ hoặc người giám hộ hợp pháp quản lý máy của con chưa thành niên, và con phải được biết. Không dùng OGK để theo dõi người lớn hay cài lên máy của người khác.
+```
+OGK/
+├── agent/ogk_agent/        OGK-Agent (Python)
+│   ├── core/               Chính sách, tính thời gian, khóa máy
+│   ├── apps/               Nhận diện và chặn ứng dụng
+│   ├── dns/                Lọc tên miền
+│   ├── sync/               Đồng bộ với máy chủ
+│   ├── storage/            Lưu trữ cục bộ
+│   ├── ipc/                Giao tiếp giữa dịch vụ và giao diện
+│   ├── tray/               Giao diện trên máy của trẻ
+│   └── platform/           Chế độ phát triển và dịch vụ Windows
+├── server/                 OGK-Server (FastAPI, SQLite)
+│   ├── app/routers/        API
+│   ├── app/models/         Bảng dữ liệu
+│   ├── app/services/       Nghiệp vụ
+│   ├── app/security/       Mật khẩu, mã hóa, chữ ký số
+│   ├── app/jobs/           Xóa dữ liệu quá 90 ngày
+│   └── alembic/            Quản lý phiên bản cơ sở dữ liệu
+├── dashboard/              Dashboard (React, TypeScript)
+│   ├── src/                Mã nguồn
+│   └── dist/               Bản build
+├── tests/                  Kiểm thử
+│   ├── unit/               Kiểm thử đơn vị
+│   ├── integration/        Kiểm thử tích hợp
+│   └── results/            Kết quả và số liệu đo
+├── docs/                   Báo cáo và tài liệu
+├── tools/                  Công cụ hỗ trợ
+├── assets/                 Logo, phông chữ
+├── certs/                  Chứng chỉ TLS do setup.bat sinh
+└── *.bat                   Tệp cài đặt, khởi chạy và kiểm thử
+```
 
 ## 7. Kiểm thử
 
-Nhấp đúp **`run_tests.bat`** (khoảng 2 phút, không cần Internet, không cần Admin).
+Chạy `run_tests.bat`. Bộ kiểm thử không yêu cầu kết nối Internet và quyền Administrator.
 
-| Loại | Số bài | Kết quả ngày 25/12/2026 |
-|---|:---:|:---:|
-| Đơn vị | 126 | Đạt 126 |
-| Tích hợp | 77 | Đạt 77 |
-| **Tổng** | **203** | **Đạt 203** |
+| Loại | Số lượng | Đạt |
+|---|---|---|
+| Kiểm thử đơn vị | 126 | 126 |
+| Kiểm thử tích hợp | 77 | 77 |
+| Tổng | 203 | 203 |
 
-Kết quả chi tiết ở [`tests/results/`](tests/results): [tóm tắt](tests/results/summary.txt), [ảnh cửa sổ](tests/results/run_tests_window.png), [bộ 50 tên miền](tests/results/domain_filter_results.csv) và số đo hiệu năng trong `m4/`.
+Minh chứng: [ảnh kết quả](tests/results/run_tests_window.png), [số liệu đo](tests/results).
 
 ## 8. Xử lý sự cố
 
-**Cài đặt và khởi động**
-
 | Hiện tượng | Cách xử lý |
 |---|---|
-| `setup.bat` không tìm thấy Python | Cài Python 3.11 trở lên, tick *Add to PATH*, mở lại cửa sổ |
-| Lỗi khi `pip install` | Kiểm tra mạng rồi chạy lại `setup.bat` |
-| Cổng 8443 đang bị chiếm | Chạy `netstat -ano \| findstr :8443`, tắt chương trình đang giữ cổng |
-| Trang quản lý trống hoặc lỗi 503 | Chưa có bản build: cài Node.js LTS rồi chạy lại `setup.bat` |
-| Trình duyệt báo "Your connection is not private" | Bấm *Advanced, Proceed*, hoặc làm theo [mục 5](#5-tin-cậy-chứng-chỉ) |
+| `setup.bat` không tìm thấy Python | Cài lại Python với tùy chọn "Add python.exe to PATH" |
+| Lỗi khi cài thư viện | Kiểm tra kết nối Internet, chạy lại `setup.bat` |
+| Cổng 8443 đã được sử dụng | Chạy `netstat -ano \| findstr :8443` để xác định và dừng tiến trình chiếm cổng |
+| Trình duyệt cảnh báo chứng chỉ | Chọn "Proceed" hoặc chạy `tools\trust_lab_ca.bat`; hoàn tác bằng `tools\untrust_lab_ca.bat` |
+| Không hiển thị giao diện của trẻ | Kiểm tra khay hệ thống hoặc chạy `run_tray.bat` |
+| Thiết bị đã ghép đôi với hồ sơ khác | Gỡ thiết bị tại trang "Trẻ và thiết bị", sau đó ghép đôi lại |
+| Lỗi "Pin không khớp" | Sao chép lại `certs\server_pin.txt`, cài đặt agent và ghép đôi lại |
+| Máy của trẻ không kết nối được máy chủ | Kiểm tra địa chỉ IP, chứng chỉ và tường lửa. Địa chỉ của "Default Switch" có thể thay đổi sau khi khởi động lại; khi đó thực hiện lại mục 4.3 và 4.4 |
 
-**Kết nối giữa hai máy**
+## 9. Phạm vi sử dụng và gỡ cài đặt
 
-| Hiện tượng | Cách xử lý |
-|---|---|
-| Agent báo "Pin không khớp" | Chứng chỉ đã sinh lại: chép `certs\server_pin.txt` mới sang máy con. Bản dịch vụ phải ghép đôi lại |
-| Máy ảo không thấy máy chủ | Kiểm tra IP của vEthernet (Default Switch), chứng chỉ đúng IP đó, tường lửa cho phép mạng Public |
-| Điện thoại không mở được trang quản lý | Kiểm tra cùng Wi-Fi, đúng IP, laptop không bật VPN. Wi-Fi trường chặn thì dùng hotspot |
+### Phạm vi sử dụng
 
-**Trên máy của con**
+OGK chỉ dành cho cha mẹ hoặc người giám hộ hợp pháp của trẻ chưa thành niên, và trẻ phải được thông báo. Không cài đặt OGK trên thiết bị của người khác.
 
-| Hiện tượng | Cách xử lý |
-|---|---|
-| Không thấy biểu tượng OGK | Bấm mũi tên **^** ở khay, chờ 15 giây để agent tự mở lại. Bản demo có thể chạy `run_tray.bat` |
-| OGK tự dừng | Máy đã ghép đôi mà 60 giây không có biểu tượng thì OGK cố ý dừng, để không bao giờ chạy ẩn. Bản dịch vụ tự chạy lại sau 1 phút |
-| Có hai biểu tượng hoặc hai cửa sổ nhập mã | Chạy `stop_demo.bat` rồi `run_demo.bat` |
-| Bật cách B xong máy không vào được mạng | Chạy `demo_web.bat`, bấm **T** |
-| Agent báo "Không mở được cổng DNS 5353" | Bình thường: agent tự chuyển sang cổng 15353. Kiểm tra bằng `.venv\Scripts\python tools\dns_dev_check.py` |
+### Tài khoản cho trẻ
 
-## 9. Gỡ bỏ
+Tài khoản Windows của trẻ phải là tài khoản chuẩn (Standard User), theo lý do trình bày tại mục 4.1.
 
-- **Bản demo:** chạy `stop_demo.bat` và `tools\untrust_lab_ca.bat`, rồi xóa thư mục dự án.
-- **Trên máy của con:** chạy `uninstall_agent.bat` và nhập mật khẩu phụ huynh. Script gỡ dịch vụ, trả lại DNS và ghi việc gỡ vào nhật ký.
+### Gỡ cài đặt
+
+- Trên máy của trẻ: đăng nhập tài khoản Administrator, chạy `uninstall_agent.bat` và nhập mật khẩu dashboard của phụ huynh. Cấu hình DNS và tường lửa được khôi phục.
+- Trên máy của phụ huynh, hoặc khi triển khai trên một máy: chạy `stop_demo.bat`, sau đó xóa thư mục dự án.
 
 ## 10. Tài liệu
 
-| Nhóm | Tài liệu |
-|---|---|
-| **Báo cáo** | [Báo cáo đồ án](docs/BaoCao.docx) · [Báo cáo kỹ thuật mạng M1–M6](docs/BaoCaoKyThuatMang.pdf) |
-| **Quyền riêng tư** | [Bản cho phụ huynh](docs/PRIVACY.md) · [Bản cho trẻ](docs/PRIVACY_CHO_EM.md) |
-| **Bảo mật** | [Mô hình mối đe dọa](docs/THREATMODEL.md) |
-| **Kỹ thuật** | [Giao thức P1–P5](docs/GIAO_THUC.md) · [Quyết định thiết kế](docs/QUYET_DINH_THIET_KE.md) · [Cài dịch vụ trên máy con](agent/HUONG_DAN_CAI_DICH_VU.md) |
-| **Đối chiếu** | [Yêu cầu, mã nguồn và bài kiểm thử](docs/TRACEABILITY.md) · [Những gì chưa kiểm chứng](docs/CHUA_KIEM_CHUNG.md) |
-| **AI** | [Khai báo sử dụng AI](docs/AI_USAGE.md) |
+- [Báo cáo đồ án](docs/BaoCao.docx)
+- [Báo cáo kỹ thuật mạng](docs/BaoCaoKyThuatMang.pdf)
+- [Hướng dẫn cài dịch vụ Windows](agent/HUONG_DAN_CAI_DICH_VU.md)
+- [Quyền riêng tư, bản dành cho phụ huynh](docs/PRIVACY.md)
+- [Quyền riêng tư, bản dành cho trẻ](docs/PRIVACY_CHO_EM.md)
+- [Mô hình đe dọa](docs/THREATMODEL.md)
+- [Nhật ký sử dụng AI](docs/AI_USAGE.md)

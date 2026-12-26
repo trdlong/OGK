@@ -6,8 +6,7 @@ chạy OGK-Agent chế độ dev (như run_agent_dev.bat) với mã đó → đ�
 kèm lời nhắn → đo thời gian đến khi máy trẻ mở khóa (yêu cầu < 5 giây).
 
 Tray UI được GIẢ LẬP bằng nhịp tim gửi tới API cục bộ (biểu tượng hiện, đang thao tác), để không mở
-lớp phủ khóa toàn màn hình trên máy đang phát triển. Phần hiển thị thật của Tray cần xem bằng mắt
-(docs/CHUA_KIEM_CHUNG.md).
+lớp phủ khóa toàn màn hình trên máy đang phát triển. Phần hiển thị thật của Tray cần xem bằng mắt.
 
 Chạy: .venv\\Scripts\\python tools\\e2e_demo_check.py   (mất khoảng 4–5 phút vì quota là 3 phút thật)
 Kết quả: tests/results/e2e_demo.txt

@@ -181,7 +181,7 @@ Thời hạn lưu chung: đến khi phụ huynh xóa hồ sơ trẻ (mục 8.2).
 - `id`: khóa chính, nối mọi dữ liệu của trẻ. Đối tượng xem: nội bộ.
 - `parent_id`: trẻ thuộc phụ huynh nào; mọi truy vấn đều lọc theo cột này (`deps.py::owned_child`). Đối tượng xem: nội bộ.
 - `display_name` (AES-GCM): tên gọi ở nhà để phụ huynh phân biệt các con, hiển thị trên trang của em. Khuyến nghị dùng biệt danh, không cần họ tên đầy đủ. "Xóa toàn bộ dữ liệu" giữ lại hồ sơ để máy vẫn được bảo vệ. Đối tượng xem: phụ huynh, trẻ.
-- `birth_year` (không bắt buộc): gợi ý mức lọc theo độ tuổi, hiển thị "Sinh năm …" trên dashboard. Không lưu ngày và tháng sinh. Đối tượng xem: phụ huynh.
+- `birth_year` (không bắt buộc): giúp phụ huynh chọn mức lọc theo độ tuổi, hiển thị "Sinh năm …" trên dashboard. Hệ thống không tự đổi luật theo năm sinh. Không lưu ngày và tháng sinh. Đối tượng xem: phụ huynh.
 - `avatar`: tên hình đại diện trong bộ 12 hình có sẵn, hoặc `photo` nếu phụ huynh tự tải ảnh lên. Đối tượng xem: phụ huynh, trẻ.
 - `avatar_image` (AES-GCM, không bắt buộc, mặc định trống): ảnh đại diện phụ huynh tự tải lên để dễ phân biệt các con. Trình duyệt cắt vuông, thu nhỏ còn 256 px và vẽ lại trước khi gửi nên mất siêu dữ liệu EXIF (vị trí, kiểu máy); máy chủ từ chối ảnh còn EXIF và chỉ nhận PNG, JPEG, WebP tối đa 200 KB (`server/app/services/avatar_service.py`). Khuyến nghị dùng tranh con vẽ hoặc hình đồ vật thay cho ảnh mặt. Không gửi xuống agent, không gửi bên thứ ba. Thời hạn: đến khi chọn hình khác, "Xóa toàn bộ dữ liệu" (mục 8.1) hoặc xóa hồ sơ (mục 8.2). Đối tượng xem: phụ huynh, trẻ.
 - `created_at`: ngày tạo hồ sơ. Đối tượng xem: nội bộ.
@@ -198,7 +198,7 @@ Thời hạn lưu chung: đến khi hồ sơ trẻ bị xóa (mục 8.2). Thiế
 - `refresh_token_hash` (SHA-256): xác thực khi làm mới access token; được xoay vòng mỗi lần làm mới. Thời hạn: đặt về rỗng khi thu hồi thiết bị. Đối tượng xem: nội bộ.
 - `refresh_expires_at`: hạn của refresh token, 90 ngày kể từ lần cấp gần nhất (`device_service.issue_tokens`); quá hạn thì `device_service.refresh` từ chối và thiết bị phải ghép đôi lại (F5.4; migration `0002_han_refresh_token.py`; `tests/integration/test_p5_and_hardening.py::test_refresh_token_expires_after_90_days`). Thời hạn: ghi đè mỗi lần làm mới, đặt về rỗng khi thu hồi. Đối tượng xem: nội bộ.
 - `revoked`: danh sách thu hồi (gỡ thiết bị, gỡ cài đặt hợp pháp, máy được ghép lại, xóa hồ sơ trẻ; F5.4). Đối tượng xem: nội bộ.
-- `last_seen`: hiển thị trạng thái trực tuyến hoặc ngoại tuyến cho phụ huynh. Thời hạn: ghi đè mỗi heartbeat (60 giây). Đối tượng xem: phụ huynh.
+- `last_seen`: hiển thị trạng thái trực tuyến hoặc ngoại tuyến cho phụ huynh. Thời hạn: ghi đè mỗi heartbeat (60 giây, hoặc sớm hơn khi trạng thái máy thay đổi). Đối tượng xem: phụ huynh.
 - `policy_version_ack`: phiên bản chính sách máy đang áp dụng, để dashboard báo "đã áp dụng trên máy của con" (F4.2). Thời hạn: ghi đè mỗi heartbeat. Đối tượng xem: phụ huynh.
 - `state`: trạng thái hiện tại, gồm `active`, `grace`, `locked`, `paused`. Thời hạn: ghi đè mỗi heartbeat. Đối tượng xem: phụ huynh.
 - `used_today_sec`: số giây đã dùng trong ngày, hiển thị nhanh trên trang tổng quan. Thời hạn: ghi đè mỗi heartbeat, về 0 khi "xóa toàn bộ". Đối tượng xem: phụ huynh.
@@ -287,7 +287,7 @@ Thời hạn lưu chung: 90 ngày; "xóa toàn bộ" xóa các lệnh cũ của 
 
 - `id`: khóa chính; agent bỏ qua lệnh trùng `id` (lệnh có thể đến qua cả WebSocket và heartbeat). Đối tượng xem: nội bộ, agent.
 - `device_id`: gửi cho máy nào. Đối tượng xem: nội bộ.
-- `type`: `lock`, `unlock`, `add_time`, `wipe`, `request_update` hoặc `policy_update`. Đối tượng xem: agent.
+- `type`: `lock`, `unlock`, `add_time`, `wipe` hoặc `request_update`. Thông báo có luật mới (`policy_update`) được đẩy thẳng qua WebSocket, không lưu vào bảng này. Đối tượng xem: agent.
 - `payload_json`: tham số của lệnh, gồm số phút, tên người ra lệnh (`by`), tùy chọn `delay_sec` (hẹn khóa sau 60 giây), `scope` (`day` mở hết hôm nay hoặc `keep` giữ giới hạn khi mở khóa) và phản hồi yêu cầu (có lời nhắn của phụ huynh). Đối tượng xem: agent, sau đó trẻ qua thông báo trên Tray.
 - `status`: `pending`, `acked` hoặc `expired`, cho biết lệnh đã tới máy hay chưa; `expired` là lệnh mở khóa hoặc cộng giờ của hôm trước mà máy chưa kịp nhận. Đối tượng xem: phụ huynh.
 - `created_at`: thời điểm ra lệnh. Đối tượng xem: nội bộ.
@@ -370,7 +370,7 @@ Kiểm chứng: `tests/unit/test_server_security.py::test_event_schema_has_exact
 
 Lý do cần bảng: biểu đồ thời lượng dùng máy theo ngày và theo tuần (F3.2) cần tổng thời gian dùng máy thật, tức thời gian trẻ có thao tác, không tính lúc máy khóa phiên hoặc nhàn rỗi quá 5 phút (F1.3). Con số này không suy ra chính xác được từ bảng `events`: nhiều ứng dụng chạy chồng lên nhau (cộng các `app_stop` sẽ vượt thời gian thật), ứng dụng chạy nền vẫn được tính giờ, còn thời gian nhàn rỗi thì không có sự kiện nào. Agent vốn đã đếm chính xác con số này để áp quota, nên gửi kèm heartbeat là phương án đúng nhất.
 
-Tính tối thiểu dữ liệu: mỗi dòng chỉ gồm trẻ nào, máy nào, ngày nào và bao nhiêu giây. Bảng không có tên ứng dụng, tên miền hay giờ cụ thể trong ngày, tức là chứa ít thông tin hơn bảng `events`. Bảng có cùng thời hạn 90 ngày và cùng bị "xóa toàn bộ" xóa. Quyết định được ghi tại `docs/QUYET_DINH_THIET_KE.md`, QĐ9.
+Tính tối thiểu dữ liệu: mỗi dòng chỉ gồm trẻ nào, máy nào, ngày nào và bao nhiêu giây. Bảng không có tên ứng dụng, tên miền hay giờ cụ thể trong ngày, tức là chứa ít thông tin hơn bảng `events`. Bảng có cùng thời hạn 90 ngày và cùng bị "xóa toàn bộ" xóa.
 
 ## 6. Dữ liệu lưu trên máy tính của trẻ (OGK-Agent)
 
@@ -379,7 +379,7 @@ Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL ch�
 ### 6.1. CSDL cục bộ `agent.db` (SQLite, `agent/ogk_agent/storage/local_db.py`)
 
 - Bảng `event_queue` (`idem_key`, `payload`, `created`). Nội dung: sự kiện theo đúng lược đồ 7 trường (cộng `idem_key`) đang chờ gửi; `payload` không chứa `device_id` và `child_id` vì máy chủ lấy từ token. Mục đích: hàng đợi ngoại tuyến (P4), ghi đĩa trước để không mất khi mất mạng hoặc tắt máy. Thời hạn: xóa ngay khi máy chủ xác nhận (`accepted`, `duplicate` hoặc `rejected`); xóa khi "xóa toàn bộ".
-- Bảng `usage` (`day`, `used_sec`, `groups`, `bonus_sec`). Nội dung: số giây đã dùng mỗi ngày, số giây theo nhóm ứng dụng (ví dụ trò chơi), số phút thưởng. Mục đích: đếm quota và ngân sách nhóm cả khi ngoại tuyến (F1.1, F1.6), không mất khi khởi động lại. Thời hạn: tối đa 14 ngày (`save_usage` tự xóa dữ liệu cũ hơn); xóa khi "xóa toàn bộ".
+- Bảng `usage` (`day`, `used_sec`, `groups`, `bonus_sec`). Nội dung: số giây đã dùng mỗi ngày, số giây theo nhóm ứng dụng (ví dụ trò chơi), số giây được cho thêm trong ngày. Mục đích: đếm quota và ngân sách nhóm cả khi ngoại tuyến (F1.1, F1.6), không mất khi khởi động lại. Thời hạn: tối đa 14 ngày (`save_usage` tự xóa dữ liệu cũ hơn); xóa khi "xóa toàn bộ".
 - Bảng `kv`, khóa `device_id` và `child_id`. Nội dung: định danh thiết bị và trẻ. Mục đích: gắn sự kiện và chính sách với đúng trẻ, từ chối chính sách của trẻ khác. Thời hạn: đến khi gỡ cài đặt.
 - `kv.policy_envelope`. Nội dung: chính sách đã ký gần nhất (nội dung và chữ ký). Mục đích: áp luật khi ngoại tuyến (P4, P5); chữ ký được kiểm lại mỗi lần khởi động. Nếu sai chữ ký (tệp bị sửa hoặc hỏng), agent dùng chính sách dự phòng thận trọng `core/policy.py::fallback_paired_policy()` (90/150 phút, chặn mạng xã hội và nhóm không phù hợp, NT6 luôn mở), ghi sự cố `policy_rejected` và tải lại chính sách thật ở lần đồng bộ kế tiếp. Thời hạn: ghi đè mỗi phiên bản mới; giữ đến khi gỡ cài đặt.
 - `kv.policy_pubkey`. Nội dung: khóa công khai Ed25519 của máy chủ, không phải bí mật. Mục đích: kiểm chữ ký chính sách (F4.3). Thời hạn: đến khi gỡ cài đặt.
@@ -421,7 +421,7 @@ Dữ liệu chỉ nằm trong RAM, không ghi xuống đĩa: bộ đệm DNS (`d
 4. Máy chủ đặt cờ `pending_wipe` và gửi lệnh `wipe` tới mọi máy của trẻ qua WebSocket, dự phòng qua heartbeat.
 5. Agent xóa `event_queue`, `usage`, `kv.requests_cache`, `kv.pending_requests` (gồm lý do trẻ đã viết nhưng chưa gửi được) (`storage/local_db.py::wipe_child_data`) và danh sách thông báo trong RAM (`runtime.py::handle_command`), báo cho trẻ "Bố mẹ đã xóa toàn bộ dữ liệu sử dụng của em", rồi gửi xác nhận; cờ `pending_wipe` trở về `False`.
 6. Nếu máy của trẻ đang tắt, dashboard hiển thị trạng thái "đang chờ thiết bị xác nhận" (`GET /children/{id}/wipe-status`) cho đến khi máy bật lại.
-7. Dữ liệu được giữ lại có chủ đích: hồ sơ trẻ, thiết bị, chính sách và bản ghi đồng ý, để máy vẫn được bảo vệ sau khi xóa lịch sử (QĐ9).
+7. Dữ liệu được giữ lại có chủ đích: hồ sơ trẻ, thiết bị, chính sách và bản ghi đồng ý, để máy vẫn được bảo vệ sau khi xóa lịch sử.
 
 Kiểm chứng: `tests/integration/test_06_wipe_reports.py::test_6_wipe_server_and_agent` (máy tắt, chờ xác nhận, bật lại, bộ đệm bị xóa, xác nhận; thiết bị vẫn còn) và `tests/integration/test_privacy_hardening.py::test_wipe_keeps_audit_and_clears_unsent_child_text` (nhật ký giữ nguyên, yêu cầu chưa gửi bị xóa).
 
@@ -432,7 +432,7 @@ Kiểm chứng: `tests/integration/test_06_wipe_reports.py::test_6_wipe_server_a
 3. Máy chủ xóa hồ sơ trẻ; khóa ngoại `ON DELETE CASCADE` xóa theo mọi dữ liệu gắn với trẻ: `devices`, `events`, `daily_usage`, `commands`, `child_requests`, `tasks`, `policies`, `consents`, `pairing_codes`, `child_login_codes`, các phiên `child-view` và các dòng `audit_log` của trẻ.
 4. Chỉ còn lại một dòng kiểm toán `child.deleted` ở mức phụ huynh (`target = child:<id>`, không có tên trẻ), tự hết hạn sau 90 ngày.
 
-Kiểm chứng: `tests/integration/test_privacy_hardening.py::test_delete_child_profile_requires_name_and_password`, `tests/integration/test_device_revoked.py::test_removed_device_returns_to_unpaired_and_can_repair`. Giới hạn: lệnh xóa bộ đệm tức thời chỉ đến được máy đang kết nối; máy đang tắt giữ bộ đệm cục bộ trong lúc ngoại tuyến, nhưng ngay khi bật lại và nhận phản hồi `401` (thiết bị đã bị thu hồi) qua kênh đã ghim chứng chỉ, agent tự xóa token, chính sách lưu đệm và hàng đợi sự kiện chưa gửi, rồi quay về trạng thái chưa ghép đôi (`runtime.on_revoked`, QĐ18; giữ riêng bộ đếm giờ hôm nay để không tăng quota nếu ghép lại trong ngày). Gỡ cài đặt (`uninstall_agent.bat`) xóa toàn bộ thư mục dữ liệu.
+Kiểm chứng: `tests/integration/test_privacy_hardening.py::test_delete_child_profile_requires_name_and_password`, `tests/integration/test_device_revoked.py::test_removed_device_returns_to_unpaired_and_can_repair`. Giới hạn: lệnh xóa bộ đệm tức thời chỉ đến được máy đang kết nối; máy đang tắt giữ bộ đệm cục bộ trong lúc ngoại tuyến, nhưng ngay khi bật lại và nhận phản hồi `401` (thiết bị đã bị thu hồi) qua kênh đã ghim chứng chỉ, agent tự xóa token, chính sách lưu đệm và hàng đợi sự kiện chưa gửi, rồi quay về trạng thái chưa ghép đôi (`runtime.on_revoked`; giữ riêng bộ đếm giờ hôm nay để không tăng quota nếu ghép lại trong ngày). Gỡ cài đặt (`uninstall_agent.bat`) xóa toàn bộ thư mục dữ liệu.
 
 ## 9. Ghi nhận sự đồng ý khi ghép đôi (pháp luật bảo vệ dữ liệu cá nhân)
 
@@ -456,7 +456,7 @@ Trẻ em là đối tượng được bảo vệ đặc biệt khi xử lý dữ
 
 1. Quyền biết mình đang được hỗ trợ: biểu tượng khay luôn hiện; thông báo xuất hiện mỗi lần khởi động; có trang "Ứng dụng này ghi nhận gì về em" (`dashboard/src/child/ChildApp.tsx::Privacy`) và bản chính sách dành cho trẻ `docs/PRIVACY_CHO_EM.md`.
 2. Quyền xem cùng bộ báo cáo phụ huynh xem: `routers/child.py::report` dùng chung `report_service.build_report` với dashboard phụ huynh (`test_reports_shared_csv_pdf`). Trẻ mở trang của mình bằng mã đăng nhập một lần, không cần mật khẩu (bảng `child_login_codes`, mục 4.14).
-3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Năm 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
+3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Năm 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút, cuối tuần từ 90 phút thành 120 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
 4. Quyền xin thêm giờ và báo chặn nhầm, luôn nhận được phản hồi: yêu cầu đi từ Tray qua `ipc/local_api.py` tới `POST /device/requests`; phụ huynh bắt buộc trả lời kèm lời nhắn (`RequestDecisionIn.message` tối thiểu 1 ký tự); phản hồi về Tray qua lệnh `request_update`.
 5. Quyền biết vì sao bị chặn và ai đặt luật: `dns/matcher.py::Decision.reason`, `apps/app_controller.py::AppVerdict.reason`, trang giải thích cục bộ và thông báo Tray (NT4).
 6. Quyền luôn liên hệ được trợ giúp: danh sách miễn chặn NT6 (`services/safelist.py`) được tra trước mọi luật chặn; màn hình khóa luôn hiển thị các số 111, 112, 113, 114, 115.
@@ -486,7 +486,7 @@ Phần này tóm tắt; chi tiết ở `docs/THREATMODEL.md`.
 1. `devices.agent_version` và `policies.created_by` chỉ được ghi, chưa được hiển thị hay đọc ở đâu. Ảnh hưởng: mục đích đã nêu (hỗ trợ kỹ thuật, biết ai phát hành phiên bản) chưa được dùng trên giao diện. Quyết định: giữ trong lược đồ để phục vụ kiểm toán và hỗ trợ kỹ thuật; có thể hiển thị trên giao diện ở bản nâng cấp.
 2. Chưa có chức năng xóa tài khoản phụ huynh (chức năng xóa hồ sơ trẻ đã có, mục 8.2). Ảnh hưởng: bảng `parents` và nhật ký mức phụ huynh được giữ đến khi người vận hành xóa thủ công. Đề xuất: thêm API xóa tài khoản (cơ chế cascade đã có sẵn trong lược đồ).
 3. `agent.log` đã được xoay vòng (1 MB, tối đa 3 bản) nhưng không theo hạn 90 ngày và không bị "xóa toàn bộ" xóa. Ảnh hưởng: tên ứng dụng có thể còn trong log cũ. Đề xuất: xóa log khi nhận lệnh `wipe`, hoặc lọc tên ứng dụng khỏi log.
-4. Khi xóa hồ sơ trẻ trong lúc máy của trẻ đang tắt, máy không nhận được lệnh xóa bộ đệm ngay lập tức. Ảnh hưởng: bộ đệm cục bộ còn trên máy trong thời gian máy chưa kết nối lại; khi máy bật lại có mạng và nhận phản hồi `401` từ máy chủ đã ghim chứng chỉ, `runtime.on_revoked` tự động xóa token, chính sách lưu đệm, hàng đợi sự kiện chưa gửi và đưa agent về trạng thái chưa ghép đôi (QĐ18, `test_removed_device_returns_to_unpaired_and_can_repair`), chỉ giữ bộ đếm giờ hôm nay để tránh đặt lại hạn mức nếu ghép lại trong ngày.
+4. Khi xóa hồ sơ trẻ trong lúc máy của trẻ đang tắt, máy không nhận được lệnh xóa bộ đệm ngay lập tức. Ảnh hưởng: bộ đệm cục bộ còn trên máy trong thời gian máy chưa kết nối lại; khi máy bật lại có mạng và nhận phản hồi `401` từ máy chủ đã ghim chứng chỉ, `runtime.on_revoked` tự động xóa token, chính sách lưu đệm, hàng đợi sự kiện chưa gửi và đưa agent về trạng thái chưa ghép đôi (`test_removed_device_returns_to_unpaired_and_can_repair`), chỉ giữ bộ đếm giờ hôm nay để tránh đặt lại hạn mức nếu ghép lại trong ngày.
 5. `uninstall_verifier` trên agent là bản băm mật khẩu tại thời điểm ghép đôi; đổi mật khẩu sau đó không cập nhật giá trị này. Ảnh hưởng: gỡ cài đặt ngoại tuyến vẫn dùng mật khẩu cũ. Đề xuất: gửi bản băm mới qua lệnh khi phụ huynh đổi mật khẩu.
 6. Mọi tiến trình chạy dưới tài khoản của trẻ đọc được `ipc/tray_token` (cần để Tray hoạt động). Các thao tác ghi gửi yêu cầu và ghép đôi (`/requests/*`, `/pair`) đã được giới hạn tần suất sliding-window (`10 lần/60 giây` trong `ipc/local_api.py`, kiểm chứng bằng `test_local_api_rejects_bad_token_and_rate_limits_requests`). Ảnh hưởng còn lại: tiến trình độc hại dưới tài khoản trẻ hoặc kẻ lạm dụng vẫn có thể giả nhịp `/tray/beat` (`icon_visible=true`) để đánh lừa cơ chế giám sát biểu tượng F5.9. Đề xuất: xem `docs/THREATMODEL.md`, T09 và T13.
 7. ACL của `C:\ProgramData\OGK` là lớp bảo vệ duy nhất cho `agent.db` và `token.bin` trước tài khoản của trẻ (đã thử trên máy ảo, đọc bị từ chối). Ảnh hưởng: nếu trẻ có tài khoản Admin hoặc ACL bị sửa, rủi ro T07 và T08 quay lại. Đề xuất: giữ tài khoản của trẻ là tài khoản chuẩn.

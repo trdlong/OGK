@@ -1,12 +1,12 @@
 /* =========================================================================
    OGK Design Tokens (mục 8.1) — MỌI màu, cỡ chữ, khoảng cách, bo góc, bóng đổ
    đều lấy từ đây. Không viết màu cứng trong component.
-   Bảng màu (QĐ21): nền xám nhạt + thẻ trắng, xanh dương #0866FF (chủ đạo, chữ trắng trên nút đạt
+   Bảng màu: nền xám nhạt + thẻ trắng, xanh dương #0866FF (chủ đạo, chữ trắng trên nút đạt
    tương phản 4,8:1), vàng nắng (phần của trẻ), đỏ (bị chặn/hết giờ), xanh lá (được phép).
    Chế độ tối: nền #18191A, thẻ #242526. --color-primary-ink dùng cho CHỮ xanh (đạt 4,5:1 trên nền nhạt).
    ========================================================================= */
 :root {
-  /* Màu — chế độ sáng (tông xanh dương, nền xám nhạt kiểu mạng xã hội quen thuộc — QĐ21) */
+  /* Màu — chế độ sáng (tông xanh dương, nền xám nhạt kiểu mạng xã hội quen thuộc) */
   --color-bg: #f0f2f5;
   --color-surface: #ffffff;
   --color-surface-2: #f0f2f5;

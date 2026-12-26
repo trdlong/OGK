@@ -84,7 +84,7 @@ sc start OGKAgent >nul
 timeout /t 5 /nobreak >nul
 sc query OGKAgent | findstr /i "RUNNING" >nul
 if errorlevel 1 (
-  echo [CANH BAO] Dich vu chua o trang thai RUNNING. Xem "%DATA%\agent.log" va docs\CHUA_KIEM_CHUNG.md
+  echo [CANH BAO] Dich vu chua o trang thai RUNNING. Xem "%DATA%\agent.log" va agent\HUONG_DAN_CAI_DICH_VU.md
 )
 
 echo [7/9] Dat DNS card mang ve 127.0.0.1 va them quy tac tuong lua ...

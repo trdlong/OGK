@@ -10,7 +10,7 @@ lẫn YouTube). Đóng liên tục thì trang được phép cũng hỏng, nên:
 - Địa chỉ CHỈ thuộc trang bị chặn: đóng mỗi khi thấy.
 - Địa chỉ dùng chung với trang được phép: chỉ đóng trong RECUT_AFTER_SEC giây đầu, mỗi giây một lần, rồi thôi. Trong
   lúc đó trình duyệt còn nhớ địa chỉ cũ (tối đa 60 giây, xem CLIENT_TTL_MAX) nên cứ nối lại vào trang vừa bị chặn. Đổi
-  lại, trang được phép dùng chung địa chỉ có thể phải tải lại trong khoảng một phút sau khi đổi luật (QĐ23).
+  lại, trang được phép dùng chung địa chỉ có thể phải tải lại trong khoảng một phút sau khi đổi luật.
 
 Không đọc nội dung kết nối; chỉ so địa chỉ IP. Trình duyệt dùng QUIC (UDP) thì không đóng được kiểu này, nên ở chế độ
 service tường lửa chặn UDP 443 để trình duyệt quay về TCP (platform.block_quic).

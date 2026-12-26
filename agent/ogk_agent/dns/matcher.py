@@ -10,7 +10,7 @@ Thứ tự tra (dừng ở luật đầu tiên khớp):
     6. Danh sách chặn của phụ huynh.
     7. Điểm cuối DoH phổ biến → NXDOMAIN.
     8. Nhóm phân loại (6 nhóm) theo chính sách; nhóm "trò chơi" theo ngân sách nhóm.
-    9. "Chưa phân loại" theo chính sách (mặc định cho phép — lập luận trong QUYET_DINH_THIET_KE.md).
+    9. "Chưa phân loại" theo chính sách (mặc định cho phép, để không chặn nhầm trang học tập).
 Cuối cùng, nếu được phép và là công cụ tìm kiếm → trả lời bằng IP SafeSearch.
 
 Khớp theo NHÃN: luật `example.com` khớp `example.com` và `a.b.example.com`, KHÔNG khớp `notexample.com`.

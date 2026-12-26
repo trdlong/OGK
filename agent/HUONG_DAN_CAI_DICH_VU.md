@@ -79,5 +79,3 @@ Chạy `%ProgramFiles%\OGK\uninstall_agent.bat` (hoặc bản trong thư mục d
 | "Không mở được cổng DNS 53" | Một dịch vụ khác giữ cổng 53 (ví dụ *Internet Connection Sharing*, Hyper-V *SharedAccess*). `netstat -ano | findstr :53` rồi tắt dịch vụ đó |
 | Mất mạng hoàn toàn sau khi cài | DNS proxy không chạy. Tạm thời: `powershell -File "%ProgramFiles%\OGK\tools\dns_config.ps1" -Restore` (cần Admin) |
 | Biểu tượng khay không hiện | Đăng xuất/đăng nhập lại; agent tự mở lại Tray trong phiên người dùng. Nếu 60 giây không có biểu tượng, agent tự dừng và SCM khởi động lại sau 1 phút (F5.9) |
-
-Danh sách kiểm chứng chi tiết từng tiêu chí cho phiên có quyền Admin: [`docs/CHUA_KIEM_CHUNG.md`](../docs/CHUA_KIEM_CHUNG.md).

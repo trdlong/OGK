@@ -1,28 +1,29 @@
-[12:00:42] Phụ huynh tạo trẻ id=1
-[12:00:42] Tạo mã ghép đôi GT3FX3Z5 (đã ghi bản ghi đồng ý)
-[12:00:44] Agent dev đã ghép đôi
-[12:00:44] DNS proxy cổng: 15353 (lỗi: None)
-[12:00:44] Đặt quota 3 phút — agent áp dụng sau 0.25 giây
-[12:00:44]   trạng thái=active, đã dùng=0 giây, còn lại=180 giây
-[12:00:45] Thông báo cho trẻ: [warning] Còn 3 phút — Còn 3 phút nữa thôi. Em lưu bài lại nhé!
-[12:01:15]   trạng thái=active, đã dùng=32 giây, còn lại=147 giây
-[12:01:44]   trạng thái=active, đã dùng=61 giây, còn lại=118 giây
-[12:02:15]   trạng thái=active, đã dùng=92 giây, còn lại=87 giây
-[12:02:44] Thông báo cho trẻ: [warning] Còn 1 phút — Còn 1 phút nữa thôi. Em lưu bài lại nhé!
-[12:02:45]   trạng thái=active, đã dùng=121 giây, còn lại=58 giây
-[12:03:15]   trạng thái=active, đã dùng=152 giây, còn lại=27 giây
-[12:03:43] Thông báo cho trẻ: [grace] Hết giờ rồi — Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau 60 giây.
-[12:03:43] Bắt đầu ân hạn (còn 60 giây)
-[12:03:44]   trạng thái=grace, đã dùng=181 giây, còn lại=0 giây
-[12:04:15]   trạng thái=grace, đã dùng=212 giây, còn lại=0 giây
-[12:04:44] Thông báo cho trẻ: [lock] Máy tạm nghỉ — Hôm nay em đã dùng máy đủ rồi. Hẹn gặp lại ngày mai!
-[12:04:44] Máy KHÓA, lý do=quota, sau 239 giây kể từ khi đặt quota; ân hạn kéo dài 60 giây
-[12:04:44] Trẻ bấm 'Xin thêm giờ' → đã gửi (xếp hàng ngoại tuyến: False)
-[12:04:45] Trẻ thấy phản hồi: Bố mẹ đã trả lời: đồng ý — “Mẹ đồng ý, con làm nốt bài nhé!”
-[12:04:45] Máy MỞ KHÓA sau 0.04 giây kể từ khi phụ huynh duyệt (yêu cầu < 5 giây)
-[12:04:46] ĐẠT: có cảnh báo trước khi hết giờ
-[12:04:46] ĐẠT: có ân hạn 60 giây
-[12:04:46] ĐẠT: khóa đúng lý do quota
-[12:04:46] ĐẠT: mở khóa < 5 giây
-[12:04:46] ĐẠT: trẻ nhận được lời nhắn phản hồi
+[15:46:53] Phụ huynh tạo trẻ id=1
+[15:46:53] Tạo mã ghép đôi RSQKFXW5 (đã ghi bản ghi đồng ý)
+[15:46:55] Agent dev đã ghép đôi
+[15:46:55] DNS proxy cổng: 15353 (lỗi: None)
+[15:46:56] Đặt quota 3 phút — agent áp dụng sau 0.26 giây
+[15:46:56]   trạng thái=active, đã dùng=0 giây, còn lại=180 giây
+[15:46:57] Thông báo cho trẻ: [warning] Còn 3 phút — Còn 3 phút nữa thôi. Em lưu bài lại nhé!
+[15:47:27]   trạng thái=active, đã dùng=30 giây, còn lại=149 giây
+[15:47:56]   trạng thái=active, đã dùng=61 giây, còn lại=118 giây
+[15:48:26]   trạng thái=active, đã dùng=90 giây, còn lại=89 giây
+[15:48:56] Thông báo cho trẻ: [warning] Còn 1 phút — Còn 1 phút nữa thôi. Em lưu bài lại nhé!
+[15:48:56]   trạng thái=active, đã dùng=120 giây, còn lại=59 giây
+[15:49:26]   trạng thái=active, đã dùng=150 giây, còn lại=29 giây
+[15:49:56] Thông báo cho trẻ: [grace] Hết giờ rồi — Em lưu bài lại nhé! Máy sẽ tạm nghỉ sau 60 giây.
+[15:49:56]   trạng thái=grace, đã dùng=180 giây, còn lại=0 giây
+[15:49:56] Bắt đầu ân hạn (còn 60 giây)
+[15:50:26]   trạng thái=grace, đã dùng=180 giây, còn lại=0 giây
+[15:50:56]   trạng thái=grace, đã dùng=180 giây, còn lại=0 giây
+[15:50:57] Thông báo cho trẻ: [lock] Máy tạm nghỉ — Hôm nay em đã dùng máy đủ rồi. Hẹn gặp lại ngày mai!
+[15:50:57] Máy KHÓA, lý do=quota, sau 241 giây kể từ khi đặt quota; ân hạn kéo dài 61 giây
+[15:50:57] Trẻ bấm 'Xin thêm giờ' → đã gửi (xếp hàng ngoại tuyến: False)
+[15:50:58] Trẻ thấy phản hồi: Bố mẹ đã trả lời: đồng ý — “Mẹ đồng ý, con làm nốt bài nhé!”
+[15:50:58] Máy MỞ KHÓA sau 0.05 giây kể từ khi phụ huynh duyệt (yêu cầu < 5 giây)
+[15:51:00] ĐẠT: có cảnh báo trước khi hết giờ
+[15:51:00] ĐẠT: có ân hạn 60 giây
+[15:51:00] ĐẠT: khóa đúng lý do quota
+[15:51:00] ĐẠT: mở khóa < 5 giây
+[15:51:00] ĐẠT: trẻ nhận được lời nhắn phản hồi
 KẾT QUẢ: ĐẠT

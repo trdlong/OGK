@@ -1310,7 +1310,7 @@ details.data-table summary {
   }
 }
 
-/* ---------- Sửa sau vòng chụp ảnh 1 (docs/screenshots/DANH_GIA.md) ---------- */
+/* ---------- Sửa sau vòng chụp ảnh 1 ---------- */
 .quick-actions .btn {
   min-width: 0;
   white-space: normal;
@@ -1436,7 +1436,7 @@ body:has(.savebar) .toasts {
   background: var(--color-primary);
 }
 
-/* ---------- Vòng 7: hoàn thiện UI/UX (phần Minh — DANH_GIA ưu tiên 2) ---------- */
+/* ---------- Vòng 7: hoàn thiện UI/UX (phần Minh) ---------- */
 /* Mục thanh bên không xuống dòng kể cả khi in đậm và có badge số ("Yêu cầu của con [2]"). */
 @media (min-width: 1024px) {
   .sidebar a {
