@@ -43,7 +43,7 @@ TEAL = RGBColor(0x1F, 0x4E, 0x79)  # Xanh navy học thuật chuẩn mẫu bìa 
 LOGO_HCMUS = IMG / "logo_hcmus.png"
 INSTRUCTOR = "Đỗ Hoàng Cường"
 MEASURE = "chưa đo"
-VIDEO_URL = "https://youtu.be/tWqi43uZsfs"
+VIDEO_URL = "https://youtu.be/P8WWGzpHx0A"
 
 TEAM_MEMBERS = [
     ("1", "Trần Đức Long", "25122078",
