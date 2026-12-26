@@ -66,7 +66,7 @@ def body_label(parent, text: str, size: int = 16, color: str = theme.INK, wrap: 
 
 
 def big_button(parent, text: str, command, kind: str = "primary"):
-    # "ghost" = nút phụ nền xám trung tính, chữ mực (cùng kiểu nút phụ của dashboard, QĐ21)
+    # "ghost" = nút phụ nền xám trung tính, chữ mực (cùng kiểu nút phụ của dashboard)
     colors = {"primary": (theme.PRIMARY, theme.PRIMARY_HOVER, "#FFFFFF"), "sun": (theme.SUN, theme.SUN_HOVER, theme.INK),
               "ghost": (theme.NEUTRAL, theme.NEUTRAL_HOVER, theme.INK)}[kind]
     return ctk.CTkButton(parent, text=text, command=command, height=48, corner_radius=10,

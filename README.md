@@ -4,16 +4,30 @@ Hệ thống hỗ trợ phụ huynh quản lý việc sử dụng máy tính Win
 
 ## Mục lục
 
-1. [Tổng quan](#1-tổng-quan)
-2. [Yêu cầu và cài đặt](#2-yêu-cầu-và-cài-đặt)
-3. [Cài đặt nhanh trên một máy](#3-cài-đặt-nhanh-trên-một-máy)
-4. [Triển khai đầy đủ trên máy thật và máy ảo](#4-triển-khai-đầy-đủ-trên-máy-thật-và-máy-ảo)
-5. [Sử dụng các chức năng](#5-sử-dụng-các-chức-năng)
-6. [Cấu trúc dự án](#6-cấu-trúc-dự-án)
-7. [Kiểm thử](#7-kiểm-thử)
-8. [Xử lý sự cố](#8-xử-lý-sự-cố)
-9. [Phạm vi sử dụng và gỡ cài đặt](#9-phạm-vi-sử-dụng-và-gỡ-cài-đặt)
-10. [Tài liệu](#10-tài-liệu)
+- [OGK (OpenGuard Kids)](#ogk-openguard-kids)
+  - [Mục lục](#mục-lục)
+  - [1. Tổng quan](#1-tổng-quan)
+    - [1.1. Kiến trúc](#11-kiến-trúc)
+    - [1.2. Chức năng](#12-chức-năng)
+    - [1.3. Giới hạn thu thập dữ liệu](#13-giới-hạn-thu-thập-dữ-liệu)
+  - [2. Yêu cầu và cài đặt](#2-yêu-cầu-và-cài-đặt)
+  - [3. Cài đặt nhanh trên một máy](#3-cài-đặt-nhanh-trên-một-máy)
+  - [4. Triển khai đầy đủ trên máy thật và máy ảo](#4-triển-khai-đầy-đủ-trên-máy-thật-và-máy-ảo)
+    - [4.1. Mô hình](#41-mô-hình)
+    - [4.2. Chuẩn bị máy ảo](#42-chuẩn-bị-máy-ảo)
+    - [4.3. Cấu hình máy chủ trên máy thật](#43-cấu-hình-máy-chủ-trên-máy-thật)
+    - [4.4. Cài đặt agent trên máy ảo](#44-cài-đặt-agent-trên-máy-ảo)
+    - [4.5. Kiểm tra kết quả triển khai](#45-kiểm-tra-kết-quả-triển-khai)
+    - [4.6. Triển khai trên hai máy vật lý](#46-triển-khai-trên-hai-máy-vật-lý)
+  - [5. Sử dụng các chức năng](#5-sử-dụng-các-chức-năng)
+  - [6. Cấu trúc dự án](#6-cấu-trúc-dự-án)
+  - [7. Kiểm thử](#7-kiểm-thử)
+  - [8. Xử lý sự cố](#8-xử-lý-sự-cố)
+  - [9. Phạm vi sử dụng và gỡ cài đặt](#9-phạm-vi-sử-dụng-và-gỡ-cài-đặt)
+    - [Phạm vi sử dụng](#phạm-vi-sử-dụng)
+    - [Tài khoản cho trẻ](#tài-khoản-cho-trẻ)
+    - [Gỡ cài đặt](#gỡ-cài-đặt)
+  - [10. Tài liệu](#10-tài-liệu)
 
 ## 1. Tổng quan
 
@@ -112,7 +126,7 @@ Máy ảo có hai tài khoản Windows, tương ứng với hai mức quyền:
 | Tài khoản | Loại | Người dùng | Mục đích |
 |---|---|---|---|
 | `bo-me` | Administrator | Phụ huynh | Cài đặt và gỡ OGK-Agent |
-| `be-thu` | Standard User | Trẻ | Sử dụng máy hằng ngày, chịu tác động của chính sách |
+| `tre-em` | Standard User | Trẻ | Sử dụng máy hằng ngày, chịu tác động của chính sách |
 
 Việc tách hai tài khoản là điều kiện bảo mật của hệ thống. Tài khoản chuẩn không có quyền dừng dịch vụ, thay đổi DNS hoặc sửa tệp của OGK. Nếu trẻ sử dụng tài khoản Administrator, các biện pháp kiểm soát có thể bị vô hiệu hóa. Tên tài khoản có thể đặt tùy ý.
 
@@ -121,7 +135,7 @@ Việc tách hai tài khoản là điều kiện bảo mật của hệ thống.
 1. Trên máy thật, bật Hyper-V tại "Turn Windows features on or off" và khởi động lại. Hyper-V có trên Windows bản Pro, Enterprise và Education.
 2. Trong Hyper-V Manager, tạo máy ảo Generation 2, bộ nhớ tối thiểu 4 GB, card mạng "Default Switch", cài đặt Windows 10 hoặc 11. Windows 11 yêu cầu bật TPM trong phần "Security" của máy ảo.
 3. Khi cài đặt Windows, tạo tài khoản `bo-me` có quyền Administrator.
-4. Tại "Settings", "Accounts", "Other users", tạo thêm tài khoản `be-thu`, loại Standard User.
+4. Tại "Settings", "Accounts", "Other users", tạo thêm tài khoản `tre-em`, loại Standard User.
 5. Đăng nhập `bo-me`, cài đặt Python cho tất cả người dùng.
 6. Tạo checkpoint để có thể khôi phục trạng thái ban đầu.
 
@@ -148,7 +162,7 @@ Thực hiện bằng tài khoản `bo-me`:
 3. Chạy `install_agent_service.bat` và chấp nhận yêu cầu cấp quyền.
 4. Nhập địa chỉ máy chủ, ví dụ `https://172.20.112.1:8443`, và mã ghép đôi.
 
-Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `be-thu`. Biểu tượng OGK xuất hiện tại khay hệ thống.
+Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `tre-em`. Biểu tượng OGK xuất hiện tại khay hệ thống.
 
 ### 4.5. Kiểm tra kết quả triển khai
 
@@ -158,7 +172,7 @@ Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `be-thu`. Biểu t�
 | Kết nối | Trang "Tổng quan" trên dashboard | Thiết bị trực tuyến |
 | Tên miền bị chặn | Chạy `nslookup www.facebook.com` trên máy ảo | Trả về `127.0.0.1` |
 | Tên miền được phép | Truy cập https://olm.vn trên máy ảo | Trang hiển thị bình thường |
-| Phân quyền | Thay đổi DNS bằng tài khoản `be-thu` | Windows yêu cầu mật khẩu Administrator |
+| Phân quyền | Thay đổi DNS bằng tài khoản `tre-em` | Windows yêu cầu mật khẩu Administrator |
 
 ### 4.6. Triển khai trên hai máy vật lý
 
@@ -273,7 +287,3 @@ Tài khoản Windows của trẻ phải là tài khoản chuẩn (Standard User)
 - [Quyền riêng tư, bản dành cho trẻ](docs/PRIVACY_CHO_EM.md)
 - [Mô hình đe dọa](docs/THREATMODEL.md)
 - [Nhật ký sử dụng AI](docs/AI_USAGE.md)
-- [Đặc tả giao thức](docs/GIAO_THUC.md)
-- [Quyết định thiết kế](docs/QUYET_DINH_THIET_KE.md)
-- [Đối chiếu yêu cầu, mã nguồn và kiểm thử](docs/TRACEABILITY.md)
-- [Các nội dung chưa kiểm chứng](docs/CHUA_KIEM_CHUNG.md)

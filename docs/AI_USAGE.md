@@ -8,9 +8,9 @@ Phần lớn mã nguồn, bài kiểm thử và bản nháp tài liệu của đ
 
 ### 1.1. Phân tích yêu cầu và thiết kế
 
-Nhóm cung cấp cho AI bản mô tả yêu cầu và tệp đề bài. Từ đó, AI lập danh sách yêu cầu theo mã số của đề bài (F1 đến F5, P1 đến P5, M1 đến M6, NT1 đến NT6) và xây dựng bảng đối chiếu giữa yêu cầu, mã nguồn và bài kiểm thử tại [TRACEABILITY.md](TRACEABILITY.md).
+Nhóm cung cấp cho AI bản mô tả yêu cầu và tệp đề bài. Từ đó, AI lập danh sách yêu cầu theo mã số của đề bài (F1 đến F5, P1 đến P5, M1 đến M6, NT1 đến NT6) và xây dựng bảng đối chiếu giữa yêu cầu, mã nguồn và bài kiểm thử.
 
-Ở giai đoạn thiết kế, AI đề xuất phương án cho các vấn đề kỹ thuật chính, ví dụ lọc tên miền bằng DNS proxy cục bộ thay cho proxy HTTPS, ký chính sách bằng Ed25519 thay cho HMAC, và cách xử lý chính sách khi máy của trẻ mất kết nối dài ngày. Nhóm xem xét và chốt các quyết định này. Bối cảnh, lý do và hệ quả của từng quyết định được ghi tại [QUYET_DINH_THIET_KE.md](QUYET_DINH_THIET_KE.md).
+Ở giai đoạn thiết kế, AI đề xuất phương án cho các vấn đề kỹ thuật chính, ví dụ lọc tên miền bằng DNS proxy cục bộ thay cho proxy HTTPS, ký chính sách bằng Ed25519 thay cho HMAC, và cách xử lý chính sách khi máy của trẻ mất kết nối dài ngày. Nhóm xem xét và chốt các quyết định này. Lý do của các quyết định chính được trình bày trong báo cáo đồ án.
 
 ### 1.2. Mã nguồn
 
@@ -50,7 +50,7 @@ Google Antigravity là môi trường lập trình của Google có tích hợp 
 
 AI chạy lệnh trên máy phát triển bằng quyền người dùng thường. Các thao tác cần quyền quản trị do thành viên nhóm chấp thuận từng lần.
 
-Nhóm yêu cầu AI không tạo số liệu giả. Phép thử chưa thực hiện được phải ghi rõ là chưa thực hiện, và được liệt kê tại [CHUA_KIEM_CHUNG.md](CHUA_KIEM_CHUNG.md). AI không quyết định phân công, tỉ lệ đóng góp và nội dung xác nhận của thành viên.
+Nhóm yêu cầu AI không tạo số liệu giả. Phép thử chưa thực hiện được phải ghi rõ là chưa thực hiện. AI không quyết định phân công, tỉ lệ đóng góp và nội dung xác nhận của thành viên.
 
 Việc thử nghiệm chỉ được thực hiện trên thiết bị của nhóm và máy ảo, không có sự tham gia của trẻ em. Dữ liệu mẫu được gắn nhãn để phân biệt với số liệu thật.
 
@@ -78,7 +78,7 @@ Giao diện dashboard được kiểm tra qua 109 ảnh chụp ở ba kích thư
 
 ### 3.3. Đối chiếu tài liệu
 
-Tài liệu giao thức, mô hình đe dọa và chính sách quyền riêng tư được đối chiếu với mã nguồn. Các điểm sai lệch đã được sửa và ghi lại tại quyết định thiết kế QĐ16.
+Phần đặc tả giao thức, mô hình đe dọa và chính sách quyền riêng tư được đối chiếu với mã nguồn. Các điểm sai lệch đã được sửa.
 
 Viện dẫn pháp luật do AI đưa ra được xem là chưa chắc chắn cho tới khi thành viên nhóm kiểm chứng. Luật 91/2025/QH15 (Điều 24) và Nghị định 356/2025/NĐ-CP đã được nhóm kiểm chứng trước khi đưa vào báo cáo.
 

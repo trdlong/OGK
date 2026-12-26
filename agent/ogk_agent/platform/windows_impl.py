@@ -8,7 +8,7 @@
   Ngắt phiên KHÔNG đăng xuất, không mất dữ liệu; trẻ đăng nhập lại sẽ thấy màn hình khóa.
 Không có kỹ thuật ẩn tiến trình/dịch vụ nào (C2): service hiện bình thường trong services.msc.
 
-[CẦN ADMIN ĐỂ KIỂM CHỨNG] — xem docs/CHUA_KIEM_CHUNG.md.
+Chỉ kiểm chứng được khi có quyền Admin (đã chạy trên máy ảo).
 """
 from __future__ import annotations
 

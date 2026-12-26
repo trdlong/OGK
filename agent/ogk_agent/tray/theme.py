@@ -8,7 +8,7 @@ from __future__ import annotations
 import ctypes
 from pathlib import Path
 
-# Cùng bảng màu với dashboard (dashboard/src/styles/tokens.css, QĐ21): nền xám nhạt, thẻ trắng, xanh dương
+# Cùng bảng màu với dashboard (dashboard/src/styles/tokens.css): nền xám nhạt, thẻ trắng, xanh dương
 # chủ đạo, nút phụ xám trung tính. Cửa sổ Tray chỉ có giao diện sáng (customtkinter vẽ màu cố định).
 BG = "#F0F2F5"
 SURFACE = "#FFFFFF"

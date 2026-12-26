@@ -9,7 +9,7 @@ Tài liệu này đáp ứng yêu cầu F5.8: phân tích STRIDE với ít nhấ
 Quy ước:
 
 - Chỉ trích dẫn test có thật trong `tests/` (đã đối chiếu bằng `grep "def test_"`). Không ghi kết quả đo nào chưa chạy.
-- Hạng mục cần quyền Administrator hoặc máy ảo để kiểm chứng được ghi "Cần kiểm chứng (Admin)" kèm số mục trong `docs/CHUA_KIEM_CHUNG.md`.
+- Hạng mục cần quyền Administrator hoặc máy ảo để kiểm chứng được ghi "Cần kiểm chứng (Admin)".
 - Phần "Rủi ro còn lại" nêu thẳng những gì OGK không chặn được.
 
 ### 1.2. Ranh giới tin cậy
@@ -79,7 +79,7 @@ Mô tả: trẻ lùi giờ để được cấp quota mới, hoặc nhảy sang 
 - Phân loại: STRIDE T; tác nhân là trẻ; tài sản A4.
 - Biện pháp: "giờ tin cậy" bằng mốc thời gian cộng `time.monotonic()`. Mốc chỉ lấy từ giờ máy chủ (qua heartbeat) và không nhỏ hơn `kv.last_trusted_ts` đã lưu. Khi chênh lệch quá 120 giây, agent ghi sự cố `clock_tamper` lên nhật ký kiểm toán và tiếp tục dùng giờ tin cậy. Nhảy lùi không bao giờ được chấp nhận. Tài khoản chuẩn mặc định không có quyền đổi giờ.
 - Bằng chứng: `agent/ogk_agent/core/clock_guard.py`; `tests/unit/test_time_rules.py::test_clock_rollback_3h_does_not_increase_quota`, `test_clock_rollback_same_day_quota_unchanged`, `test_clock_rollback_across_restart_detected`, `test_server_time_corrects_wall_drift`.
-- Rủi ro còn lại: khi ngoại tuyến, nhảy tới được chấp nhận để không khóa nhầm sau khi máy ngủ (QĐ7). Trẻ có quyền đổi giờ và rút mạng có thể nhảy sang ngày hôm sau để lấy quota mới (sự cố vẫn được ghi). Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không đổi được giờ; lùi 3 giờ bằng quyền Admin thì thời gian còn lại không tăng và nhật ký có `incident.clock_tamper` (`tests/results/m5_m6_may_ao.md`).
+- Rủi ro còn lại: khi ngoại tuyến, nhảy tới được chấp nhận để không khóa nhầm sau khi máy ngủ. Trẻ có quyền đổi giờ và rút mạng có thể nhảy sang ngày hôm sau để lấy quota mới (sự cố vẫn được ghi). Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không đổi được giờ; lùi 3 giờ bằng quyền Admin thì thời gian còn lại không tăng và nhật ký có `incident.clock_tamper` (`tests/results/m5_m6_may_ao.md`).
 
 #### T02. Đổi tên tệp game
 
@@ -88,7 +88,7 @@ Mô tả: trẻ đổi tên tệp, ví dụ từ `game.exe` thành `notepad.exe`
 - Phân loại: STRIDE S; tác nhân là trẻ; tài sản A3, A4.
 - Biện pháp: nhận diện ứng dụng bằng SHA-256 nội dung tệp (`apps/hashing.py::HashCache`). Luật cho phép có mã băm thì bắt buộc khớp mã băm. Tên trong danh sách `PROTECTED` chỉ được bỏ qua khi tệp nằm trong `System32`, `SysWOW64` hoặc `SystemApps`; nếu không, tệp vẫn bị chặn khi mã băm khớp luật chặn.
 - Bằng chứng: `agent/ogk_agent/apps/app_controller.py::AppRules._match`, `AppController.scan_once`; `tests/unit/test_filtering.py::test_renamed_notepad_detected_by_sha256`, `test_allow_rule_requires_hash_and_protected_processes`.
-- Rủi ro còn lại: luật chặn chỉ có tên (không có `sha256`) bị vượt bằng cách đổi tên. Game mới không thuộc luật nào thì không bị chặn, chỉ bị tính vào quota tổng. Sửa vài byte trong tệp sẽ làm đổi mã băm. Đã thử trên máy ảo ngày 25/12/2026: Notepad chép thành `game.exe`, chặn bằng SHA-256 thì không mở được và cửa sổ giải thích hiện đúng tên `notepad.exe` (chưa bấm giờ; CHUA_KIEM_CHUNG mục 6.1, 6.2).
+- Rủi ro còn lại: luật chặn chỉ có tên (không có `sha256`) bị vượt bằng cách đổi tên. Game mới không thuộc luật nào thì không bị chặn, chỉ bị tính vào quota tổng. Sửa vài byte trong tệp sẽ làm đổi mã băm. Đã thử trên máy ảo ngày 25/12/2026: Notepad chép thành `game.exe`, chặn bằng SHA-256 thì không mở được và cửa sổ giải thích hiện đúng tên `notepad.exe` (chưa bấm giờ).
 
 #### T03. Vượt bộ lọc web
 
@@ -97,7 +97,7 @@ Mô tả: trẻ đổi DNS của card mạng, dùng DoH hoặc DoT, VPN, proxy, 
 - Phân loại: STRIDE T, E; tác nhân là trẻ; tài sản A3.
 - Biện pháp: tài khoản chuẩn không đổi được DNS. Tường lửa chặn cổng 53 tới các DNS công cộng phổ biến và cổng 853 (DoT) (`tools/dns_config.ps1 -Set`). Miền canary `use-application-dns.net` và 16 điểm cuối DoH trả về NXDOMAIN. Chính sách trình duyệt tắt DoH (`tools/browser_policy.bat`). SafeSearch được bắt buộc qua DNS. Trang đang mở mà vừa bị chặn thì agent đóng các kết nối TCP tới trang đó; tường lửa chặn UDP 443 để trình duyệt không dùng QUIC (`dns/connection_guard.py`, chế độ service).
 - Bằng chứng: `agent/ogk_agent/dns/doh.py`, `dns/matcher.py::DomainMatcher.decide` (bước 1 và 7); `tests/unit/test_filtering.py::test_doh_canary_and_endpoints_nxdomain`, `test_safesearch_mapping`; `tests/integration/test_08_domains.py::test_tcp_and_safesearch_and_aaaa`.
-- Rủi ro còn lại: kết nối IPv6 đang mở không ngắt được (Windows không có hàm tương ứng); VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (QĐ2, M3). Đã thử trên máy ảo ngày 23/12/2026: trẻ không đổi được DNS, DoH trong Edge và DoT cổng 853 bị chặn; hỏi thẳng DNS ít gặp, đi qua proxy bên ngoài và ép đúng IP bằng công cụ dòng lệnh thì vượt được (`tests/results/m3_vuot_rao.md`). Chưa thử trên Chrome và Firefox thật.
+- Rủi ro còn lại: kết nối IPv6 đang mở không ngắt được (Windows không có hàm tương ứng); VPN, IP trực tiếp, DoH ít phổ biến, DNS của router và mạng khác (điểm phát Wi-Fi) không bị lọc bằng DNS (M3). Đã thử trên máy ảo ngày 23/12/2026: trẻ không đổi được DNS, DoH trong Edge và DoT cổng 853 bị chặn; hỏi thẳng DNS ít gặp, đi qua proxy bên ngoài và ép đúng IP bằng công cụ dòng lệnh thì vượt được (`tests/results/m3_vuot_rao.md`). Chưa thử trên Chrome và Firefox thật.
 
 #### T04. Tắt agent hoặc Tray
 
@@ -106,7 +106,7 @@ Mô tả: trẻ dùng Task Manager hoặc `taskkill` để thoát giới hạn.
 - Phân loại: STRIDE D; tác nhân là trẻ; tài sản A4, A7.
 - Biện pháp: dịch vụ chạy dưới LocalSystem nên tài khoản chuẩn không kết thúc được. SCM Recovery khởi động lại dịch vụ sau 60 giây. Tray (chạy dưới quyền của trẻ) bị tắt thì dịch vụ mở lại sau 15 giây; chuyển sang tài khoản khác thì mở ngay cho tài khoản đó. Khi đang khóa mà lớp phủ không hiện, dịch vụ ngắt phiên Windows mỗi 5 giây (`_lock_fallback`); lúc vừa khóa thì chờ 12 giây cho Tray mở lớp phủ. Bộ đếm được lưu mỗi 10 giây. Mọi sự cố (`tray_missing`, `agent_self_stop`) được ghi lên nhật ký của phụ huynh. OGK không vô hiệu hóa Task Manager (thuộc danh mục cấm).
 - Bằng chứng: `agent/ogk_agent/runtime.py::_watch_tray`, `_lock_fallback`, `core/timekeeper.py`; `tests/unit/test_agent_policy_tokens.py::test_tray_watchdog_relaunch_then_self_stop`; `tests/unit/test_time_rules.py::test_persist_every_10s_loses_at_most_10s`.
-- Rủi ro còn lại: tắt Tray liên tục đủ 60 giây khiến agent tự dừng theo thiết kế F5.9, tạo khoảng trống khoảng 1 phút cho tới khi SCM khởi động lại. Trong khoảng đó DNS trỏ về `127.0.0.1` nhưng không có tiến trình trả lời nên web không truy cập được, còn ứng dụng không bị chặn. Chế độ dev không có lớp bảo vệ này. Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không dừng được dịch vụ; tắt Tray thì mở lại sau 11 đến 14 giây; tắt liên tục thì agent tự dừng sau 63 giây và chạy lại sau 61 giây (`tests/results/m5_m6_may_ao.md`). Còn cần kiểm: CHUA_KIEM_CHUNG 5.2.
+- Rủi ro còn lại: tắt Tray liên tục đủ 60 giây khiến agent tự dừng theo thiết kế F5.9, tạo khoảng trống khoảng 1 phút cho tới khi SCM khởi động lại. Trong khoảng đó DNS trỏ về `127.0.0.1` nhưng không có tiến trình trả lời nên web không truy cập được, còn ứng dụng không bị chặn. Chế độ dev không có lớp bảo vệ này. Đã thử trên máy ảo ngày 23/12/2026: tài khoản của trẻ không dừng được dịch vụ; tắt Tray thì mở lại sau 11 đến 14 giây; tắt liên tục thì agent tự dừng sau 63 giây và chạy lại sau 61 giây (`tests/results/m5_m6_may_ao.md`).
 
 #### T05. Sửa tệp chính sách lưu đệm
 
@@ -225,7 +225,7 @@ Mô tả: tệp `ogk.db` hoặc bản sao lưu bị đánh cắp.
 Mô tả: kẻ tấn công tự tạo chính sách "không giới hạn" có chữ ký hợp lệ.
 
 - Phân loại: STRIDE T, S; tác nhân là trẻ hoặc kẻ tấn công mạng; tài sản A3.
-- Biện pháp: chữ ký Ed25519 trên JSON chuẩn hóa (sắp xếp khóa, không khoảng trắng). Agent chỉ giữ khóa công khai, nên lấy được khóa cũng không ký được (khác với HMAC dùng chung khóa, QĐ6). Sai chữ ký thì agent giữ chính sách cũ và ghi sự cố.
+- Biện pháp: chữ ký Ed25519 trên JSON chuẩn hóa (sắp xếp khóa, không khoảng trắng). Agent chỉ giữ khóa công khai, nên lấy được khóa cũng không ký được (khác với HMAC dùng chung khóa). Sai chữ ký thì agent giữ chính sách cũ và ghi sự cố.
 - Bằng chứng: `server/app/security/signing.py::PolicySigner`, `canonical_json`; `agent/ogk_agent/core/policy.py::verify_envelope`; `tests/unit/test_server_security.py::test_policy_signature_detects_tamper`; `tests/unit/test_agent_policy_tokens.py::test_agent_rejects_tampered_and_older_policy`; `tests/integration/test_01_03_sync.py::test_policy_with_tampered_signature_rejected`.
 - Rủi ro còn lại: khóa riêng được lưu dạng PEM không mã hóa tại `server/instance/policy_signing_key.pem`, nên chiếm được máy chủ là giả được chính sách. Chưa có cơ chế xoay vòng khóa ký.
 
@@ -263,7 +263,7 @@ Mô tả: trẻ rút mạng hoặc chặn máy chủ OGK để chờ chính sác
 - Phân loại: STRIDE T, D; tác nhân là trẻ; tài sản A3, A4.
 - Biện pháp: mặc định N = 7 ngày, chế độ fail-closed có giới hạn: vẫn áp quota, lịch và bộ lọc của chính sách lưu đệm; nhóm giáo dục và NT6 luôn mở. Khi hết hạn, agent ghi sự cố `policy_expired` một lần (gửi khi có mạng) và thông báo cho trẻ. Phương án `fail_open` (do phụ huynh tự chọn) tắt đồng thời khóa thời gian, lọc DNS và chặn ứng dụng, kèm thông báo đúng cho trẻ.
 - Bằng chứng: `agent/ogk_agent/runtime.py::expired`, `expired_limited`, `expired_fail_open`, `_check_expiry`; `dns/matcher.py::DomainMatcher.decide`; `tests/integration/test_p5_and_hardening.py::test_p5_fail_closed_limited_keeps_rules_but_opens_education`, `test_p5_fail_open_disables_all_enforcement`.
-- Rủi ro còn lại: nếu phụ huynh chọn `fail_open`, rút mạng N ngày là vượt được kiểm soát (QĐ5). Nhóm chốt mặc định là fail-closed có giới hạn (vẫn mở NT6 và nhóm giáo dục).
+- Rủi ro còn lại: nếu phụ huynh chọn `fail_open`, rút mạng N ngày là vượt được kiểm soát. Nhóm chốt mặc định là fail-closed có giới hạn (vẫn mở NT6 và nhóm giáo dục).
 
 #### T21. Proxy HTTP tùy chọn bị dùng để chặn bắt nội dung
 
@@ -319,7 +319,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 
 - V8.1 (phía máy khách). Bảo vệ dữ liệu lưu trên máy khách. Đáp ứng: DPAPI cho `token.bin`; ACL của `C:\ProgramData\OGK` chỉ cho SYSTEM và Administrators đọc, ghi, Users không có quyền; riêng `ipc\tray_token` cho Users quyền chỉ đọc; bộ đệm chính sách hỏng thì chuyển sang chính sách dự phòng thận trọng. Bằng chứng: `storage/secrets.py`, `install_agent_service.bat` bước 2, `ipc/local_api.py`, `core/policy.py::fallback_paired_policy`; `test_tray_token_in_separate_ipc_folder`, `test_tampered_cache_falls_back_to_conservative_policy`; thử trên máy ảo (`tests/results/m3_vuot_rao.md`). Trạng thái: Đạt.
 - V8.2.1. Header chống lưu đệm cho dữ liệu nhạy cảm. Đáp ứng: `Cache-Control: no-store` cho mọi đường dẫn `/api/v1`. Bằng chứng: `main.py::security_middleware`. Trạng thái: Đạt.
-- V8.3.1. Không đặt dữ liệu nhạy cảm trong URL. Đáp ứng: token nằm ở header; mã đăng nhập của trẻ nằm sau `#`; không có thông tin cá nhân trong query. Bằng chứng: `runtime.py::child_web_url`, QĐ8. Trạng thái: Đạt.
+- V8.3.1. Không đặt dữ liệu nhạy cảm trong URL. Đáp ứng: token nằm ở header; mã đăng nhập của trẻ nằm sau `#`; không có thông tin cá nhân trong query. Bằng chứng: `runtime.py::child_web_url`. Trạng thái: Đạt.
 - V8.3.2 và V8.3.8. Người dùng xóa và xuất được dữ liệu; dữ liệu tự xóa theo thời hạn. Đáp ứng: xuất CSV và PDF; "Xóa toàn bộ dữ liệu của con tôi" trên máy chủ và agent; xóa hẳn hồ sơ trẻ (cascade, kể cả bản ghi đồng ý và chính sách); tự xóa sau 90 ngày. Chưa có chức năng xóa tài khoản phụ huynh. Bằng chứng: `services/wipe_service.py`, `routers/parent.py::delete_child`, `jobs/retention.py`, `services/report_export.py`; `test_6_wipe_server_and_agent`, `test_delete_child_profile_requires_name_and_password`, `test_retention_purges_older_than_90_days`, `test_reports_shared_csv_pdf`. Trạng thái: Một phần.
 
 ### 3.8. Truyền thông (V9)
@@ -355,4 +355,4 @@ Các hướng xử lý dưới đây là đề xuất, chưa được thực hi�
 
 ## 5. Ghi chú về các test được trích dẫn
 
-Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, ảnh chụp cửa sổ kiểm thử là `tests/results/run_tests_window.png`. Các hạng mục "Cần kiểm chứng (Admin)" còn lại được thực hiện theo `docs/CHUA_KIEM_CHUNG.md` trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).
+Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, ảnh chụp cửa sổ kiểm thử là `tests/results/run_tests_window.png`. Các hạng mục "Cần kiểm chứng (Admin)" còn lại chỉ được thực hiện trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).

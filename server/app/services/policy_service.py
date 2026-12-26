@@ -38,7 +38,7 @@ SCHOOL_DAY = "".join(a if a == "1" else b for a, b in zip(_day(6, 7), _day(16, 2
 WEEKEND_DAY = _day(8, 21)
 SCHEDULE_TEMPLATES = {"school_day": SCHOOL_DAY, "weekend": WEEKEND_DAY, "all": ALL_ALLOWED_DAY}
 
-# Chính sách mặc định cho trẻ 6–11 tuổi (F2.4). Lập luận ở docs/QUYET_DINH_THIET_KE.md.
+# Chính sách mặc định cho trẻ 6–11 tuổi (F2.4). Lập luận ở docs/BaoCao.docx.
 DEFAULT_SETTINGS: dict = {
     "quota": {"weekday_min": 90, "weekend_min": 150},
     # Mặc định không giới hạn khung giờ (chỉ giới hạn tổng thời lượng); phụ huynh chọn mẫu

@@ -31,3 +31,4 @@ docs/src/_render_*
 docs/screenshots/*.png
 # Bản SVG trung gian của sơ đồ, công cụ dựng báo cáo tự ghi lại
 docs/src/img/*.svg
+docs/screenshots/_report.json
