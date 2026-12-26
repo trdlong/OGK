@@ -905,7 +905,7 @@ def ch_30_architecture(r: Report) -> None:
         ["Trang giải thích HTTP", "cổng 8081", "cổng 80"],
         ["Dữ liệu cục bộ", "`.\\.devdata\\` (không ACL)", "`C:\\ProgramData\\OGK\\`, ACL chỉ SYSTEM/Administrators; riêng `ipc\\` cho Users đọc"],
         ["Khóa máy", "Cửa sổ giả lập máy của trẻ (đặt `OGK_TRAY_FULLSCREEN=1` để phủ toàn màn hình khi quay video)",
-         "Lớp phủ toàn màn hình + `WTSDisconnectSession` dự phòng mỗi 5 giây"],
+         "Lớp phủ toàn màn hình + `WTSDisconnectSession` dự phòng nếu sau 12 giây lớp phủ không hiện"],
         ["Phát hiện khóa phiên", "Tray báo mỗi 5 giây", "Tray + `SERVICE_CONTROL_SESSIONCHANGE` + `WTSQuerySessionInformation`"],
         ["Trạng thái kiểm chứng", "Đã chạy thật trên một máy và trên hai máy (máy ảo)", "Đã cài, chạy và đo trên máy ảo; còn vài mục chưa thử (mục 10.6)"],
     ], widths=[3.2, 6.0, 6.8], caption="Hai chế độ chạy của OGK-Agent", size=10.5)
@@ -947,7 +947,7 @@ def ch_40_protocol(r: Report) -> None:
                               "giờ máy chủ, lệnh chờ. Lệch phiên bản → `GET /device/policy`",
          "`device.py::heartbeat`\n`sync/heartbeat.py::SyncLoop`\n`runtime.on_heartbeat`",
          "`test_1_pair_policy_heartbeat`\n`test_3b_command_still_arrives_via_heartbeat_without_ws`"],
-        ["P3 Lệnh khẩn", "Khóa ngay, mở khóa, cộng 15 phút qua WebSocket; mất WS thì nối lại với backoff 1→30 s, lệnh vẫn đến qua heartbeat; khử trùng theo `id`",
+        ["P3 Lệnh khẩn", "Khóa ngay hoặc sau 60 giây, mở khóa (giữ giới hạn hoặc đến hết hôm nay), cộng phút qua WebSocket; mất WS thì nối lại với backoff 1→30 s, lệnh vẫn đến qua heartbeat; khử trùng theo `id`",
          "`device.py::device_ws`\n`ws_hub.py`\n`sync/ws_client.py`", "`test_3_emergency_commands_under_5s`"],
         ["P4 Ngoại tuyến", "Áp chính sách cache, vẫn đếm giờ, đệm sự kiện trong SQLite; có mạng thì gửi lô (≤ 200/lô) với `idem_key` để không đếm trùng",
          "`storage/local_db.py`\n`sync/offline_queue.py`\n`event_service.ingest_events`",
@@ -995,7 +995,7 @@ def ch_50_data(r: Report) -> None:
         ["Đồng ý và ghép đôi", "`consents`, `pairing_codes`",
          "Ai, trẻ nào, phiên bản văn bản, SHA-256 văn bản, IP, thời điểm; mã ghép đôi (SHA-256), bản băm gỡ cài đặt",
          "Bằng chứng đồng ý giữ đến khi xóa hồ sơ; mã 10 phút"],
-        ["Chính sách và lệnh", "`policies`, `commands`", "Các phiên bản chính sách đã ký; lệnh lock/unlock/add_time/wipe và trạng thái xác nhận",
+        ["Chính sách và lệnh", "`policies`, `commands`", "Các phiên bản chính sách đã ký; lệnh lock/unlock/add_time/wipe, phản hồi yêu cầu (request_update) và trạng thái xác nhận",
          "Chính sách đến khi xóa hồ sơ; lệnh 90 ngày"],
         ["Dữ liệu sử dụng", "`events`, `daily_usage`", "Sự kiện 7 trường; tổng giây dùng máy mỗi ngày mỗi thiết bị", "90 ngày"],
         ["Tiếng nói của trẻ", "`child_requests`, `tasks`, `child_login_codes`",
@@ -1043,7 +1043,7 @@ def ch_60_impl(r: Report) -> None:
     r.h2("6.1. F1 — Quản lý thời gian")
     r.bullets([
         "**Đếm giờ (F1.3):** `core/timekeeper.py` tích lũy bằng `time.monotonic()` theo nhịp 1 giây, mỗi nhịp cộng tối đa 5 giây "
-        "(khoảng ngủ máy không bị tính), ghi SQLite mỗi 10 giây và khi dừng. Không đếm khi phiên khóa hoặc nhàn rỗi quá 300 giây "
+        "(khoảng ngủ máy không bị tính), ghi SQLite mỗi 10 giây và khi dừng. Không đếm khi chưa ghép đôi, đang ân hạn, phiên khóa hoặc nhàn rỗi quá 300 giây "
         "(Tray đo bằng `GetLastInputInfo` — chỉ lấy thời điểm, không đọc phím).",
         "**Quota và lịch (F1.1, F1.2):** `core/policy.py` chọn hạn mức ngày thường/cuối tuần theo giờ địa phương UTC+7; lịch là "
         "7 chuỗi × 48 ký tự `0/1`. Ngoài khung giờ khóa ngay tại ranh giới (có cảnh báo trước). Trên dashboard, lịch tô bằng kéo "
@@ -1065,7 +1065,7 @@ def ch_60_impl(r: Report) -> None:
         "(cache theo đường dẫn, kích thước, mtime — `apps/hashing.py`). Luật khớp theo mã băm hoặc tên; luật cho phép có mã băm thì "
         "bắt buộc khớp mã băm. Có danh sách tiến trình hệ thống không bao giờ kết thúc (gồm `taskmgr.exe`). Khi chặn: kết thúc tiến "
         "trình và Tray hiện cửa sổ \"Ứng dụng này đang tạm nghỉ\" kèm lý do và người đặt luật.",
-        "**DNS proxy (F2.3):** `dns/proxy.py` phục vụ UDP + TCP bằng dnslib, chuyển tiếp lên thượng nguồn có timeout 2 giây và cache "
+        "**DNS proxy (F2.3):** `dns/proxy.py` phục vụ UDP + TCP bằng dnslib, hỏi DNS thượng nguồn bằng UDP, quá 1,2 giây không ai trả lời thì hỏi lại bằng TCP, và cache "
         "theo TTL; máy con chỉ được nhớ địa chỉ tối đa 60 giây và bị xóa bộ nhớ DNS khi luật đổi, để luật chặn có hiệu lực sớm. `dns/matcher.py::DomainMatcher.decide` chuẩn hóa tên (chữ thường, dấu chấm cuối, IDN → punycode), khớp hậu tố "
         "theo nhãn (`a.b.example.com` khớp `example.com`, `notexample.com` thì không) theo thứ tự: canary DoH → máy chủ OGK → "
         "**NT6** → tạm nghỉ → danh sách cho phép → danh sách chặn → điểm cuối DoH → nhóm phân loại → mặc định \"chưa phân loại\". "
@@ -1079,7 +1079,7 @@ def ch_60_impl(r: Report) -> None:
         "proxy phân giải tên đích rồi trả bản ghi A.",
         "**DoH và đổi DNS (F2.6, F2.7):** `dns/doh.py` trả NXDOMAIN cho 16 điểm cuối DoH phổ biến và miền canary "
         "`use-application-dns.net`; `tools/browser_policy.bat` đặt chính sách tắt DoH cho Chrome/Edge/Firefox; `tools/dns_config.ps1` "
-        "đặt DNS card mạng về 127.0.0.1 và thêm quy tắc tường lửa chặn cổng 853 và cổng 53 tới DNS công cộng phổ biến. Biện pháp "
+        "đặt DNS card mạng về 127.0.0.1 và thêm quy tắc tường lửa chặn cổng 853, UDP 443 (QUIC) và cổng 53 tới DNS công cộng phổ biến. Biện pháp "
         "chính vẫn là tài khoản chuẩn không đổi được DNS. Phần đặt DNS đã chạy trên máy ảo; luật tường lửa và chính sách tắt DoH cũng đã thử ở đó (mục 10.6).",
         "**Proxy HTTP tùy chọn (F2.8):** `dns/http_proxy.py::HttpFilterProxy`, **mặc định tắt** (`--http-proxy`, cổng 8899). Với "
         "HTTP thường lọc theo đường dẫn; với HTTPS chỉ xét tên máy trong lệnh `CONNECT` rồi chuyển nguyên byte — **không giải mã "
@@ -1094,7 +1094,7 @@ def ch_60_impl(r: Report) -> None:
         "gì khi không có biểu tượng khay** (`collecting()` sai). Server (`event_service.ingest_events`) kiểm lại loại, subject và "
         "chống trùng bằng `idem_key`.",
         "**Báo cáo (F3.2, F3.3, NT5):** `report_service.build_report` tổng hợp thời lượng theo ngày/tuần, top 10 ứng dụng, top 10 "
-        "tên miền, số lần bị chặn — **cùng một hàm** phục vụ dashboard phụ huynh và trang \"Hôm nay em đã dùng gì\" của trẻ.",
+        "tên miền (bỏ chương trình và tên miền Windows tự chạy ngầm), số lần bị chặn — **cùng một hàm** phục vụ dashboard phụ huynh và trang \"Hôm nay em đã dùng gì\" của trẻ.",
         "**Xuất PDF/CSV (F3.6):** `report_export.py` dùng reportlab với phông Be Vietnam Pro đóng gói trong repo (OFL); CSV UTF-8 có BOM.",
         "**Lưu 90 ngày và xóa (F3.4), PRIVACY (F3.5):** xem mục 5.4; `docs/PRIVACY.md` và bản cho trẻ `docs/PRIVACY_CHO_EM.md`.",
         "**Nghỉ mắt 20-20-20 (F3.7):** `runtime._eye_break` nhắc nhẹ qua Tray sau mỗi 20 phút dùng liên tục, bật/tắt trong chính sách.",
@@ -1110,7 +1110,7 @@ def ch_60_impl(r: Report) -> None:
         "Dashboard hiện \"Đã lưu — đang chờ máy của con xác nhận (trong vòng 1 phút)…\" rồi cập nhật khi thiết bị xác nhận.",
         "**Toàn vẹn (F4.3):** chữ ký Ed25519 + kiểm phiên bản (mục 4.3).",
         "**Kiểm toán (F4.4):** `services/audit.py::record` chỉ thêm; API chỉ có GET. Trẻ xem bản diễn đạt lại, ví dụ \"Thứ Năm 12/11, "
-        "Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút\" (`friendly_text`), không thấy IP và các dòng đăng nhập.",
+        "Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút, cuối tuần từ 90 phút thành 120 phút\" (`friendly_text`), không thấy IP và các dòng đăng nhập.",
         "**Gỡ hợp pháp (F4.5):** `uninstall_agent.bat` hỏi mật khẩu phụ huynh, agent xác minh với server (giới hạn 5 lần/5 phút/IP) "
         "hoặc bằng bản băm Argon2id cục bộ khi ngoại tuyến, ghi sự kiện gỡ, thu hồi token, gỡ dịch vụ, khôi phục DNS và chính sách trình duyệt.",
         "**Tạm nghỉ (F4.6):** phụ huynh tạm dừng kiểm soát tối đa 120 phút; Tray hiện \"Bố/mẹ đang tạm tắt kiểm soát đến HH:MM\"; có ghi log.",
@@ -1251,7 +1251,7 @@ def ch_80_security(r: Report) -> None:
          "`test_tray_watchdog_relaunch_then_self_stop`\n`test_no_collection_without_tray_icon`"],
     ], widths=[1.2, 2.5, 7.1, 5.2], caption="Biện pháp bảo mật và bài kiểm thử tương ứng", size=9.5)
     r.p("Bổ sung: header bảo mật (CSP `default-src 'self'`, `X-Content-Type-Options`, `Referrer-Policy: no-referrer`, "
-        "`X-Frame-Options: DENY`, HSTS), giới hạn kích thước request 1 MB, phân trang mọi danh sách, rate limit toàn cục 600/phút/IP "
+        "`X-Frame-Options: DENY`, HSTS), giới hạn kích thước request 1 MB, phân trang danh sách yêu cầu và nhật ký, rate limit toàn cục 600/phút/IP "
         "và 20/phút/IP cho `/auth`, `/enroll`, `/child/login`.")
     r.h2("8.2. Hai kịch bản bắt buộc")
     r.h3("a) Chính trẻ là người tấn công")
@@ -1409,7 +1409,7 @@ def ch_A0_testing(r: Report) -> None:
     d0 = dr["default"]
     r.p("Bộ `tests/data/test_domains.csv` có đúng 50 tên miền (20 giáo dục, 10 giải trí, 8 mạng xã hội, 7 trò chơi, 5 điểm cuối DoH) "
         "và một tệp riêng 10 tên miền mô phỏng trung tính (`*.example`, `*.test`, `*.invalid`) cho nhóm \"không phù hợp\" — không có "
-        "tên miền người lớn nào. Tỉ lệ chặn tính trên tập \"cần chặn\" trong kịch bản đã hết ngân sách trò chơi "
+        "tên miền người lớn nào. Tỉ lệ chặn tính trên tập \"cần chặn\" trong kịch bản đã hết ngân sách trò chơi. "
         "Kết quả từ `tests/results/domain_filter_results.csv`:")
     r.table(["Kịch bản", "Số tên miền", "Cần chặn", "Đã chặn đúng", "Giáo dục bị chặn nhầm", "Được phép bị chặn nhầm"], [
         ["Hết ngân sách trò chơi", str(g["total"]), str(g["need_block"]), f"{g['blocked_ok']}/{g['need_block']}",
@@ -1592,7 +1592,7 @@ def ch_E0_appendix(r: Report) -> None:
     r.steps([
         "Máy Windows 10/11 có Python từ 3.11 trở lên. Nhấp đúp `setup.bat` để cài đặt.",
         "Nhấp đúp `run_demo.bat`, mở `https://localhost:8443`, tài khoản ở README.",
-        "Vào Trẻ và thiết bị, tạo mã ghép đôi, rồi nhập mã vào cửa sổ Agent. Đặt hạn mức 3 phút để xem cảnh báo, ân hạn, khóa máy và xin thêm giờ.",
+        "Vào Trẻ và thiết bị, tạo mã ghép đôi, rồi nhập mã ở cửa sổ \"Màn hình của em\". Đặt hạn mức 3 phút để xem cảnh báo, ân hạn, khóa máy và xin thêm giờ.",
         "Chạy kiểm thử: `run_tests.bat`. Dừng hệ thống: `stop_demo.bat`.",
     ])
     r.h3("C. Khai báo sử dụng AI")

@@ -105,10 +105,3 @@ Các trường hợp trên cho thấy kiểm thử tự động do AI viết kh�
 ### 3.5. Phần rà soát của nhóm
 
 Nhóm rà soát mã nguồn dashboard và chỉnh sửa năm hạng mục giao diện; rà soát các tệp `ws_client.py`, `local_api.py`, `home.py`; chạy bộ kiểm thử và chạy thử toàn bộ luồng sử dụng trên phiên bản tại thời điểm đó, kết quả đạt. Nhóm cũng rà soát, sửa các nội dung lỗi thời và cập nhật hình ảnh trong báo cáo đồ án, đồng thời đối chiếu tài liệu quyền riêng tư với giao diện. Báo cáo kỹ thuật mạng và mô hình đe dọa cũng được nhóm chỉnh sửa.
-
-Các nội dung sau được nhóm xác nhận trước khi nộp:
-
-- Chạy bộ kiểm thử của phiên bản nộp: [NHÓM ĐIỀN]
-- Cài đặt theo README và sử dụng thử các chức năng: [NHÓM ĐIỀN]
-- Rà soát mã nguồn máy chủ và các phần còn lại của agent: [NHÓM ĐIỀN]
-- Rà soát bảng phân loại tên miền: [NHÓM ĐIỀN]

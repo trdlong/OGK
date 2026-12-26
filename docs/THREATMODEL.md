@@ -4,12 +4,11 @@
 
 ### 1.1. Mục đích và quy ước
 
-Tài liệu này đáp ứng yêu cầu F5.8: phân tích STRIDE với ít nhất 8 mối đe dọa, trong đó bắt buộc có kịch bản "chính trẻ là người tấn công" và "sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn". Tài liệu cũng đáp ứng mục 11 của đặc tả: checklist OWASP ASVS, mỗi mục trỏ tới mã hoặc test.
+Tài liệu này đáp ứng yêu cầu F5.8: phân tích STRIDE với ít nhất 8 mối đe dọa, trong đó bắt buộc có kịch bản "chính trẻ là người tấn công" và "sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn". Tài liệu cũng đáp ứng yêu cầu về checklist OWASP ASVS ở mục 8 của đề bài, mỗi mục trỏ tới mã hoặc test.
 
 Quy ước:
 
 - Chỉ trích dẫn test có thật trong `tests/` (đã đối chiếu bằng `grep "def test_"`). Không ghi kết quả đo nào chưa chạy.
-- Hạng mục cần quyền Administrator hoặc máy ảo để kiểm chứng được ghi "Cần kiểm chứng (Admin)".
 - Phần "Rủi ro còn lại" nêu thẳng những gì OGK không chặn được.
 
 ### 1.2. Ranh giới tin cậy
@@ -276,7 +275,7 @@ Mô tả: proxy HTTP tùy chọn của OGK bị biến thành công cụ MITM.
 
 ## 3. Checklist OWASP ASVS 4.0 (mức 1 và 2, rút gọn)
 
-Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). Mỗi mục ghi theo thứ tự: mã ASVS và yêu cầu, cách OGK đáp ứng, bằng chứng (tệp hoặc test), trạng thái.
+Các trạng thái: Đạt, Một phần, Chưa. Mỗi mục ghi theo thứ tự: mã ASVS và yêu cầu, cách OGK đáp ứng, bằng chứng (tệp hoặc test), trạng thái.
 
 ### 3.1. Xác thực (V2)
 
@@ -337,7 +336,7 @@ Các trạng thái: Đạt, Một phần, Chưa, Cần kiểm chứng (Admin). M
 
 - V14.1 (bổ sung, F5.7). Cấu hình hệ điều hành an toàn: tài khoản của trẻ không phải Admin, thư mục cấu hình chỉ SYSTEM và Admin được ghi. Đáp ứng: `icacls` trong `install_agent_service.bat`; agent cảnh báo và ghi sự cố `admin_user_warning` nếu người dùng hiện tại thuộc nhóm Administrators. Bằng chứng: `runtime.py::start_services`; thử trên máy ảo (`tests/results/m3_vuot_rao.md`). Trạng thái: Đạt.
 - V14.2.1. Ghim phiên bản phụ thuộc. Đáp ứng: `server/requirements.txt`, `agent/requirements.txt` dùng `==`; dashboard có `dashboard/package-lock.json`. Bằng chứng: các tệp nêu trên. Trạng thái: Đạt.
-- V14.3.2. Tắt chế độ debug, không lộ thông tin thừa. Đáp ứng: không bật debug; lỗi trả về thông báo tiếng Việt chung; OpenAPI và Swagger UI công khai (đặc tả yêu cầu có OpenAPI). Bằng chứng: `main.py::create_app`. Trạng thái: Một phần.
+- V14.3.2. Tắt chế độ debug, không lộ thông tin thừa. Đáp ứng: không bật debug; lỗi trả về thông báo tiếng Việt chung; OpenAPI và Swagger UI công khai (để giảng viên và nhóm tra cứu API). Bằng chứng: `main.py::create_app`. Trạng thái: Một phần.
 - V14.4.3 đến V14.4.7. Header bảo mật: CSP, `nosniff`, `Referrer-Policy`, chống nhúng khung, HSTS. Đáp ứng: CSP từ `default-src 'self'` đến `frame-ancestors 'none'`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `X-Frame-Options: DENY`; `Permissions-Policy`; `Strict-Transport-Security: max-age=31536000` (không có `includeSubDomains` và preload vì không áp dụng được cho `localhost` và CA tự ký). Bằng chứng: `main.py::security_middleware`; `test_security_headers`. Trạng thái: Một phần (HSTS không preload).
 
 ## 4. Tổng hợp rủi ro còn lại cần ưu tiên xử lý
@@ -355,4 +354,4 @@ Các hướng xử lý dưới đây là đề xuất, chưa được thực hi�
 
 ## 5. Ghi chú về các test được trích dẫn
 
-Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, ảnh chụp cửa sổ kiểm thử là `tests/results/run_tests_window.png`. Các hạng mục "Cần kiểm chứng (Admin)" còn lại chỉ được thực hiện trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).
+Toàn bộ test nêu trong tài liệu này nằm trong `tests/unit/` và `tests/integration/`, chạy bằng `run_tests.bat` (hoặc `.venv\Scripts\python -m pytest`), không cần Internet và không cần quyền Admin. Tài liệu này không ghi kết quả chạy; kết quả lần chạy thật được lưu ở `tests/results/`, ảnh chụp cửa sổ kiểm thử là `tests/results/run_tests_window.png`. Các phép thử cần quyền Admin chỉ được thực hiện trên máy ảo, không thử trên trẻ em thật hay trên máy của người khác (C4).

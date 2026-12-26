@@ -181,7 +181,7 @@ Thời hạn lưu chung: đến khi phụ huynh xóa hồ sơ trẻ (mục 8.2).
 - `id`: khóa chính, nối mọi dữ liệu của trẻ. Đối tượng xem: nội bộ.
 - `parent_id`: trẻ thuộc phụ huynh nào; mọi truy vấn đều lọc theo cột này (`deps.py::owned_child`). Đối tượng xem: nội bộ.
 - `display_name` (AES-GCM): tên gọi ở nhà để phụ huynh phân biệt các con, hiển thị trên trang của em. Khuyến nghị dùng biệt danh, không cần họ tên đầy đủ. "Xóa toàn bộ dữ liệu" giữ lại hồ sơ để máy vẫn được bảo vệ. Đối tượng xem: phụ huynh, trẻ.
-- `birth_year` (không bắt buộc): gợi ý mức lọc theo độ tuổi, hiển thị "Sinh năm …" trên dashboard. Không lưu ngày và tháng sinh. Đối tượng xem: phụ huynh.
+- `birth_year` (không bắt buộc): giúp phụ huynh chọn mức lọc theo độ tuổi, hiển thị "Sinh năm …" trên dashboard. Hệ thống không tự đổi luật theo năm sinh. Không lưu ngày và tháng sinh. Đối tượng xem: phụ huynh.
 - `avatar`: tên hình đại diện trong bộ 12 hình có sẵn, hoặc `photo` nếu phụ huynh tự tải ảnh lên. Đối tượng xem: phụ huynh, trẻ.
 - `avatar_image` (AES-GCM, không bắt buộc, mặc định trống): ảnh đại diện phụ huynh tự tải lên để dễ phân biệt các con. Trình duyệt cắt vuông, thu nhỏ còn 256 px và vẽ lại trước khi gửi nên mất siêu dữ liệu EXIF (vị trí, kiểu máy); máy chủ từ chối ảnh còn EXIF và chỉ nhận PNG, JPEG, WebP tối đa 200 KB (`server/app/services/avatar_service.py`). Khuyến nghị dùng tranh con vẽ hoặc hình đồ vật thay cho ảnh mặt. Không gửi xuống agent, không gửi bên thứ ba. Thời hạn: đến khi chọn hình khác, "Xóa toàn bộ dữ liệu" (mục 8.1) hoặc xóa hồ sơ (mục 8.2). Đối tượng xem: phụ huynh, trẻ.
 - `created_at`: ngày tạo hồ sơ. Đối tượng xem: nội bộ.
@@ -198,7 +198,7 @@ Thời hạn lưu chung: đến khi hồ sơ trẻ bị xóa (mục 8.2). Thiế
 - `refresh_token_hash` (SHA-256): xác thực khi làm mới access token; được xoay vòng mỗi lần làm mới. Thời hạn: đặt về rỗng khi thu hồi thiết bị. Đối tượng xem: nội bộ.
 - `refresh_expires_at`: hạn của refresh token, 90 ngày kể từ lần cấp gần nhất (`device_service.issue_tokens`); quá hạn thì `device_service.refresh` từ chối và thiết bị phải ghép đôi lại (F5.4; migration `0002_han_refresh_token.py`; `tests/integration/test_p5_and_hardening.py::test_refresh_token_expires_after_90_days`). Thời hạn: ghi đè mỗi lần làm mới, đặt về rỗng khi thu hồi. Đối tượng xem: nội bộ.
 - `revoked`: danh sách thu hồi (gỡ thiết bị, gỡ cài đặt hợp pháp, máy được ghép lại, xóa hồ sơ trẻ; F5.4). Đối tượng xem: nội bộ.
-- `last_seen`: hiển thị trạng thái trực tuyến hoặc ngoại tuyến cho phụ huynh. Thời hạn: ghi đè mỗi heartbeat (60 giây). Đối tượng xem: phụ huynh.
+- `last_seen`: hiển thị trạng thái trực tuyến hoặc ngoại tuyến cho phụ huynh. Thời hạn: ghi đè mỗi heartbeat (60 giây, hoặc sớm hơn khi trạng thái máy thay đổi). Đối tượng xem: phụ huynh.
 - `policy_version_ack`: phiên bản chính sách máy đang áp dụng, để dashboard báo "đã áp dụng trên máy của con" (F4.2). Thời hạn: ghi đè mỗi heartbeat. Đối tượng xem: phụ huynh.
 - `state`: trạng thái hiện tại, gồm `active`, `grace`, `locked`, `paused`. Thời hạn: ghi đè mỗi heartbeat. Đối tượng xem: phụ huynh.
 - `used_today_sec`: số giây đã dùng trong ngày, hiển thị nhanh trên trang tổng quan. Thời hạn: ghi đè mỗi heartbeat, về 0 khi "xóa toàn bộ". Đối tượng xem: phụ huynh.
@@ -287,7 +287,7 @@ Thời hạn lưu chung: 90 ngày; "xóa toàn bộ" xóa các lệnh cũ của 
 
 - `id`: khóa chính; agent bỏ qua lệnh trùng `id` (lệnh có thể đến qua cả WebSocket và heartbeat). Đối tượng xem: nội bộ, agent.
 - `device_id`: gửi cho máy nào. Đối tượng xem: nội bộ.
-- `type`: `lock`, `unlock`, `add_time`, `wipe`, `request_update` hoặc `policy_update`. Đối tượng xem: agent.
+- `type`: `lock`, `unlock`, `add_time`, `wipe` hoặc `request_update`. Thông báo có luật mới (`policy_update`) được đẩy thẳng qua WebSocket, không lưu vào bảng này. Đối tượng xem: agent.
 - `payload_json`: tham số của lệnh, gồm số phút, tên người ra lệnh (`by`), tùy chọn `delay_sec` (hẹn khóa sau 60 giây), `scope` (`day` mở hết hôm nay hoặc `keep` giữ giới hạn khi mở khóa) và phản hồi yêu cầu (có lời nhắn của phụ huynh). Đối tượng xem: agent, sau đó trẻ qua thông báo trên Tray.
 - `status`: `pending`, `acked` hoặc `expired`, cho biết lệnh đã tới máy hay chưa; `expired` là lệnh mở khóa hoặc cộng giờ của hôm trước mà máy chưa kịp nhận. Đối tượng xem: phụ huynh.
 - `created_at`: thời điểm ra lệnh. Đối tượng xem: nội bộ.
@@ -379,7 +379,7 @@ Thư mục dữ liệu ở chế độ service là `C:\ProgramData\OGK`. ACL ch�
 ### 6.1. CSDL cục bộ `agent.db` (SQLite, `agent/ogk_agent/storage/local_db.py`)
 
 - Bảng `event_queue` (`idem_key`, `payload`, `created`). Nội dung: sự kiện theo đúng lược đồ 7 trường (cộng `idem_key`) đang chờ gửi; `payload` không chứa `device_id` và `child_id` vì máy chủ lấy từ token. Mục đích: hàng đợi ngoại tuyến (P4), ghi đĩa trước để không mất khi mất mạng hoặc tắt máy. Thời hạn: xóa ngay khi máy chủ xác nhận (`accepted`, `duplicate` hoặc `rejected`); xóa khi "xóa toàn bộ".
-- Bảng `usage` (`day`, `used_sec`, `groups`, `bonus_sec`). Nội dung: số giây đã dùng mỗi ngày, số giây theo nhóm ứng dụng (ví dụ trò chơi), số phút thưởng. Mục đích: đếm quota và ngân sách nhóm cả khi ngoại tuyến (F1.1, F1.6), không mất khi khởi động lại. Thời hạn: tối đa 14 ngày (`save_usage` tự xóa dữ liệu cũ hơn); xóa khi "xóa toàn bộ".
+- Bảng `usage` (`day`, `used_sec`, `groups`, `bonus_sec`). Nội dung: số giây đã dùng mỗi ngày, số giây theo nhóm ứng dụng (ví dụ trò chơi), số giây được cho thêm trong ngày. Mục đích: đếm quota và ngân sách nhóm cả khi ngoại tuyến (F1.1, F1.6), không mất khi khởi động lại. Thời hạn: tối đa 14 ngày (`save_usage` tự xóa dữ liệu cũ hơn); xóa khi "xóa toàn bộ".
 - Bảng `kv`, khóa `device_id` và `child_id`. Nội dung: định danh thiết bị và trẻ. Mục đích: gắn sự kiện và chính sách với đúng trẻ, từ chối chính sách của trẻ khác. Thời hạn: đến khi gỡ cài đặt.
 - `kv.policy_envelope`. Nội dung: chính sách đã ký gần nhất (nội dung và chữ ký). Mục đích: áp luật khi ngoại tuyến (P4, P5); chữ ký được kiểm lại mỗi lần khởi động. Nếu sai chữ ký (tệp bị sửa hoặc hỏng), agent dùng chính sách dự phòng thận trọng `core/policy.py::fallback_paired_policy()` (90/150 phút, chặn mạng xã hội và nhóm không phù hợp, NT6 luôn mở), ghi sự cố `policy_rejected` và tải lại chính sách thật ở lần đồng bộ kế tiếp. Thời hạn: ghi đè mỗi phiên bản mới; giữ đến khi gỡ cài đặt.
 - `kv.policy_pubkey`. Nội dung: khóa công khai Ed25519 của máy chủ, không phải bí mật. Mục đích: kiểm chữ ký chính sách (F4.3). Thời hạn: đến khi gỡ cài đặt.
@@ -456,7 +456,7 @@ Trẻ em là đối tượng được bảo vệ đặc biệt khi xử lý dữ
 
 1. Quyền biết mình đang được hỗ trợ: biểu tượng khay luôn hiện; thông báo xuất hiện mỗi lần khởi động; có trang "Ứng dụng này ghi nhận gì về em" (`dashboard/src/child/ChildApp.tsx::Privacy`) và bản chính sách dành cho trẻ `docs/PRIVACY_CHO_EM.md`.
 2. Quyền xem cùng bộ báo cáo phụ huynh xem: `routers/child.py::report` dùng chung `report_service.build_report` với dashboard phụ huynh (`test_reports_shared_csv_pdf`). Trẻ mở trang của mình bằng mã đăng nhập một lần, không cần mật khẩu (bảng `child_login_codes`, mục 4.14).
-3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Năm 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
+3. Quyền xem luật hiện tại, biết ai đã đổi luật và đổi lúc nào: `routers/child.py::child_audit` và `services/audit.py::friendly_text` (ví dụ "Thứ Năm 12/11, Mẹ đổi giờ chơi ngày thường từ 60 phút thành 90 phút, cuối tuần từ 90 phút thành 120 phút."). Trẻ không thấy IP và các dòng đăng nhập của phụ huynh.
 4. Quyền xin thêm giờ và báo chặn nhầm, luôn nhận được phản hồi: yêu cầu đi từ Tray qua `ipc/local_api.py` tới `POST /device/requests`; phụ huynh bắt buộc trả lời kèm lời nhắn (`RequestDecisionIn.message` tối thiểu 1 ký tự); phản hồi về Tray qua lệnh `request_update`.
 5. Quyền biết vì sao bị chặn và ai đặt luật: `dns/matcher.py::Decision.reason`, `apps/app_controller.py::AppVerdict.reason`, trang giải thích cục bộ và thông báo Tray (NT4).
 6. Quyền luôn liên hệ được trợ giúp: danh sách miễn chặn NT6 (`services/safelist.py`) được tra trước mọi luật chặn; màn hình khóa luôn hiển thị các số 111, 112, 113, 114, 115.
