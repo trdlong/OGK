@@ -48,9 +48,10 @@ def _beat(client, h, used=1200, remaining=4200, version=1):
 def test_bonus_gives_full_minutes_even_when_already_over_quota(paired):
     """Bố mẹ hạ hạn mức xuống dưới số đã dùng rồi cho thêm 15 phút: con phải có đủ 15 phút, không phải máy vẫn khóa."""
     _parent, _cid, agent = paired
-    agent.timekeeper.used_sec = 90 * 60 + 40 * 60  # đã dùng quá hạn mức 40 phút
+    quota = agent.policy.quota_minutes(agent.local_now())  # ngày thường và cuối tuần có hạn mức khác nhau
+    agent.timekeeper.used_sec = quota * 60 + 40 * 60  # đã dùng quá hạn mức 40 phút
     agent.handle_command({"id": 9001, "type": "add_time", "payload": {"minutes": 15}})
-    assert agent.timekeeper.remaining_sec(90) == pytest.approx(15 * 60, abs=2)
+    assert agent.timekeeper.remaining_sec(quota) == pytest.approx(15 * 60, abs=2)
 
 
 def test_saving_minute_is_not_charged_to_the_child(paired):
