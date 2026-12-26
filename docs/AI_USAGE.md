@@ -1,103 +1,114 @@
-# Khai báo sử dụng công cụ AI
+# Nhật ký sử dụng công cụ AI
 
-Đề bài yêu cầu nêu rõ ba điều: **phần nào** dùng AI, dùng **công cụ nào** và **đã kiểm chứng ra sao**. Tệp này trả lời lần lượt ba câu hỏi đó cho các phần có trong bản nộp.
+Tài liệu khai báo việc sử dụng công cụ AI trong đồ án OGK theo ba nội dung đề bài yêu cầu: phần việc có sử dụng AI, công cụ được sử dụng và cách kiểm chứng kết quả.
 
-**Tóm tắt:** gần như toàn bộ mã nguồn, bài kiểm thử và bản nháp tài liệu của OGK do AI viết theo yêu cầu của nhóm. Nhóm soạn yêu cầu, chốt các quyết định thiết kế, dùng thử, phát hiện lỗi, đăng nhập máy ảo và duyệt quyền quản trị khi đo. Bản nháp của tệp này cũng do AI viết.
+## 1. Mức độ sử dụng
 
-| Mục | Nội dung |
+Phần lớn mã nguồn, bài kiểm thử và bản nháp tài liệu của đồ án do AI tạo ra theo yêu cầu của nhóm, bao gồm cả bản nháp của tài liệu này. Vai trò của hai bên được phân định như sau:
+
+| Nội dung | AI | Nhóm |
+|---|---|---|
+| Yêu cầu và phạm vi | Đối chiếu với đề bài | Soạn mô tả yêu cầu, quyết định phạm vi |
+| Thiết kế | Đề xuất phương án, trình bày ưu và nhược điểm | Lựa chọn và chốt quyết định thiết kế |
+| Mã nguồn | Viết mã và sửa lỗi | Dùng thử, phát hiện lỗi, rà soát và chỉnh sửa |
+| Kiểm thử | Viết bài kiểm thử và công cụ đo | Chạy kiểm thử, cấp quyền quản trị khi đo trên máy ảo |
+| Tài liệu | Viết bản nháp, vẽ sơ đồ | Rà soát, sửa nội dung, quyết định phân công |
+
+## 2. Công cụ sử dụng
+
+| Công cụ | Mô hình | Phạm vi sử dụng |
+|---|---|---|
+| Claude Code (Anthropic) | Claude Opus 5.5 và Claude Opus 5.6 | Mã nguồn, bài kiểm thử, công cụ đo, tài liệu, rà soát lỗi |
+| Google Antigravity | Mô hình ngôn ngữ lớn tích hợp trong công cụ | Cải tiến giao diện và phần kết nối thời gian thực do Minh phụ trách |
+
+AI chạy lệnh trên máy phát triển bằng quyền người dùng thường. Các thao tác cần quyền quản trị do thành viên nhóm chấp thuận từng lần.
+
+## 3. Quá trình sử dụng theo giai đoạn
+
+### 3.1. Phân tích yêu cầu
+
+- Đầu vào: bản mô tả yêu cầu do nhóm soạn và tệp đề bài.
+- Kết quả của AI: danh sách yêu cầu và bảng đối chiếu yêu cầu, mã nguồn, kiểm thử tại [TRACEABILITY.md](TRACEABILITY.md).
+
+### 3.2. Thiết kế
+
+- Đầu vào: yêu cầu đã phân tích và các ràng buộc về quyền riêng tư của đề bài.
+- Kết quả của AI: kiến trúc ba thành phần, giao thức, mô hình đe dọa và các phương án thiết kế.
+- Quyết định của nhóm: ghi tại [QUYET_DINH_THIET_KE.md](QUYET_DINH_THIET_KE.md).
+
+### 3.3. Lập trình
+
+| Thành phần | Nội dung AI thực hiện |
 |---|---|
-| [1](#1-công-cụ-nào) | Công cụ nào |
-| [2](#2-phần-nào-và-đã-kiểm-chứng-ra-sao) | Phần nào và đã kiểm chứng ra sao |
-| [3](#3-lỗi-của-ai-do-nhóm-phát-hiện) | Lỗi của AI do nhóm phát hiện |
-| [4](#4-nhật-ký-theo-ngày) | Nhật ký theo ngày |
-| [5](#5-nguyên-tắc-khi-dùng-ai) | Nguyên tắc khi dùng AI |
-| [6](#6-việc-nhóm-tự-kiểm-chứng) | Việc nhóm tự kiểm chứng |
+| Máy chủ `server/` | API, xác thực, ghép đôi, chính sách ký số, mã hóa dữ liệu, xuất báo cáo |
+| Agent `agent/` | Tính thời gian, khóa máy, lọc DNS, chặn ứng dụng, dịch vụ Windows, giao diện của trẻ |
+| Dashboard `dashboard/` | Giao diện của phụ huynh, trang minh bạch của trẻ, giao diện sáng và tối |
+| Dữ liệu `server/data/categories.csv` | Bảng phân loại tên miền, lập theo hiểu biết của mô hình |
+| Công cụ `tools/` và tệp `.bat` | Cài đặt, khởi chạy, đo đạc, dựng tài liệu |
 
-## 1. Công cụ nào
+Google Antigravity được dùng cho năm cải tiến giao diện, chức năng duyệt yêu cầu tại trang Tổng quan, lịch tuần, cơ chế kết nối lại và giới hạn tần suất gọi API cục bộ.
 
-| Công cụ | Mô hình | Dùng khi nào | Dùng để làm gì |
-|---|---|---|---|
-| **Claude Code** (Anthropic) | Claude Opus 5.5, từ 22/12 là Claude Opus 5.6 | 16/11 đến 26/12/2026 | Viết mã nguồn, bài kiểm thử, công cụ đo và tài liệu; rà lỗi; đo trong máy ảo |
-| **Google Antigravity** | Mô hình ngôn ngữ lớn có sẵn trong công cụ | 21/12/2026 | Hoàn thiện giao diện và phần thời gian thực do Minh phụ trách |
+### 3.4. Kiểm thử và đo đạc
 
-**Đầu vào cho AI:** bản mô tả yêu cầu do nhóm soạn. Tệp đề bài được thêm vào ngày 22/11/2026, từ đó dùng để đối chiếu lại.
+- Kết quả của AI: 203 bài kiểm thử tự động, bộ công cụ đo hiệu năng, kịch bản thử các cách vượt kiểm soát trên máy ảo.
+- Phần nhóm thực hiện: đăng nhập máy ảo, chấp thuận quyền quản trị để cài đặt dịch vụ, bắt gói tin và đo các mục M1 đến M6.
 
-**Quyền của AI:** chạy lệnh trên máy phát triển bằng quyền người dùng thường. Việc cần quyền quản trị do thành viên nhóm bấm duyệt từng lần.
+### 3.5. Viết tài liệu
 
-## 2. Phần nào và đã kiểm chứng ra sao
+- Kết quả của AI: bản nháp báo cáo đồ án, báo cáo kỹ thuật mạng, chính sách quyền riêng tư, mô hình đe dọa, đặc tả giao thức và README.
+- Phần nhóm thực hiện: rà soát, chỉnh sửa nội dung, cung cấp thông tin phân công và đóng góp.
 
-Cột "Kiểm chứng bằng cách chạy" ghi kết quả máy chạy ra; tệp kết quả gốc được lưu trong `tests/results/`, trừ lần gửi dữ liệu lạ chỉ ghi lại con số. Cột "Thành viên xác nhận" là phần người trong nhóm tự kiểm tra.
+## 4. Phương pháp và kết quả kiểm chứng
 
-### 2.1. Mã nguồn
+| Sản phẩm | Phương pháp kiểm chứng | Kết quả |
+|---|---|---|
+| Toàn bộ mã nguồn | Kiểm thử tự động | 203/203 đạt, gồm 126 kiểm thử đơn vị và 77 kiểm thử tích hợp |
+| Máy chủ | Gửi 2.880 yêu cầu có dữ liệu bất thường tới các API | Không có lỗi 5xx |
+| Agent | Cài đặt dưới dạng dịch vụ trên máy ảo Windows, thử các cách vượt kiểm soát | Kết quả tại [m3_vuot_rao.md](../tests/results/m3_vuot_rao.md) |
+| Dashboard | Chụp 109 ảnh ở ba kích thước màn hình, hai chế độ sáng và tối | Không có lỗi console, không có kết nối ra bên ngoài |
+| Bảng phân loại tên miền | Thử với bộ 50 tên miền | Phân loại đúng 100%, không chặn nhầm |
+| Tệp cài đặt | Chạy `setup.bat` trên bản tải mới | Cài đặt hoàn tất sau 69 giây trên máy phát triển, máy chủ hoạt động và đăng nhập được |
+| Số liệu trong báo cáo | Đọc trực tiếp từ tệp kết quả đo | Tệp gốc lưu tại [tests/results](../tests/results) |
+| Tài liệu kỹ thuật | Đối chiếu với mã nguồn | Các điểm sai lệch đã được sửa (QĐ16) |
+| Viện dẫn pháp luật | Thành viên nhóm kiểm chứng | Luật 91/2025/QH15 (Điều 24) và Nghị định 356/2025/NĐ-CP đã được kiểm chứng |
 
-| Phần | AI làm gì | Kiểm chứng bằng cách chạy | Thành viên xác nhận |
-|---|---|---|---|
-| **Máy chủ** `server/` | Viết toàn bộ | Bài kiểm thử tích hợp; gửi 2.880 yêu cầu dữ liệu lạ tới mọi API, không có lỗi 5xx | [NHÓM ĐIỀN] |
-| **OGK trên máy con** `agent/` | Viết toàn bộ | Cài làm dịch vụ trong máy ảo Windows từ 21/12; đo và thử vượt rào ngày 23/12; diễn thử lại ngày 25/12 | Minh rà `ws_client.py`, `local_api.py`, `home.py` và chạy thử trọn luồng, đạt 5/5 (21/12). Phần còn lại: [NHÓM ĐIỀN] |
-| **Trang quản lý** `dashboard/` | Viết toàn bộ | Chụp 109 ảnh ở ba cỡ màn hình, sáng và tối, qua 8 vòng sửa | Minh rà mã, sửa 5 hạng mục giao diện, kiểm 109 ảnh: không lỗi console, không kết nối ra ngoài (21/12) |
-| **Bài kiểm thử** `tests/` | Viết toàn bộ | 203/203 đạt (126 đơn vị, 77 tích hợp) | Minh chạy bộ kiểm thử, đạt 125/125 ở bản ngày 21/12. Bản 203 bài: [NHÓM ĐIỀN] |
-| **Bảng phân loại trang web** `server/data/categories.csv` | Lập danh sách theo hiểu biết của mô hình | Bộ 50 tên miền thử: đúng 100%, không chặn nhầm | [NHÓM ĐIỀN] |
-| **Công cụ và tệp `.bat`** | Viết toàn bộ | `setup.bat` chạy trên bản tải mới; tệp `.bat` qua `tools/check_bat.py` | Minh chạy 5 công cụ chụp ảnh, kiểm thử và dựng báo cáo (21/12) |
+Các nội dung chưa kiểm chứng được liệt kê tại [CHUA_KIEM_CHUNG.md](CHUA_KIEM_CHUNG.md).
 
-### 2.2. Tài liệu
+## 5. Lỗi của AI do nhóm phát hiện
 
-| Tài liệu | AI làm gì | Kiểm chứng ra sao | Thành viên xác nhận |
-|---|---|---|---|
-| `docs/BaoCao.docx` | Viết nháp, vẽ sơ đồ, chèn ảnh | Số liệu đọc thẳng từ `tests/results/` | Minh sửa 12 điểm lỗi thời (21/12) và cập nhật ảnh, nội dung (25/12). Phân công do nhóm quyết định |
-| `docs/BaoCaoKyThuatMang.pdf` | Viết nháp, viết bộ đo, đo và chụp gói tin | Mọi số đo là số chạy thật, có tệp gốc `m1_*`, `m3_*`, `m4/`, `m5_m6_*` | Bảo sửa ngày 25/12 |
-| `docs/PRIVACY.md`, `docs/PRIVACY_CHO_EM.md` | Viết nháp | Đối chiếu với các cột dữ liệu trong mã nguồn | Minh đối chiếu bản cho trẻ với giao diện (21/12), bổ sung `PRIVACY.md` (25/12) |
-| `docs/THREATMODEL.md` | Viết nháp | Đối chiếu với mã nguồn, sửa các điểm lệch (QĐ16) | Bảo sửa ngày 25/12 |
-| `docs/GIAO_THUC.md` | Viết nháp | Đối chiếu với mã nguồn, sửa các điểm lệch (QĐ16) | [NHÓM ĐIỀN] |
-| `README.md` và các tài liệu còn lại | Viết nháp | Làm theo README trên bản tải mới: cài xong sau 69 giây trên máy phát triển, máy chủ chạy và đăng nhập được | [NHÓM ĐIỀN] |
+Các lỗi dưới đây không bị kiểm thử tự động phát hiện tại thời điểm đó, chỉ bộc lộ khi nhóm sử dụng thực tế. Sau mỗi lần sửa, toàn bộ bài kiểm thử được chạy lại.
 
-## 3. Lỗi của AI do nhóm phát hiện
+| Hiện tượng | Nguyên nhân | Cách khắc phục |
+|---|---|---|
+| Trang vừa bị chặn vẫn truy cập được | Windows còn lưu địa chỉ cũ trong bộ nhớ đệm DNS | Xóa bộ nhớ đệm DNS khi nhận chính sách mới |
+| Truy cập lại trang bị chặn thì không còn thông báo | Agent bỏ qua tên miền vừa được thông báo | Thông báo ở mỗi lần truy cập |
+| Mất biểu tượng OGK khi chuyển tài khoản Windows | Giao diện chỉ khởi động ở phiên đăng nhập đầu tiên | Theo dõi phiên đang hoạt động và khởi động lại giao diện (QĐ25) |
+| Một trang bị chặn sinh nhiều cửa sổ thông báo | Mỗi tên miền phụ tạo một thông báo riêng | Gộp thành một thông báo (QĐ23) |
+| Lệnh khóa máy đưa trẻ về màn hình đăng nhập | Agent ngắt phiên Windows trước khi màn hình khóa hiển thị | Chỉ ngắt phiên khi màn hình khóa không hiển thị được |
+| Thiết bị vừa ghép đôi đã có thời gian sử dụng | Bộ đếm giữ số liệu của hồ sơ trước | Đặt lại bộ đếm khi ghép đôi (QĐ18) |
 
-Các lỗi dưới đây qua được bài kiểm thử tự động lúc đó, chỉ lộ ra khi nhóm dùng thử thật. Sau mỗi lần sửa đều chạy lại toàn bộ bài kiểm thử.
+Các trường hợp trên cho thấy kiểm thử tự động do AI viết không thay thế được việc sử dụng thử trong điều kiện thực tế.
 
-| Ngày | Nhóm thấy gì | Nguyên nhân | Đã sửa |
-|---|---|---|---|
-| 22/12 | Vừa chặn một trang mà vẫn vào được | Windows còn nhớ địa chỉ cũ của trang | Xóa bộ nhớ DNS ngay khi có luật mới |
-| 22/12 | Mở lại trang bị chặn thì không còn thông báo | OGK không báo lại cho trang vừa báo | Báo mỗi lần mở trang |
-| 24/12 | Chuyển từ tài khoản bố mẹ sang tài khoản con thì mất biểu tượng OGK | Biểu tượng chỉ mở ở phiên đăng nhập đầu | Theo dõi và mở lại theo phiên đang dùng (QĐ25) |
-| 24/12 | Mở YouTube bị chặn thì hiện liên tiếp nhiều cửa sổ | Mỗi địa chỉ phụ của trang tạo một thông báo | Gộp thành một cửa sổ (QĐ23) |
-| 24/12 | Bấm Khóa máy thì con bị đẩy ra màn hình đăng nhập | OGK ngắt phiên Windows trước khi màn khóa kịp hiện | Chờ màn khóa hiện lên, chỉ ngắt phiên khi màn khóa không hiện được |
-| 25/12 | Vừa ghép đôi đã có sẵn số phút đã dùng | Bộ đếm giữ lại số của hồ sơ cũ | Bắt đầu đếm từ 0 khi ghép đôi (QĐ18) |
+## 6. Nguyên tắc sử dụng
 
-## 4. Nhật ký theo ngày
+- Không tạo số liệu giả. Số liệu đo được lấy từ kết quả chạy thực tế; phép thử chưa thực hiện được ghi rõ là chưa thực hiện.
+- Không dùng AI để quyết định phân công, tỉ lệ đóng góp và nội dung xác nhận của thành viên.
+- Không sử dụng viện dẫn pháp luật chưa được kiểm chứng.
+- Không thử nghiệm trên trẻ em. Chỉ sử dụng thiết bị của nhóm, máy ảo và dữ liệu mẫu có gắn nhãn.
 
-| Ngày | Công cụ | Việc AI làm | Kết quả kiểm tra |
-|---|---|---|---|
-| 16/11 | Claude Code | Khung dự án, máy chủ, đăng nhập, ghép đôi, chính sách ký số, đếm giờ, lọc DNS, chặn ứng dụng | Bài kiểm thử viết cùng mã |
-| 17/11 | Claude Code | Cửa sổ trên máy con, trang quản lý, xóa dữ liệu, xuất báo cáo, tệp cài dịch vụ, đo M4, tài liệu quyền riêng tư và mối đe dọa | Chạy thử trọn luồng đạt |
-| 20/11 | Claude Code | Bản đầu của báo cáo Word; "Màn hình của em"; máy con quay về chưa ghép đôi khi bị gỡ (QĐ17 đến QĐ19) | 97 bài kiểm thử |
-| 05/12 và 06/12 | Claude Code | Giao diện xanh dương sáng và tối, làm lại hệ thống nút; sửa tường lửa chặn nhầm DNS của chính OGK (QĐ20 đến QĐ22) | Có bài kiểm thử cho phần tường lửa |
-| 10/12 | Claude Code | Nhật ký cho trẻ dễ đọc, tách phiên đăng nhập của bố mẹ và của trẻ, chặn web thật khi demo trên một máy, viết lại README | |
-| 21/12 | Google Antigravity | 5 cải tiến giao diện, duyệt yêu cầu ngay trên Tổng quan, lịch tuần chia 4 buổi, máy con kết nối lại nhanh hơn, giới hạn số lần gọi API cục bộ | 125/125 đạt, chạy thử trọn luồng đạt |
-| 22/12 | Claude Code | Sơ đồ thiết kế và đối chiếu điều khoản luật cho báo cáo, đo khi mất kết nối, logo và ảnh đại diện, sửa lỗi chặn web nhóm phát hiện | 145/145 đạt, thử lại bằng Edge |
-| 23/12 | Claude Code | Rà toàn bộ mã nguồn hai vòng, sửa khoảng 30 lỗi; ngắt trang đang mở khi vừa bị chặn; đo M1 đến M6 trong máy ảo và viết báo cáo mạng | 179/179 đạt, kết quả gốc trong `tests/results/` |
-| 24/12 | Claude Code | Sửa lỗi biểu tượng và cửa sổ chặn, làm lại màn khóa, nút Mở khóa hỏi bố mẹ muốn mở kiểu nào, giờ cho thêm tính vào hạn mức hôm đó | 197/197 đạt, thử lại một phần trong máy ảo |
-| 25/12 | Claude Code | Diễn thử toàn bộ chức năng và sửa lỗi thấy được (QĐ26); khóa sau 60 giây hoặc khóa ngay; đếm giờ từ lúc ghép đôi; báo cáo thêm mục các phần làm thêm; sắp xếp lại README; bỏ ảnh không dùng | 203/203 đạt |
-| 26/12 | Claude Code | Viết lại tệp khai báo này | |
+## 7. Xác nhận của nhóm
 
-Chi tiết từng thay đổi nằm trong lịch sử commit và [Quyết định thiết kế](QUYET_DINH_THIET_KE.md).
-
-## 5. Nguyên tắc khi dùng AI
-
-| Nguyên tắc | Cách làm |
-|---|---|
-| **Không bịa số liệu** | Số đo trong tài liệu lấy từ tệp kết quả thật, có ghi điều kiện đo. Phép thử chưa chạy thì ghi rõ là chưa chạy, xem [Những gì chưa kiểm chứng](CHUA_KIEM_CHUNG.md) |
-| **Không làm thay phần của nhóm** | Phân công, phần trăm đóng góp và các ô xác nhận của thành viên do nhóm quyết định |
-| **Không tự khẳng định pháp luật** | Viện dẫn chưa đối chiếu thì gắn nhãn chờ kiểm chứng, đối chiếu xong mới bỏ nhãn. Luật 91/2025/QH15 (Điều 24) và Nghị định 356/2025/NĐ-CP được nhóm kiểm chứng ngày 19/12/2026 |
-| **Không thử trên trẻ em thật** | Chỉ dùng máy của nhóm và máy ảo. Dữ liệu mẫu có gắn nhãn |
-
-## 6. Việc nhóm tự kiểm chứng
-
-| Việc | Kết quả |
-|---|---|
-| Kiểm chứng viện dẫn pháp luật và tên miền Tổng đài 111 | Đã làm ngày 19/12/2026 |
-| Chốt các quyết định thiết kế | Đã làm ngày 19/12/2026 |
-| Chạy bộ kiểm thử và chụp ảnh kết quả | Minh chạy ngày 21/12/2026, đạt 125/125 |
-| Đăng nhập máy ảo, duyệt quyền quản trị để cài dịch vụ và đo M1 đến M6 | Đã làm ngày 23/12/2026. Chưa thử khởi động từ USB |
-| Đọc và giải thích được từng phần mã nguồn | [NHÓM ĐIỀN] |
-| Tự chạy `setup.bat`, `run_demo.bat` và đi hết các chức năng bằng tay | [NHÓM ĐIỀN] |
-| Rà bảng phân loại trang web | [NHÓM ĐIỀN] |
+| Nội dung | Người thực hiện | Kết quả |
+|---|---|---|
+| Rà soát dashboard, chỉnh sửa năm hạng mục giao diện | Minh | Hoàn thành |
+| Rà soát `ws_client.py`, `local_api.py`, `home.py` và chạy thử toàn bộ luồng | Minh | Đạt 5/5 |
+| Chạy bộ kiểm thử | Minh | Đạt 125/125 ở phiên bản tại thời điểm rà soát |
+| Rà soát và cập nhật báo cáo đồ án | Minh | Sửa 12 điểm, bổ sung nội dung và hình ảnh |
+| Đối chiếu tài liệu quyền riêng tư với giao diện | Minh | Hoàn thành |
+| Chỉnh sửa báo cáo kỹ thuật mạng và mô hình đe dọa | Bảo | Hoàn thành |
+| Chốt quyết định thiết kế, kiểm chứng viện dẫn pháp luật | Nhóm | Hoàn thành |
+| Chạy bộ kiểm thử phiên bản cuối (203 bài) | [NHÓM ĐIỀN] | [NHÓM ĐIỀN] |
+| Cài đặt theo README và sử dụng thử các chức năng | [NHÓM ĐIỀN] | [NHÓM ĐIỀN] |
+| Rà soát mã nguồn máy chủ và các phần còn lại của agent | [NHÓM ĐIỀN] | [NHÓM ĐIỀN] |
+| Rà soát bảng phân loại tên miền | [NHÓM ĐIỀN] | [NHÓM ĐIỀN] |
+| Đọc hiểu và giải thích được mã nguồn thuộc phần phụ trách | [NHÓM ĐIỀN] | [NHÓM ĐIỀN] |
