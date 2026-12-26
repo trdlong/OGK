@@ -18,7 +18,7 @@ Nhóm cung cấp cho AI bản mô tả yêu cầu và tệp đề bài. Từ đ�
 
 Ở phần agent, AI viết bộ đếm thời gian, cơ chế phát hiện thay đổi đồng hồ hệ thống, chức năng khóa máy, bộ lọc DNS, chức năng nhận diện và chặn ứng dụng, đồng bộ với máy chủ, dịch vụ Windows và giao diện trên máy của trẻ.
 
-Ở phần dashboard, AI viết giao diện dành cho phụ huynh và các trang minh bạch dành cho trẻ, bao gồm chế độ sáng, chế độ tối và bố cục cho điện thoại. Một số cải tiến giao diện, chức năng duyệt yêu cầu tại trang Tổng quan, lịch tuần, cơ chế kết nối lại và giới hạn tần suất gọi API cục bộ được thực hiện bằng công cụ AI thứ hai, do Minh phụ trách.
+Ở phần dashboard, AI viết giao diện dành cho phụ huynh và các trang minh bạch dành cho trẻ, bao gồm chế độ sáng, chế độ tối và bố cục cho điện thoại. Một số cải tiến giao diện, chức năng duyệt yêu cầu tại trang Tổng quan, lịch tuần, cơ chế kết nối lại và giới hạn tần suất gọi API cục bộ được nhóm thực hiện bằng công cụ AI thứ hai, trình bày tại mục 2.2.
 
 Bảng phân loại tên miền `server/data/categories.csv` được AI lập theo hiểu biết của mô hình, không sao chép từ một danh sách có sẵn. Vì vậy bảng này có thể thiếu tên miền hoặc phân loại chưa phù hợp với quan điểm của từng gia đình. Phụ huynh có thể điều chỉnh trên dashboard.
 
@@ -44,7 +44,7 @@ Công cụ này đọc được mã nguồn của dự án, chỉnh sửa tệp 
 
 ### 2.2. Google Antigravity
 
-Google Antigravity là môi trường lập trình của Google có tích hợp mô hình ngôn ngữ lớn. Minh sử dụng công cụ này cho phần giao diện và kết nối thời gian thực đã nêu ở mục 1.2.
+Google Antigravity là môi trường lập trình của Google có tích hợp mô hình ngôn ngữ lớn. Nhóm sử dụng công cụ này cho phần giao diện và kết nối thời gian thực đã nêu ở mục 1.2.
 
 ### 2.3. Giới hạn áp dụng cho công cụ AI
 
@@ -102,13 +102,11 @@ Lỗi thứ sáu: thiết bị vừa ghép đôi đã có sẵn thời gian sử
 
 Các trường hợp trên cho thấy kiểm thử tự động do AI viết không thay thế được việc sử dụng thử trong điều kiện thực tế.
 
-### 3.5. Phần rà soát của từng thành viên
+### 3.5. Phần rà soát của nhóm
 
-Minh rà soát mã nguồn dashboard và chỉnh sửa năm hạng mục giao diện; rà soát các tệp `ws_client.py`, `local_api.py`, `home.py`; chạy bộ kiểm thử và chạy thử toàn bộ luồng sử dụng trên phiên bản tại thời điểm đó, kết quả đạt. Minh cũng rà soát, sửa các nội dung lỗi thời và cập nhật hình ảnh trong báo cáo đồ án, đồng thời đối chiếu tài liệu quyền riêng tư với giao diện.
+Nhóm rà soát mã nguồn dashboard và chỉnh sửa năm hạng mục giao diện; rà soát các tệp `ws_client.py`, `local_api.py`, `home.py`; chạy bộ kiểm thử và chạy thử toàn bộ luồng sử dụng trên phiên bản tại thời điểm đó, kết quả đạt. Nhóm cũng rà soát, sửa các nội dung lỗi thời và cập nhật hình ảnh trong báo cáo đồ án, đồng thời đối chiếu tài liệu quyền riêng tư với giao diện. Báo cáo kỹ thuật mạng và mô hình đe dọa cũng được nhóm chỉnh sửa.
 
-Bảo chỉnh sửa báo cáo kỹ thuật mạng và mô hình đe dọa.
-
-Các nội dung sau được thành viên nhóm xác nhận trước khi nộp:
+Các nội dung sau được nhóm xác nhận trước khi nộp:
 
 - Chạy bộ kiểm thử của phiên bản nộp: [NHÓM ĐIỀN]
 - Cài đặt theo README và sử dụng thử các chức năng: [NHÓM ĐIỀN]
