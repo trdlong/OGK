@@ -6,8 +6,8 @@ Hệ thống hỗ trợ phụ huynh quản lý việc sử dụng máy tính Win
 
 1. [Tổng quan](#1-tổng-quan)
 2. [Yêu cầu và cài đặt](#2-yêu-cầu-và-cài-đặt)
-3. [Triển khai trên máy thật và máy ảo (khuyến nghị)](#3-triển-khai-trên-máy-thật-và-máy-ảo-khuyến-nghị)
-4. [Triển khai trên một máy](#4-triển-khai-trên-một-máy)
+3. [Cài đặt nhanh trên một máy](#3-cài-đặt-nhanh-trên-một-máy)
+4. [Triển khai đầy đủ trên máy thật và máy ảo](#4-triển-khai-đầy-đủ-trên-máy-thật-và-máy-ảo)
 5. [Sử dụng các chức năng](#5-sử-dụng-các-chức-năng)
 6. [Cấu trúc dự án](#6-cấu-trúc-dự-án)
 7. [Kiểm thử](#7-kiểm-thử)
@@ -64,19 +64,39 @@ Mật khẩu:  OgkDemo@2026
 
 Hệ thống hỗ trợ hai cách triển khai:
 
-| Tiêu chí | Máy thật và máy ảo (mục 3) | Một máy (mục 4) |
+| Tiêu chí | Một máy (mục 3) | Máy thật và máy ảo (mục 4) |
 |---|---|---|
-| Hình thức chạy agent | Dịch vụ Windows | Tiến trình thường |
-| Lọc tên miền trên trình duyệt | Có | Không |
-| Khóa toàn màn hình | Có | Không, hiển thị dạng cửa sổ |
-| Phân quyền giữa phụ huynh và trẻ | Có | Không |
-| Quyền Administrator | Cần trên máy ảo | Không cần |
+| Hình thức chạy agent | Tiến trình thường | Dịch vụ Windows |
+| Lọc tên miền trên trình duyệt | Không | Có |
+| Khóa toàn màn hình | Không, hiển thị dạng cửa sổ | Có |
+| Phân quyền giữa phụ huynh và trẻ | Không | Có |
+| Quyền Administrator | Không cần | Cần trên máy ảo |
+| Chuẩn bị trước | Không | Máy ảo Windows có hai tài khoản |
 
-## 3. Triển khai trên máy thật và máy ảo (khuyến nghị)
+## 3. Cài đặt nhanh trên một máy
 
-Cách triển khai này phản ánh đúng điều kiện sử dụng thực tế: máy của phụ huynh và máy của trẻ là hai máy riêng biệt, kết nối qua mạng.
+Cách này không yêu cầu quyền Administrator và phù hợp để cài đặt, sử dụng thử trong thời gian ngắn. Trình duyệt đóng vai trò máy của phụ huynh, cửa sổ "Màn hình của em" đóng vai trò máy của trẻ.
 
-### 3.1. Mô hình
+1. Hoàn thành mục 2.
+2. Chạy `run_demo.bat`. Máy chủ, agent, dashboard và giao diện của trẻ được khởi động tự động. Hai cửa sổ lệnh "OGK Server" và "OGK Agent (dev)" cần được duy trì trong quá trình sử dụng.
+3. Trình duyệt mở https://localhost:8443. Tại cảnh báo chứng chỉ tự ký, chọn "Advanced", "Proceed", sau đó đăng nhập bằng tài khoản ở mục 2.
+4. Tại trang "Trẻ và thiết bị", chọn "Thêm trẻ", sau đó chọn "Tạo mã ghép đôi".
+5. Trên cửa sổ "Màn hình của em", chọn "Nhập mã ghép đôi" và nhập mã.
+6. Sử dụng các chức năng theo mục 5. Khi kết thúc, chạy `stop_demo.bat`.
+
+Cấu hình DNS của máy được giữ nguyên nên bộ lọc tên miền không áp dụng cho trình duyệt. Để lọc trực tiếp trên trình duyệt, sử dụng cách triển khai ở mục 4. Có thể kiểm tra riêng bộ lọc bằng lệnh sau khi hệ thống đã dừng:
+
+```
+.venv\Scripts\python tools\dns_dev_check.py
+```
+
+Kết quả: `www.facebook.com` trả về `127.0.0.1` (bị chặn), `olm.vn` trả về địa chỉ thật (được phép).
+
+## 4. Triển khai đầy đủ trên máy thật và máy ảo
+
+Cách triển khai này phản ánh đúng điều kiện sử dụng thực tế: máy của phụ huynh và máy của trẻ là hai máy riêng biệt, kết nối qua mạng. Máy ảo Windows cần được chuẩn bị trước theo mục 4.2; thời gian chuẩn bị không thuộc thời gian cài đặt OGK.
+
+### 4.1. Mô hình
 
 ```
         MÁY THẬT (phụ huynh)                      MÁY ẢO (trẻ)
@@ -96,7 +116,7 @@ Máy ảo có hai tài khoản Windows, tương ứng với hai mức quyền:
 
 Việc tách hai tài khoản là điều kiện bảo mật của hệ thống. Tài khoản chuẩn không có quyền dừng dịch vụ, thay đổi DNS hoặc sửa tệp của OGK. Nếu trẻ sử dụng tài khoản Administrator, các biện pháp kiểm soát có thể bị vô hiệu hóa. Tên tài khoản có thể đặt tùy ý.
 
-### 3.2. Chuẩn bị máy ảo
+### 4.2. Chuẩn bị máy ảo
 
 1. Trên máy thật, bật Hyper-V tại "Turn Windows features on or off" và khởi động lại. Hyper-V có trên Windows bản Pro, Enterprise và Education.
 2. Trong Hyper-V Manager, tạo máy ảo Generation 2, bộ nhớ tối thiểu 4 GB, card mạng "Default Switch", cài đặt Windows 10 hoặc 11. Windows 11 yêu cầu bật TPM trong phần "Security" của máy ảo.
@@ -105,7 +125,7 @@ Việc tách hai tài khoản là điều kiện bảo mật của hệ thống.
 5. Đăng nhập `bo-me`, cài đặt Python cho tất cả người dùng.
 6. Tạo checkpoint để có thể khôi phục trạng thái ban đầu.
 
-### 3.3. Cấu hình máy chủ trên máy thật
+### 4.3. Cấu hình máy chủ trên máy thật
 
 1. Hoàn thành mục 2.
 2. Chạy `ipconfig` và ghi lại địa chỉ IPv4 của "vEthernet (Default Switch)", ví dụ 172.20.112.1.
@@ -119,7 +139,7 @@ Việc tách hai tài khoản là điều kiện bảo mật của hệ thống.
 5. Truy cập https://localhost:8443. Tại cảnh báo chứng chỉ tự ký, chọn "Advanced", "Proceed", sau đó đăng nhập.
 6. Tại trang "Trẻ và thiết bị", chọn "Thêm trẻ", sau đó chọn "Tạo mã ghép đôi". Hệ thống cấp mã 8 ký tự, có hiệu lực trong 10 phút.
 
-### 3.4. Cài đặt agent trên máy ảo
+### 4.4. Cài đặt agent trên máy ảo
 
 Thực hiện bằng tài khoản `bo-me`:
 
@@ -130,7 +150,7 @@ Thực hiện bằng tài khoản `bo-me`:
 
 Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `be-thu`. Biểu tượng OGK xuất hiện tại khay hệ thống.
 
-### 3.5. Kiểm tra kết quả triển khai
+### 4.5. Kiểm tra kết quả triển khai
 
 | Nội dung | Cách kiểm tra | Kết quả mong đợi |
 |---|---|---|
@@ -140,28 +160,9 @@ Sau khi cài đặt, đăng xuất `bo-me` và đăng nhập `be-thu`. Biểu t�
 | Tên miền được phép | Truy cập https://olm.vn trên máy ảo | Trang hiển thị bình thường |
 | Phân quyền | Thay đổi DNS bằng tài khoản `be-thu` | Windows yêu cầu mật khẩu Administrator |
 
-### 3.6. Triển khai trên hai máy vật lý
+### 4.6. Triển khai trên hai máy vật lý
 
-Quy trình tương tự mục 3.3 và 3.4, thay địa chỉ của "Default Switch" bằng địa chỉ IPv4 của máy phụ huynh trong mạng nội bộ. Hai máy phải thuộc cùng một mạng cho phép kết nối trực tiếp giữa các thiết bị.
-
-## 4. Triển khai trên một máy
-
-Cách triển khai này phù hợp để khảo sát nhanh giao diện và các chức năng về thời gian, ứng dụng và báo cáo. Trình duyệt đóng vai trò máy của phụ huynh, cửa sổ "Màn hình của em" đóng vai trò máy của trẻ.
-
-1. Hoàn thành mục 2.
-2. Chạy `run_demo.bat`. Máy chủ, agent, dashboard và giao diện của trẻ được khởi động tự động. Hai cửa sổ lệnh "OGK Server" và "OGK Agent (dev)" cần được duy trì trong quá trình sử dụng.
-3. Đăng nhập dashboard tại https://localhost:8443.
-4. Tại trang "Trẻ và thiết bị", chọn "Thêm trẻ", sau đó chọn "Tạo mã ghép đôi".
-5. Trên cửa sổ "Màn hình của em", chọn "Nhập mã ghép đôi" và nhập mã.
-6. Khi kết thúc, chạy `stop_demo.bat`.
-
-Cấu hình DNS của máy được giữ nguyên nên bộ lọc tên miền không áp dụng cho trình duyệt. Có thể kiểm tra riêng bộ lọc bằng lệnh sau khi hệ thống đã dừng:
-
-```
-.venv\Scripts\python tools\dns_dev_check.py
-```
-
-Kết quả: `www.facebook.com` trả về `127.0.0.1` (bị chặn), `olm.vn` trả về địa chỉ thật (được phép).
+Quy trình tương tự mục 4.3 và 4.4, thay địa chỉ của "Default Switch" bằng địa chỉ IPv4 của máy phụ huynh trong mạng nội bộ. Hai máy phải thuộc cùng một mạng cho phép kết nối trực tiếp giữa các thiết bị.
 
 ## 5. Sử dụng các chức năng
 
@@ -246,7 +247,7 @@ Minh chứng: [ảnh kết quả](tests/results/run_tests_window.png), [số li�
 | Không hiển thị giao diện của trẻ | Kiểm tra khay hệ thống hoặc chạy `run_tray.bat` |
 | Thiết bị đã ghép đôi với hồ sơ khác | Gỡ thiết bị tại trang "Trẻ và thiết bị", sau đó ghép đôi lại |
 | Lỗi "Pin không khớp" | Sao chép lại `certs\server_pin.txt`, cài đặt agent và ghép đôi lại |
-| Máy của trẻ không kết nối được máy chủ | Kiểm tra địa chỉ IP, chứng chỉ và tường lửa. Địa chỉ của "Default Switch" có thể thay đổi sau khi khởi động lại; khi đó thực hiện lại mục 3.3 và 3.4 |
+| Máy của trẻ không kết nối được máy chủ | Kiểm tra địa chỉ IP, chứng chỉ và tường lửa. Địa chỉ của "Default Switch" có thể thay đổi sau khi khởi động lại; khi đó thực hiện lại mục 4.3 và 4.4 |
 
 ## 9. Phạm vi sử dụng và gỡ cài đặt
 
@@ -256,7 +257,7 @@ OGK chỉ dành cho cha mẹ hoặc người giám hộ hợp pháp của trẻ 
 
 ### Tài khoản cho trẻ
 
-Tài khoản Windows của trẻ phải là tài khoản chuẩn (Standard User), theo lý do trình bày tại mục 3.1.
+Tài khoản Windows của trẻ phải là tài khoản chuẩn (Standard User), theo lý do trình bày tại mục 4.1.
 
 ### Gỡ cài đặt
 
