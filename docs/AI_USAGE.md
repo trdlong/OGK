@@ -14,15 +14,15 @@ Nhóm cung cấp cho AI bản mô tả yêu cầu và tệp đề bài. Từ đ�
 
 ### 1.2. Mã nguồn
 
-Ở phần máy chủ, AI viết các API, cơ chế đăng nhập và quản lý phiên, xác thực hai yếu tố, ghép đôi thiết bị, ký và phân phối chính sách, mã hóa dữ liệu nhạy cảm, tổng hợp số liệu, xuất báo cáo và tự động xóa dữ liệu quá hạn.
+AI viết phần lớn mã nguồn của cả ba thành phần:
 
-Ở phần agent, AI viết bộ đếm thời gian, cơ chế phát hiện thay đổi đồng hồ hệ thống, chức năng khóa máy, bộ lọc DNS, chức năng nhận diện và chặn ứng dụng, đồng bộ với máy chủ, dịch vụ Windows và giao diện trên máy của trẻ.
+- Máy chủ: API, đăng nhập, ghép đôi thiết bị, ký chính sách, mã hóa và báo cáo.
+- Agent: đếm giờ, khóa máy, lọc DNS, chặn ứng dụng, dịch vụ Windows và giao diện trên máy của trẻ.
+- Dashboard: giao diện cho phụ huynh và các trang minh bạch cho trẻ.
 
-Ở phần dashboard, AI viết giao diện dành cho phụ huynh và các trang minh bạch dành cho trẻ, bao gồm chế độ sáng, chế độ tối và bố cục cho điện thoại. Một số cải tiến giao diện, chức năng duyệt yêu cầu tại trang Tổng quan, lịch tuần, cơ chế kết nối lại và giới hạn tần suất gọi API cục bộ được nhóm thực hiện bằng công cụ AI thứ hai, trình bày tại mục 2.2.
+Các tệp cài đặt, khởi chạy và công cụ đo cũng do AI viết. Một số cải tiến giao diện, chức năng duyệt yêu cầu tại trang Tổng quan, lịch tuần, cơ chế kết nối lại và giới hạn tần suất gọi API cục bộ được nhóm thực hiện bằng công cụ AI thứ hai, trình bày tại mục 2.2.
 
-Bảng phân loại tên miền `server/data/categories.csv` được AI lập theo hiểu biết của mô hình, không sao chép từ một danh sách có sẵn. Vì vậy bảng này có thể thiếu tên miền hoặc phân loại chưa phù hợp với quan điểm của từng gia đình. Phụ huynh có thể điều chỉnh trên dashboard.
-
-Các tệp cài đặt, khởi chạy và công cụ đo đạc cũng do AI viết.
+Bảng phân loại tên miền `server/data/categories.csv` được AI lập theo hiểu biết của mô hình, không sao chép từ một danh sách có sẵn. Vì vậy bảng có thể thiếu hoặc chưa hợp với từng gia đình; phụ huynh chỉnh lại được trên dashboard.
 
 ### 1.3. Kiểm thử và đo đạc
 
@@ -32,13 +32,13 @@ Khi đo trên máy ảo, thành viên nhóm trực tiếp đăng nhập và ch�
 
 ### 1.4. Tài liệu
 
-AI viết bản nháp của báo cáo đồ án, báo cáo kỹ thuật mạng, chính sách quyền riêng tư, mô hình đe dọa, đặc tả giao thức và README, đồng thời vẽ các sơ đồ trong báo cáo. Nhóm rà soát và chỉnh sửa các bản nháp này. Bảng phân công và tỉ lệ đóng góp trong báo cáo do nhóm quyết định.
+AI viết bản nháp của báo cáo đồ án, báo cáo kỹ thuật mạng, chính sách quyền riêng tư, mô hình đe dọa, đặc tả giao thức và README, đồng thời vẽ các sơ đồ trong báo cáo. Nhóm rà soát các bản nháp này. Ở các bản sau, AI còn viết lại câu chữ của báo cáo kỹ thuật mạng và mô hình đe dọa, rồi rút gọn báo cáo đồ án và tài liệu này theo góp ý của nhóm. Bảng phân công và tỉ lệ đóng góp trong báo cáo do nhóm quyết định.
 
 ## 2. Công cụ được sử dụng
 
 ### 2.1. Claude Code
 
-Claude Code là công cụ hỗ trợ lập trình của Anthropic, được sử dụng với hai mô hình Claude Opus 5.5 và Claude Opus 5.6. Đây là công cụ chính của đồ án, dùng cho mã nguồn, bài kiểm thử, công cụ đo, tài liệu và rà soát lỗi.
+Claude Code là công cụ hỗ trợ lập trình của Anthropic, được sử dụng với các mô hình Claude Opus 5.5, Claude Opus 5.6 và Claude Sonnet 5.6. Đây là công cụ chính của đồ án, dùng cho mã nguồn, bài kiểm thử, công cụ đo, tài liệu và rà soát lỗi.
 
 Công cụ này đọc được mã nguồn của dự án, chỉnh sửa tệp và chạy lệnh trên máy phát triển. Nhờ đó, sau mỗi thay đổi, AI có thể tự chạy bộ kiểm thử và sửa tiếp nếu có lỗi. Nhóm giao việc bằng tiếng Việt, xem kết quả, sau đó yêu cầu chỉnh sửa hoặc chấp nhận.
 
@@ -62,7 +62,7 @@ Mã nguồn do AI viết có thể chạy được nhưng vẫn sai yêu cầu, 
 
 Bộ kiểm thử được chạy lại sau mỗi thay đổi mã nguồn. Ở phiên bản nộp, 203/203 bài kiểm thử đạt. Ảnh chụp kết quả được lưu tại [run_tests_window.png](../tests/results/run_tests_window.png).
 
-Bộ lọc tên miền được thử với 50 tên miền thuộc các nhóm giáo dục, giải trí, mạng xã hội, trò chơi và máy chủ DNS mã hóa. Kết quả phân loại đúng toàn bộ và không chặn nhầm tên miền giáo dục.
+Bộ lọc tên miền được thử với 60 tên miền: 50 tên miền thật thuộc các nhóm giáo dục, giải trí, mạng xã hội, trò chơi, máy chủ DNS mã hóa và 10 tên miền mô phỏng nội dung không phù hợp. Kết quả phân loại đúng toàn bộ và không chặn nhầm tên miền giáo dục.
 
 Máy chủ được thử thêm bằng 2.880 yêu cầu có dữ liệu bất thường gửi tới các API. Không có yêu cầu nào gây lỗi nội bộ của máy chủ (mã 5xx).
 
@@ -86,22 +86,19 @@ README được kiểm tra bằng cách cài đặt theo hướng dẫn trên m�
 
 ### 3.4. Lỗi của AI do nhóm phát hiện khi sử dụng thử
 
-Các lỗi dưới đây không bị kiểm thử tự động phát hiện tại thời điểm đó và chỉ bộc lộ khi nhóm sử dụng thực tế. Sau mỗi lần sửa, toàn bộ bài kiểm thử được chạy lại.
+Kiểm thử tự động không phát hiện được các lỗi dưới đây, nhóm chỉ thấy khi dùng thử. Sau mỗi lần sửa, toàn bộ bài kiểm thử được chạy lại.
 
-Lỗi thứ nhất: trang web vừa bị chặn vẫn truy cập được. Nguyên nhân là Windows còn lưu địa chỉ cũ trong bộ nhớ đệm DNS. Agent được sửa để xóa bộ nhớ đệm này khi nhận chính sách mới.
+| Lỗi nhóm gặp | Nguyên nhân | Cách sửa |
+| --- | --- | --- |
+| Trang vừa bị chặn vẫn vào được | Windows còn nhớ địa chỉ cũ trong bộ nhớ đệm DNS | Xóa bộ nhớ đệm này khi nhận chính sách mới |
+| Vào lại trang bị chặn thì không còn thông báo | Agent bỏ qua tên miền vừa được thông báo | Thông báo ở mỗi lần truy cập |
+| Một trang bị chặn hiện nhiều cửa sổ thông báo | Mỗi tên miền phụ tạo một thông báo riêng | Gộp thành một thông báo |
+| Mất biểu tượng OGK khi chuyển sang tài khoản của trẻ | Giao diện chỉ khởi động ở phiên đăng nhập đầu tiên | Theo dõi phiên đang dùng và mở lại giao diện trong phiên đó |
+| Lệnh khóa máy đưa trẻ về màn hình đăng nhập | Agent ngắt phiên Windows trước khi màn hình khóa kịp hiện | Chỉ ngắt phiên khi màn hình khóa không hiện được |
+| Thiết bị vừa ghép đôi đã có sẵn thời gian sử dụng | Bộ đếm giữ số liệu của hồ sơ trước | Bắt đầu đếm từ 0 khi ghép đôi |
 
-Lỗi thứ hai: truy cập lại một trang bị chặn thì không còn thông báo, do agent bỏ qua tên miền vừa được thông báo trước đó. Agent được sửa để thông báo ở mỗi lần truy cập.
-
-Lỗi thứ ba: một trang bị chặn sinh ra nhiều cửa sổ thông báo, vì mỗi tên miền phụ của trang tạo một thông báo riêng. Các thông báo này được gộp thành một.
-
-Lỗi thứ tư: biểu tượng OGK biến mất khi chuyển từ tài khoản của phụ huynh sang tài khoản của trẻ, vì giao diện chỉ khởi động ở phiên đăng nhập đầu tiên. Agent được sửa để theo dõi phiên đang hoạt động và khởi động lại giao diện trong phiên đó.
-
-Lỗi thứ năm: lệnh khóa máy đưa trẻ về màn hình đăng nhập thay vì hiển thị màn hình khóa. Agent đã ngắt phiên Windows trước khi màn hình khóa kịp hiển thị. Hiện nay agent chỉ ngắt phiên khi màn hình khóa không hiển thị được.
-
-Lỗi thứ sáu: thiết bị vừa ghép đôi đã có sẵn thời gian sử dụng, do bộ đếm giữ số liệu của hồ sơ trước. Bộ đếm được sửa để bắt đầu từ 0 khi ghép đôi.
-
-Các trường hợp trên cho thấy kiểm thử tự động do AI viết không thay thế được việc sử dụng thử trong điều kiện thực tế.
+Vì vậy nhóm không chỉ dựa vào kiểm thử tự động do AI viết mà vẫn phải tự dùng thử.
 
 ### 3.5. Phần rà soát của nhóm
 
-Nhóm rà soát mã nguồn dashboard và chỉnh sửa năm hạng mục giao diện; rà soát các tệp `ws_client.py`, `local_api.py`, `home.py`; chạy bộ kiểm thử và chạy thử toàn bộ luồng sử dụng trên phiên bản tại thời điểm đó, kết quả đạt. Nhóm cũng rà soát, sửa các nội dung lỗi thời và cập nhật hình ảnh trong báo cáo đồ án, đồng thời đối chiếu tài liệu quyền riêng tư với giao diện. Báo cáo kỹ thuật mạng và mô hình đe dọa cũng được nhóm chỉnh sửa.
+Nhóm rà soát mã nguồn dashboard và chỉnh sửa năm hạng mục giao diện; rà soát các tệp `ws_client.py`, `local_api.py`, `home.py`; chạy bộ kiểm thử và chạy thử toàn bộ luồng sử dụng trên phiên bản tại thời điểm đó, kết quả đạt. Nhóm cũng rà soát, sửa các nội dung lỗi thời và cập nhật hình ảnh trong báo cáo đồ án, đồng thời đối chiếu tài liệu quyền riêng tư với giao diện. Báo cáo kỹ thuật mạng và mô hình đe dọa được chỉnh sửa theo góp ý của nhóm, có dùng AI như đã nêu ở mục 1.4.

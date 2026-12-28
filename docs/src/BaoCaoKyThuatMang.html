@@ -137,7 +137,7 @@
   <tr><td>Hiệu năng</td><td>Gần như không ảnh hưởng</td><td>Ảnh hưởng nhỏ, thêm một bước loopback và có cache (số đo ở M4)</td><td>Ảnh hưởng nhiều hơn vì mọi dữ liệu đều đi qua proxy</td><td>Nhỏ nếu viết tốt, driver lỗi thì ảnh hưởng cả máy</td></tr>
 </table>
 <p>Nhóm chọn DNS proxy. Lý do lớn nhất là nó chặn được trang HTTPS mà không phải giải mã TLS, nên không đọc nội dung của trẻ và không làm máy kém an toàn đi. Nó cũng vừa sức: viết hoàn toàn bằng Python, không cần ký driver, và giải thích được từng dòng.</p>
-<p>Về độ chính xác, nhóm thử với 50 tên miền. Cả 30 tên miền cần chặn đều bị chặn (30/30), còn 20 tên miền giáo dục không có tên nào bị chặn nhầm. Kết quả nằm ở <code>tests/results/domain_filter_results.csv</code>.</p>
+<p>Về độ chính xác, nhóm thử với 60 tên miền: 50 tên miền thật và 10 tên miền mô phỏng nội dung không phù hợp. Khi đã hết ngân sách trò chơi, cả 30 tên miền cần chặn đều bị chặn (30/30), và không có tên miền nào trong 20 tên miền giáo dục bị chặn nhầm. Kết quả nằm ở <code>tests/results/domain_filter_results.csv</code>.</p>
 <p>Proxy HTTP (F2.8) vẫn có trong OGK như một phần thêm. Nó mặc định tắt và không giải mã TLS.</p>
 
 <h2 class="pb">M3. Chín kỹ thuật vượt rào</h2>
