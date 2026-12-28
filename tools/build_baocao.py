@@ -1024,8 +1024,8 @@ def ch_50_data(r: Report) -> None:
         ["Kiểm toán", "`audit_log`", "Người thực hiện, thời điểm, IP, hành động, giá trị cũ và mới; chỉ ghi thêm, không có API sửa hoặc xóa", "90 ngày"],
     ], widths=[2.6, 3.6, 6.6, 3.2], caption="Các nhóm bảng trên máy chủ", size=10)
     r.h2("5.2. Lược đồ sự kiện tối thiểu 7 trường (F3.1, NT2)")
-    r.p("Bảng `events` gồm đúng 7 cột dữ liệu và 2 cột kỹ thuật là `id` và `idem_key` (giải trình chi tiết tại "
-        "`PRIVACY.md` mục 5.1). Unit test `test_event_schema_has_exactly_seven_data_columns` kiểm tra tự động để bảo đảm "
+    r.p("Bảng `events` gồm đúng 7 cột dữ liệu và 2 cột kỹ thuật là `id` và `idem_key` (giải trình tại "
+        "`PRIVACY.md` mục 4.1). Unit test `test_event_schema_has_exactly_seven_data_columns` kiểm tra tự động để bảo đảm "
         "không phát sinh cột dữ liệu thừa và giá trị `type` nằm trong tập 9 loại cho phép.")
     r.table(["Trường", "Ý nghĩa", "Mục đích sử dụng"], [
         ["`ts`", "Dấu thời gian theo giờ tin cậy của agent", "Vẽ biểu đồ ngày/tuần và chống chỉnh đồng hồ"],
@@ -1289,7 +1289,7 @@ def ch_80_security(r: Report) -> None:
     r.p("Mô hình mối đe dọa chi tiết nằm trong `docs/THREATMODEL.md`, bao gồm phạm vi bảo vệ, 8 tài sản (dữ liệu sử dụng "
         "của trẻ, tài khoản phụ huynh, tính toàn vẹn chính sách, bộ đếm thời gian, bí mật thiết bị, khóa mật mã máy chủ, "
         "tính minh bạch và tính sẵn sàng), 6 nhóm tác nhân, phân tích STRIDE cho 21 mối đe dọa (T01–T21), bảng kiểm OWASP "
-        "ASVS 4.0 rút gọn và danh sách rủi ro còn lại. Mỗi hạng mục đều gắn với tệp mã nguồn và bài kiểm thử tương ứng.")
+        "ASVS 4.0 rút gọn và danh sách rủi ro còn lại. Các mối đe dọa được gắn với tệp mã nguồn và bài kiểm thử tiêu biểu.")
     r.h2("8.1. Biện pháp bảo mật F5.1–F5.9")
     r.table(["Mã", "Hạng mục", "Biện pháp trong OGK", "Kiểm thử"], [
         ["F5.1", "Xác thực phụ huynh", "Argon2id (64 MiB, t = 3, p = 4); mật khẩu tối thiểu 10 ký tự; khóa 15 phút sau 5 lần sai; giới hạn tần suất theo IP; TOTP",
@@ -1329,7 +1329,7 @@ def ch_80_security(r: Report) -> None:
         ["T07–T09", "Dò mật khẩu gỡ, đọc token, lạm dụng API cục bộ", "Gỡ cài đặt cần quyền Admin và mật khẩu phụ huynh; giới hạn số lần thử; ACL thư mục; API cục bộ chỉ giới hạn ở quyền của trẻ",
          "ACL là lớp bảo vệ chính cho dữ liệu cục bộ; tiến trình của trẻ đọc được `tray_token` nên có thể giả nhịp biểu tượng"],
         ["T20", "Ngắt mạng dài ngày để chính sách hết hạn", "Mặc định áp chế độ fail-closed có giới hạn sau 7 ngày", "Hạn mức cũ vẫn giữ nguyên cho tới khi thiết bị kết nối lại máy chủ"],
-    ], widths=[1.6, 3.4, 6.0, 5.0], caption="Kịch bản \"chính trẻ là người tấn công\" (rút gọn từ THREATMODEL mục 2.1)", size=10)
+    ], widths=[1.6, 3.4, 6.0, 5.0], caption="Kịch bản \"chính trẻ là người tấn công\" (rút gọn từ THREATMODEL mục 3)", size=10)
     r.h3("b) Sản phẩm bị lạm dụng làm stalkerware theo dõi người lớn (T13)")
     r.p("Kịch bản xét trường hợp một người trưởng thành có quyền Admin cài OGK lên máy của người lớn khác để theo dõi "
         "trái phép. Thiết kế của OGK hạn chế khả năng bị lạm dụng qua sáu cơ chế:")
@@ -1411,7 +1411,7 @@ def ch_90_legal(r: Report) -> None:
          "Văn bản đồng ý có cam kết giải thích cho con biết về OGK trước khi cài và trẻ nhận thông báo khi agent khởi động. "
          "Trong phạm vi đồ án hiện tại, phần mềm chưa có bước ghi nhận riêng ý kiến của trẻ trên giao diện; hạng mục này "
          "được xếp vào hướng phát triển.",
-         "PRIVACY.md mục 9"],
+         "PRIVACY.md mục 8"],
     ], widths=[3.5, 7.8, 4.7], caption="Đối chiếu Luật 91/2025/QH15 (Điều 24) với thiết kế trong OGK", size=9.5)
     r.h2("9.2. Bối cảnh chuyển tiếp từ Nghị định 13/2023/NĐ-CP")
     r.p("Đề bài gốc viện dẫn Nghị định 13/2023/NĐ-CP (Điều 11 về sự đồng ý và Điều 20 về dữ liệu cá nhân của trẻ em). "

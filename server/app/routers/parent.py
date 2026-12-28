@@ -417,7 +417,7 @@ def delete_child(child_id: int, body: DeleteChildIn, request: Request, parent: P
         raise HTTPException(403, "Mật khẩu không đúng.")
     for dev in device_service.child_devices(db, child.id):
         # Lệnh xóa cache gửi trực tiếp qua WebSocket (máy đang tắt sẽ không nhận được — hạn chế đã ghi trong
-        # PRIVACY.md 8.2). id âm, duy nhất, để agent không bỏ qua do trùng id.
+        # PRIVACY.md mục 5). id âm, duy nhất, để agent không bỏ qua do trùng id.
         ctx.hub.notify(dev.id, {"type": "command", "command": {"id": -int(time.time() * 1000), "type": "wipe",
                                                                "payload": {}}})
         device_service.revoke_device(db, dev)
