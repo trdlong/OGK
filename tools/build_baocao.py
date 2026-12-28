@@ -44,6 +44,7 @@ LOGO_HCMUS = IMG / "logo_hcmus.png"
 INSTRUCTOR = "Đỗ Hoàng Cường"
 MEASURE = "chưa đo"
 VIDEO_URL = "https://youtu.be/P8WWGzpHx0A"
+SOURCE_URL = "https://github.com/trdlong/OGK"
 
 TEAM_MEMBERS = [
     ("1", "Trần Đức Long", "25122078",
@@ -1696,7 +1697,8 @@ def ch_E0_appendix(r: Report) -> None:
         ["`docs/screenshots/`", "Bộ ảnh chụp màn hình giao diện"],
         ["`tests/results/`", "Kết quả chạy pytest, kiểm thử tên miền, E2E và số liệu đo M4"],
     ], widths=[5.1, 10.9], caption="Danh sách tài liệu kèm theo", size=9.0)
-    r.h3("B. Video demo và cách chạy")
+    r.h3("B. Mã nguồn, video demo và cách chạy")
+    r.p(f"**Mã nguồn:** {SOURCE_URL}")
     r.p(f"**Video demo:** {VIDEO_URL}")
     r.steps([
         "Chuẩn bị máy Windows 10/11 cài sẵn Python từ 3.11 trở lên, chạy `setup.bat` để cài đặt môi trường.",
