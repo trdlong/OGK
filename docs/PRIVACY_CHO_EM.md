@@ -1,42 +1,42 @@
 # OGK ghi nhận gì về em?
 
-## 1. Tổng quan
+Trang này cho em biết OGK làm gì trên máy tính của em.
 
-Chào em! Đây là trang nói cho em biết OGK làm gì trên máy tính của em.
+OGK giúp bố mẹ và em cùng dùng máy tính hợp lý. Khi OGK chạy, em luôn thấy biểu tượng con cú ở góc dưới màn hình. Nếu biểu tượng không hiện được, OGK sẽ tự dừng.
 
-OGK là bạn đồng hành giúp bố mẹ và em cùng dùng máy tính hợp lý. OGK **không lén lút**. Em luôn thấy biểu tượng con cú OGK ở góc dưới màn hình. Nếu biểu tượng không hiện được, OGK sẽ tự dừng và không ghi gì cả.
+## 1. OGK ghi gì và không ghi gì
 
-## 2. Những gì OGK có ghi
+| OGK có ghi | OGK không ghi |
+| --- | --- |
+| Tên ứng dụng em mở, ví dụ Scratch | Tin nhắn và email của em |
+| Tên trang web em vào, ví dụ `olm.vn` | Trang cụ thể em đang đọc trong trang web đó |
+| Em dùng máy bao lâu và lúc nào | Chữ em gõ và nội dung em sao chép |
+| Điều em gửi cho bố mẹ, ví dụ xin thêm giờ | Hình ảnh trên màn hình, bài làm và tài liệu của em |
 
-- Tên ứng dụng em mở. Ví dụ: Scratch, Google Chrome.
-- Tên trang web em vào — chỉ tên trang chính thôi. Ví dụ: `olm.vn`.
-- Em dùng bao lâu và lúc nào. Ví dụ: 30 phút, buổi chiều.
-- Những điều em gửi cho bố mẹ. Ví dụ: xin thêm giờ, báo trang bị chặn nhầm, báo đã làm xong nhiệm vụ.
+## 2. Ai được xem và giữ bao lâu
 
-## 3. Những gì OGK không ghi
+- Chỉ bố mẹ và em xem được. OGK không gửi thông tin của em cho người khác.
+- Thông tin dùng máy được giữ 90 ngày, khoảng 3 tháng, rồi tự xóa.
+- Bố mẹ có thể xóa sớm hơn. Khi đó em sẽ thấy thông báo trong trang "Luật của em".
 
-- Tin nhắn của em.
-- Chữ em gõ trên bàn phím.
-- Hình ảnh màn hình của em.
-- Trang cụ thể em đang đọc bên trong một trang web.
-- Bài làm, tài liệu, email của em.
-- Những gì em sao chép (copy).
+## 3. Em có quyền gì
 
-## 4. OGK giữ thông tin bao lâu và ai được xem
+- Xem báo cáo giống bố mẹ: bấm vào biểu tượng OGK, mở trang "Hôm nay em đã dùng gì".
+- Xin thêm 15 hoặc 30 phút. Bố mẹ sẽ trả lời em.
+- Báo khi một trang bị chặn nhầm: bấm "Em nghĩ trang này bị chặn nhầm".
+- Biết luật hiện tại là gì, ai đã đổi luật và đổi lúc nào.
+- Biết vì sao một ứng dụng hoặc trang web bị chặn và ai đặt luật đó.
 
-- Thông tin dùng máy được giữ **90 ngày** (khoảng 3 tháng) rồi tự xóa.
-- Bố mẹ cũng có thể xóa hết bất cứ lúc nào. Khi đó, máy tính sẽ xóa luôn phần lưu tạm trên máy em và em sẽ thấy dòng thông báo trong trang **"Luật của em"**.
-- Chỉ bố mẹ và em xem được. OGK **không** gửi thông tin của em cho bất kỳ ai khác bên ngoài.
+## 4. Khi em cần giúp đỡ
 
-## 5. Quyền của em
+Trang của Tổng đài bảo vệ trẻ em (`tongdai111.vn`) luôn mở được. Khi máy bị khóa, màn hình vẫn hiện các số khẩn cấp:
 
-1. **Xem mọi thứ bố mẹ xem về em:** Bấm vào biểu tượng OGK để mở *"Màn hình của em"* và trang *"Hôm nay em đã dùng gì"*.
-2. **Xin thêm giờ:** Khi cần thêm 15 hoặc 30 phút (ví dụ đang làm dở bài tập), em gửi yêu cầu cho bố mẹ. Bố mẹ luôn có lời trả lời gửi lại cho em.
-3. **Báo chặn nhầm:** Khi em nghĩ một trang học tập bị tạm nghỉ nhầm, em bấm *"Em nghĩ trang này bị chặn nhầm"*. Bố mẹ luôn xem và trả lời em.
-4. **Biết luật là gì và ai đã đổi luật:** Em xem ở trang *"Luật của em và ai đã đổi"* để biết hạn mức và thời điểm bố mẹ điều chỉnh luật.
-5. **Biết lý do khi bị tạm nghỉ:** Mọi lần ứng dụng hoặc trang web tạm nghỉ, OGK luôn giải thích rõ vì sao và ai đặt luật đó.
-6. **Luôn được an toàn khi cần giúp đỡ:** Em luôn có thể mở trang Tổng đài Quốc gia bảo vệ trẻ em (`tongdai111.vn`) và các cổng học tập của trường. Kể cả khi máy đang khóa tạm nghỉ, màn hình vẫn luôn hiện rõ các số khẩn cấp: **111** (Bảo vệ trẻ em), **112** (Cứu nạn), **113** (Công an), **114** (Cứu hỏa) và **115** (Cấp cứu).
+| Số | Gọi khi |
+| --- | --- |
+| 111 | Em cần được bảo vệ hoặc cần người lắng nghe |
+| 112 | Cần cứu nạn |
+| 113 | Cần công an |
+| 114 | Có cháy |
+| 115 | Có người bị thương hoặc bị ốm nặng |
 
-## 6. Nếu em có câu hỏi
-
-Em cứ hỏi bố mẹ nhé! Hỏi và cùng trao đổi với bố mẹ là điều rất tốt.
+Nếu có điều gì chưa hiểu, em hãy hỏi bố mẹ.
