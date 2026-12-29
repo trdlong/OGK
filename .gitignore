@@ -25,12 +25,8 @@ docs/screenshots/_tmp/
 *.log
 certs/*.crt
 certs/server_pin.txt
-docs/src/_edge_profile/
-docs/src/_render_*
 # Mỗi vòng chụp ra 109 ảnh; chỉ đưa lên những ảnh tài liệu có dùng (thêm ảnh mới: git add -f)
 docs/screenshots/*.png
-# Bản SVG trung gian của sơ đồ, công cụ dựng báo cáo tự ghi lại
-docs/src/img/*.svg
 docs/screenshots/_report.json
 # Tệp khóa tạm của Microsoft Office và thư mục đóng gói nộp bài
 ~$*

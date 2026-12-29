@@ -39,7 +39,7 @@ Hệ thống hỗ trợ phụ huynh quản lý việc sử dụng máy tính Win
 
 Agent và máy chủ trao đổi dữ liệu qua HTTPS và WebSocket bảo mật, có ghim chứng chỉ. Chính sách được ký số Ed25519 và lưu trên máy của trẻ để tiếp tục có hiệu lực khi mất kết nối.
 
-![Kiến trúc hệ thống OGK](docs/src/img/kien_truc.png)
+![Kiến trúc hệ thống OGK](docs/screenshots/kien_truc.png)
 
 Hình 1. Kiến trúc hệ thống.
 

@@ -12,8 +12,8 @@ Chạy: python tools/build_brand.py   (cần Microsoft Edge để đổi SVG san
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -230,11 +230,18 @@ TRAY = {"normal": (TEAL, "#45C9B0"), "yellow": (("#FFD24A", "#F5A40C", "#D97F06"
 
 
 # ------------------------------------------------------------------ đổi SVG sang PNG
+def find_edge() -> Path | None:
+    for base in (r"C:\Program Files (x86)", r"C:\Program Files"):
+        exe = Path(base) / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+        if exe.exists():
+            return exe
+    found = shutil.which("msedge")
+    return Path(found) if found else None
+
+
 def rasterize(items: list[tuple[str, int, Path]]) -> None:
     """Chụp từng SVG trên nền trong suốt bằng Edge không giao diện, cùng một trang để chỉ mở Edge một lần."""
     from PIL import Image
-    sys.path.insert(0, str(ROOT / "tools"))
-    from build_docs import find_edge
 
     edge = find_edge()
     if edge is None:
