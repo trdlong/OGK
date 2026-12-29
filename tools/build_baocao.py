@@ -1343,7 +1343,7 @@ def ch_90_legal(r: Report) -> None:
         ["Sự đồng ý rõ ràng, có thể chứng minh của cha mẹ hoặc người giám hộ",
          "Ở luồng ghép đôi P1, dashboard hiển thị toàn văn nội dung đồng ý trước khi tạo mã; phụ huynh phải đánh dấu xác "
          "nhận và nhập lại mật khẩu. Bảng `consents` lưu `parent_id`, mã trẻ, thời điểm, địa chỉ IP, phiên bản văn bản "
-         "(`2026.1`) và mã SHA-256 của văn bản đã hiển thị, kèm nhật ký `consent.given`. Vì `pairing_codes.consent_id` là "
+         "(`2026.2`) và mã SHA-256 của văn bản đã hiển thị, kèm nhật ký `consent.given`. Vì `pairing_codes.consent_id` là "
          "bắt buộc, không có bản ghi đồng ý thì không tạo được mã ghép đôi và agent không thể thu thập dữ liệu. Khi văn bản "
          "đổi phiên bản, hệ thống yêu cầu đồng ý lại.",
          "`parent.py::create_pairing`\n`device_service.CONSENT_TEXT`\n`test_pairing_requires_consent`"],

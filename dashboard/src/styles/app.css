@@ -905,7 +905,8 @@ table.table {
   border-radius: var(--radius-md);
   padding: var(--space-4);
   font-size: var(--text-sm);
-  max-height: 220px;
+  white-space: pre-line; /* văn bản đồng ý chia mục bằng xuống dòng */
+  max-height: min(32vh, 340px);
   overflow-y: auto;
 }
 

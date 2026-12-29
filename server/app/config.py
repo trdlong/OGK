@@ -52,7 +52,7 @@ class Settings:
     rate_limit_global_per_min: int = 600
     max_body_bytes: int = 1_000_000
     heartbeat_seconds: int = 60
-    consent_version: str = "2026.1"
+    consent_version: str = "2026.2"
     cookie_secure: bool = True
     extra: dict = field(default_factory=dict)
 
