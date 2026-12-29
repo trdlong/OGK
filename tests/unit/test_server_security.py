@@ -98,7 +98,7 @@ def test_pairing_requires_consent(client):
     register(client, "consent@example.com")
     cid = client.post("/api/v1/children", json={"display_name": "Na"}).json()["id"]
     r = client.post(f"/api/v1/children/{cid}/pairing",
-                    json={"password": PARENT_PW, "consent_accepted": False, "consent_version": "2026.1"})
+                    json={"password": PARENT_PW, "consent_accepted": False, "consent_version": "2026.2"})
     assert r.status_code == 400
 
 

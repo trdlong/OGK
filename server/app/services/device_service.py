@@ -24,14 +24,38 @@ from .ws_hub import WebSocketHub
 
 PAIRING_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-CONSENT_TEXT = (
-    "Tôi là cha/mẹ hoặc người giám hộ hợp pháp của trẻ. Tôi đồng ý cài OGK trên máy tính của trẻ "
-    "để hỗ trợ quản lý thời gian dùng máy và lọc nội dung theo độ tuổi. OGK chỉ ghi: tên ứng dụng, "
-    "tên miền cấp hai, thời lượng và thời điểm. OGK KHÔNG đọc tin nhắn, email, tài liệu, chữ gõ phím, "
-    "không chụp màn hình, không ghi địa chỉ trang cụ thể. Trẻ luôn thấy biểu tượng OGK và xem được "
-    "cùng báo cáo với tôi. Dữ liệu được lưu 90 ngày; tôi có thể xóa toàn bộ bất cứ lúc nào. "
-    "Tôi sẽ giải thích cho con biết về OGK trước khi cài."
-)
+# Chia mục để bố mẹ dễ đọc; dashboard giữ nguyên xuống dòng (.consent-box). Đổi nội dung thì phải tăng
+# Settings.consent_version: bản ghi đồng ý cũ gắn với đúng văn bản mà bố mẹ đã đọc.
+CONSENT_TEXT = """1. Người đồng ý và phạm vi sử dụng
+Tôi là cha, mẹ hoặc người giám hộ hợp pháp của trẻ. Tôi chỉ dùng OGK cho con chưa thành niên trong gia đình, không dùng để theo dõi người trưởng thành hoặc cài trên máy của người khác khi chưa được đồng ý.
+
+2. Mục đích
+OGK hỗ trợ quản lý thời gian dùng máy, lọc trang web và ứng dụng theo độ tuổi, và lập báo cáo cho cả bố mẹ và con.
+
+3. OGK ghi những gì
+- Hồ sơ của con: tên gọi ở nhà; năm sinh và ảnh đại diện nếu tôi nhập.
+- Việc dùng máy: tên ứng dụng, tên miền cấp hai, thời lượng và thời điểm.
+- Yêu cầu con gửi và lời nhắn trả lời của tôi.
+- Thông tin thiết bị: tên máy, trạng thái kết nối và mã định danh máy đã băm.
+- Nhật ký đăng nhập và thay đổi luật, kèm thời điểm và địa chỉ IP.
+
+4. OGK KHÔNG ghi những gì
+OGK không đọc tin nhắn, email, tài liệu; không ghi chữ gõ phím, nội dung sao chép; không chụp màn hình; không dùng camera, micro, vị trí; không ghi địa chỉ trang cụ thể hay tiêu đề cửa sổ.
+
+5. Lưu trữ và người được xem
+- Dữ liệu lưu trên máy chủ do gia đình tự vận hành. OGK không bán, không chia sẻ dữ liệu cho bên thứ ba.
+- Để mở trang web, tên miền được gửi tới máy chủ DNS đã cấu hình, không kèm thông tin về con.
+- Chỉ tôi và con xem được báo cáo.
+- Dữ liệu sử dụng và nhật ký tự xóa sau 90 ngày. Hồ sơ, luật và bản ghi đồng ý này được giữ đến khi tôi xóa hồ sơ của con.
+
+6. Quyền của con
+Con luôn thấy biểu tượng OGK, xem được cùng báo cáo với tôi, biết ai đã đổi luật và lý do bị chặn, được xin thêm giờ và báo chặn nhầm. Trang của Tổng đài bảo vệ trẻ em 111 không bao giờ bị chặn.
+
+7. Quyền của tôi
+Tôi có thể xóa toàn bộ dữ liệu sử dụng hoặc xóa hồ sơ của con bất cứ lúc nào. Tôi có thể rút lại sự đồng ý bằng cách gỡ thiết bị, gỡ cài đặt OGK hoặc xóa hồ sơ; khi đó OGK ngừng thu thập dữ liệu trên máy của con.
+
+8. Cam kết của tôi
+Trước khi cài, tôi sẽ giải thích cho con biết OGK làm gì và lắng nghe ý kiến của con. Khi tôi đồng ý, OGK lưu lại tài khoản, thời điểm, địa chỉ IP và phiên bản của văn bản này."""
 
 
 def consent_text_sha256() -> str:
