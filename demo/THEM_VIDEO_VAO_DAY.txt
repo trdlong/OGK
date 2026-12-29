@@ -1,0 +1,10 @@
+Chưa có video demo.
+Hãy đặt tệp video demo (5-7 phút, có phụ đề hoặc thuyết minh tiếng Việt) vào đúng đường dẫn:
+    demo\video.mp4
+
+Sau khi chép video.mp4 vào đây, chạy:
+    release\dong_goi_lai.bat
+
+Script sẽ tự động kiểm tra toàn bộ gói nộp bài, bỏ qua tệp nhắc nhở này và tạo tệp
+    release\OGK_NopBai.zip
+sẵn sàng để nộp bài.

@@ -32,3 +32,6 @@ docs/screenshots/*.png
 # Bản SVG trung gian của sơ đồ, công cụ dựng báo cáo tự ghi lại
 docs/src/img/*.svg
 docs/screenshots/_report.json
+# Tệp khóa tạm của Microsoft Office và thư mục đóng gói nộp bài
+~$*
+release/

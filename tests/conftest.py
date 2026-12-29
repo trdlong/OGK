@@ -68,12 +68,22 @@ def register(client, email: str = "me@example.com", password: str = PARENT_PW, n
 
 def free_port() -> int:
     """Cổng trống ở cả TCP lẫn UDP: DNS cần cả hai, mà Windows/Hyper-V hay giữ riêng một dải cổng UDP."""
+    import random
+
     for _ in range(50):
-        with socket.socket() as tcp, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
-            tcp.bind(("127.0.0.1", 0))
-            port = tcp.getsockname()[1]
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp, socket.socket() as tcp:
+            udp.bind(("127.0.0.1", 0))
+            port = udp.getsockname()[1]
+            try:
+                tcp.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    for port in random.sample(range(20000, 49000), 200):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp, socket.socket() as tcp:
             try:
                 udp.bind(("127.0.0.1", port))
+                tcp.bind(("127.0.0.1", port))
             except OSError:
                 continue
             return port

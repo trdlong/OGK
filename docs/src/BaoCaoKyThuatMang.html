@@ -2,11 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<<<<<<< Updated upstream
 <title>Báo cáo kỹ thuật hệ thống và mạng của OGK</title>
-=======
-<title>Báo cáo kỹ thuật hệ thống và mạng (OGK)</title>
->>>>>>> Stashed changes
 <link rel="stylesheet" href="latex.css">
 </head>
 <body>
@@ -14,7 +10,6 @@
 <section class="cover">
   <p class="sub">Đồ án môn học — Xây dựng ứng dụng hỗ trợ quản lý việc sử dụng máy tính của trẻ em</p>
   <h1>Báo cáo kỹ thuật hệ thống và mạng (M1–M6)</h1>
-<<<<<<< Updated upstream
   <p><b>Giảng viên hướng dẫn:</b> Đỗ Hoàng Cường</p>
   <p><b>Sinh viên thực hiện:</b><br>Trần Đức Long (25122078)<br>Nguyễn Gia Bảo (25122062)<br>Lê Quang Minh (25122052)</p>
   <div class="note">Tài liệu này đi kèm <code>docs/BaoCao.docx</code> và trả lời các câu M1 đến M6 của đề. Mọi số liệu đều đo thật, một phần ở chế độ dev trên máy phát triển, một phần với dịch vụ Windows trong máy ảo. Phép thử nào chưa làm thì nhóm ghi là chưa thử.</div>
@@ -22,16 +17,6 @@
     <li>M1. Luồng gói tin khi trẻ mở trang bị chặn</li>
     <li>M2. So sánh bốn phương án lọc web</li>
     <li>M3. Chín kỹ thuật vượt rào và đối phó</li>
-=======
-  <p class="sub">Hệ thống OGK</p>
-  <p><b>Giảng viên hướng dẫn:</b> Đỗ Hoàng Cường</p>
-  <p><b>Sinh viên thực hiện:</b> Trần Đức Long (25122078) · Nguyễn Gia Bảo (25122062) · Lê Quang Minh (25122052)</p>
-  <p class="sub">Phụ lục kỹ thuật của <code>docs/BaoCao.docx</code>. Số liệu đo được thu thập trực tiếp từ hệ thống ở chế độ dev trên máy phát triển và chế độ dịch vụ Windows trong máy ảo; các phép thử chưa thực hiện được ghi rõ trong từng mục.</p>
-  <ol class="toc">
-    <li>M1. Luồng gói tin khi trẻ mở trang bị chặn</li>
-    <li>M2. So sánh bốn phương án lọc web</li>
-    <li>M3. Chín kỹ thuật vượt rào và biện pháp đối phó</li>
->>>>>>> Stashed changes
     <li>M4. Đo tài nguyên và độ trễ</li>
     <li>M5. Ba kịch bản lỗi</li>
     <li>M6. Đồng bộ thời gian và chống chỉnh đồng hồ</li>
@@ -39,18 +24,13 @@
 </section>
 
 <h2>M1. Luồng gói tin khi trẻ mở một trang bị chặn</h2>
-<<<<<<< Updated upstream
 <p>Lấy ví dụ trẻ gõ <code>www.facebook.com</code>, trong khi chính sách mặc định cho trẻ 6 đến 11 tuổi chặn nhóm mạng xã hội. Lúc cài đặt, DNS của card mạng đã được trỏ về <code>127.0.0.1</code>, nên mọi câu hỏi DNS của Windows đều đi qua DNS proxy của OGK trước.</p>
-=======
-<p>Xét tình huống chính sách mặc định cho lứa tuổi 6–11 chặn nhóm mạng xã hội và trẻ nhập <code>www.facebook.com</code> trên trình duyệt. Ở chế độ service, script cài đặt đã cấu hình DNS của card mạng về <code>127.0.0.1</code> để toàn bộ truy vấn DNS của Windows đi qua DNS proxy cục bộ của OGK-Agent.</p>
->>>>>>> Stashed changes
 
 <figure>
 <svg viewBox="0 0 760 330" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Times New Roman, serif" font-size="13.5">
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z"/></marker>
   </defs>
-<<<<<<< Updated upstream
   <g fill="#fff" stroke="#000">
     <rect x="1" y="1" width="598" height="328" stroke-dasharray="6 4" stroke="#777"/>
     <rect x="15" y="50" width="135" height="58"/>
@@ -97,85 +77,19 @@
   </g>
 </svg>
 <figcaption>Hình M1. Đường đi của gói tin khi OGK chạy dạng dịch vụ Windows, DNS proxy ở cổng 53.</figcaption>
-=======
-  <rect x="5" y="5" width="750" height="420" rx="14" fill="#fbf6ec" stroke="#d9cfbd"/>
-  <text x="20" y="28" font-weight="700" fill="#0f5e63">MÁY CỦA TRẺ (Windows)</text>
-  <rect x="20" y="45" width="140" height="70" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="90" y="72" text-anchor="middle" font-weight="700">Trình duyệt</text>
-  <text x="90" y="92" text-anchor="middle">www.facebook.com</text>
-  <rect x="220" y="45" width="150" height="70" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="295" y="72" text-anchor="middle" font-weight="700">Stub resolver</text>
-  <text x="295" y="92" text-anchor="middle">DNS Client (Dnscache)</text>
-  <rect x="430" y="45" width="170" height="70" rx="10" fill="#e3f1ef" stroke="#0f5e63"/>
-  <text x="515" y="68" text-anchor="middle" font-weight="700">OGK DNS proxy</text>
-  <text x="515" y="86" text-anchor="middle">127.0.0.1:53 UDP/TCP</text>
-  <text x="515" y="103" text-anchor="middle">dns/proxy.py</text>
-  <rect x="430" y="150" width="215" height="120" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="537" y="170" text-anchor="middle" font-weight="700">DomainMatcher.decide()</text>
-  <text x="440" y="190">1. canary DoH: NXDOMAIN</text>
-  <text x="440" y="206">2. NT6 an toàn: cho phép</text>
-  <text x="440" y="222">3. cho phép / chặn của PH</text>
-  <text x="440" y="238">4. điểm cuối DoH: NXDOMAIN</text>
-  <text x="440" y="254">5. nhóm phân loại: <tspan fill="#a9483a" font-weight="700">chặn</tspan></text>
-  <rect x="640" y="45" width="105" height="70" rx="10" fill="#fff" stroke="#55646a" stroke-dasharray="4 3"/>
-  <text x="692" y="72" text-anchor="middle" font-weight="700">DNS thượng</text>
-  <text x="692" y="88" text-anchor="middle">nguồn</text>
-  <text x="692" y="104" text-anchor="middle" fill="#55646a">(không được hỏi)</text>
-  <rect x="220" y="150" width="150" height="70" rx="10" fill="#fff4d6" stroke="#e0a92c"/>
-  <text x="295" y="175" text-anchor="middle" font-weight="700">Tray UI (trẻ)</text>
-  <text x="295" y="193" text-anchor="middle">“Trang facebook.com</text>
-  <text x="295" y="208" text-anchor="middle">đang tạm nghỉ…”</text>
-  <rect x="20" y="150" width="140" height="70" rx="10" fill="#fbe7e2" stroke="#a9483a"/>
-  <text x="90" y="175" text-anchor="middle" font-weight="700">Trang giải thích</text>
-  <text x="90" y="193" text-anchor="middle">127.0.0.1:80 (HTTP)</text>
-  <text x="90" y="208" text-anchor="middle">dns/blockpage.py</text>
-  <line x1="160" y1="70" x2="218" y2="70" stroke="#1f2a2e" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="166" y="62">①</text>
-  <line x1="370" y1="70" x2="428" y2="70" stroke="#1f2a2e" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="376" y="62">② A?</text>
-  <line x1="515" y1="115" x2="515" y2="148" stroke="#1f2a2e" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="522" y="137">③</text>
-  <line x1="600" y1="70" x2="638" y2="70" stroke="#55646a" stroke-width="1.2" stroke-dasharray="4 3"/>
-  <path d="M430,100 C400,110 390,100 372,95" stroke="#a9483a" stroke-width="1.6" fill="none" marker-end="url(#r)"/>
-  <text x="374" y="134" fill="#a9483a">④ A 127.0.0.1</text>
-  <path d="M220,95 C200,100 185,100 162,95" stroke="#a9483a" stroke-width="1.6" fill="none" marker-end="url(#r)"/>
-  <line x1="430" y1="200" x2="372" y2="190" stroke="#e0a92c" stroke-width="1.6" marker-end="url(#a)"/>
-  <text x="346" y="240" fill="#8a6a00">⑤ thông báo</text>
-  <line x1="90" y1="115" x2="90" y2="148" stroke="#a9483a" stroke-width="1.6" marker-end="url(#r)"/>
-  <text x="97" y="137" fill="#a9483a">⑥ HTTP</text>
-  <text x="20" y="300" font-weight="700" fill="#0f5e63">Ghi nhận (tối thiểu dữ liệu)</text>
-  <text x="20" y="320">• Sự kiện <tspan font-family="Consolas">blocked_domain</tspan> chủ đề <tspan font-family="Consolas">facebook.com</tspan> (tên miền cấp hai), tối đa 1 lần/phút, không ghi URL.</text>
-  <text x="20" y="338">• Lưu đệm trong SQLite cục bộ rồi gửi lô lên OGK-Server qua HTTPS đã ghim chứng chỉ (heartbeat 60 giây).</text>
-  <text x="20" y="372" font-weight="700" fill="#0f5e63">HTTPS (https://www.facebook.com)</text>
-  <text x="20" y="392">Trình duyệt kết nối 127.0.0.1:443, OGK đọc tên trang (SNI) rồi từ chối (không giải mã TLS).</text>
-  <text x="20" y="410">Bước ⑤ hiển thị cửa sổ Tray để trẻ thấy lý do và nút “Em nghĩ bị chặn nhầm”.</text>
-</svg>
-<figcaption>Hình M1. Luồng gói tin khi trẻ mở trang bị chặn (chế độ service, DNS proxy lắng nghe cổng 53).</figcaption>
->>>>>>> Stashed changes
 </figure>
 
 <h3>M1.1 Từng bước trong hình</h3>
 <ol>
-<<<<<<< Updated upstream
   <li>Trình duyệt nhờ Windows phân giải tên bằng <code>getaddrinfo</code>, vì DoH trong trình duyệt đã bị tắt bằng chính sách. Dịch vụ DNS Client của Windows xem trong cache trước.</li>
   <li>Cache không có thì Windows gửi một gói UDP hỏi bản ghi <code>A</code> của <code>www.facebook.com</code>, thường kèm một gói hỏi <code>AAAA</code>, tới <code>127.0.0.1:53</code>. Gói này chỉ đi trong loopback, không ra khỏi máy.</li>
   <li>OGK giải mã gói bằng dnslib trong <code>DnsResolver.handle()</code>. Tên miền được đổi về chữ thường, bỏ dấu chấm cuối, tên có dấu thì đổi sang punycode, rồi đưa vào <code>DomainMatcher.decide()</code> để tra. Ở ví dụ này tên khớp mục <code>facebook.com</code> trong nhóm mạng xã hội, vì OGK so cả tên miền con.</li>
   <li>Tên bị chặn thì OGK trả luôn <code>A 127.0.0.1</code> (TTL 30 giây) và <code>AAAA ::1</code>, không hỏi DNS bên ngoài.</li>
   <li>Cùng lúc đó <code>runtime.on_domain_blocked()</code> ghi sự kiện <code>blocked_domain</code> và báo cho Tray. Tray mở cửa sổ “Trang này đang tạm nghỉ.”, có lý do, người đặt luật và nút báo chặn nhầm.</li>
   <li>Nếu trẻ mở bằng <code>http://</code>, trình duyệt nối tới cổng 80 trên chính máy đó và nhận trang giải thích từ <code>dns/blockpage.py</code>. Trang này chỉ đọc header Host, không ghi đường dẫn.</li>
-=======
-  <li><b>Trình duyệt gọi stub resolver.</b> Khi DoH đã bị tắt theo chính sách, trình duyệt gọi API phân giải tên miền của Windows (<code>getaddrinfo</code>) và dịch vụ DNS Client kiểm tra bộ nhớ đệm hệ thống trước.</li>
-  <li><b>Stub resolver truy vấn DNS proxy.</b> Nếu bộ nhớ đệm chưa có bản ghi, hệ thống gửi gói UDP hỏi bản ghi <code>A www.facebook.com</code> (thường kèm <code>AAAA</code>) tới địa chỉ DNS của card mạng là <code>127.0.0.1:53</code>. Gói tin đi hoàn toàn trên giao diện loopback.</li>
-  <li><b>Đối chiếu quy tắc lọc.</b> <code>DnsResolver.handle()</code> giải mã gói bằng dnslib, chuẩn hóa tên miền (chữ thường, bỏ dấu chấm cuối, đổi IDN sang punycode) rồi gọi <code>DomainMatcher.decide()</code> theo thứ tự ưu tiên: canary DoH, máy chủ OGK, danh sách an toàn NT6 (luôn mở trước mọi luật chặn), trạng thái tạm nghỉ của phụ huynh, danh sách cho phép, danh sách chặn, điểm cuối DoH, nhóm phân loại theo hậu tố nhãn (<code>www.facebook.com</code> khớp <code>facebook.com</code> thuộc nhóm <i>social</i>) và mặc định cho miền chưa phân loại.</li>
-  <li><b>Phản hồi truy vấn.</b> Với miền bị chặn, proxy trả ngay <code>A 127.0.0.1</code> (TTL 30 giây) và <code>AAAA ::1</code> mà không gửi truy vấn ra DNS thượng nguồn. Điểm cuối DoH và miền canary nhận <code>NXDOMAIN</code>. Miền được phép được chuyển tiếp lên DNS thượng nguồn bằng UDP (quá 1,2 giây không có trả lời thì chuyển sang TCP), lưu đệm theo TTL nhưng giới hạn TTL trả về máy con tối đa 60 giây để thay đổi chính sách sớm có hiệu lực; riêng công cụ tìm kiếm được chuyển sang địa chỉ IP của máy chủ SafeSearch tương ứng.</li>
-  <li><b>Thông báo giải thích cho trẻ (NT4).</b> Song song với phản hồi DNS, proxy gọi <code>runtime.on_domain_blocked()</code> để ghi sự kiện <code>blocked_domain</code> và gửi thông báo sang Tray qua API cục bộ. Tray mở cửa sổ "Trang này đang tạm nghỉ." kèm lý do, tên người đặt luật và nút báo chặn nhầm.</li>
-  <li><b>Trang giải thích HTTP và xử lý HTTPS.</b> Với <code>http://</code>, trình duyệt kết nối tới <code>127.0.0.1:80</code> và nhận trang giải thích từ máy chủ cục bộ <code>dns/blockpage.py</code> (chỉ đọc header Host, không lưu đường dẫn). Với <code>https://</code>, <code>dns/tls_notice.py</code> tại <code>127.0.0.1:443</code> chỉ đọc trường SNI trong lời chào TLS để báo đúng tên trang cho Tray rồi đóng kết nối, nên trình duyệt báo lỗi kết nối an toàn (Edge báo <code>ERR_SSL_PROTOCOL_ERROR</code>). Đây là giới hạn chủ đích vì OGK không thực hiện giải mã MITM (trái NT2).</li>
-  <li><b>Ngắt trang đang mở khi vừa đổi luật.</b> Khi nhận chính sách mới, agent xóa bộ nhớ đệm DNS của Windows và <code>dns/connection_guard.py</code> ngắt các kết nối TCP đang mở tới tên miền vừa bị chặn; tường lửa chặn UDP 443 (QUIC) để trình duyệt dùng TCP. Giới hạn hiện tại là chưa ngắt được kết nối IPv6 đang mở.</li>
->>>>>>> Stashed changes
 </ol>
 <p>Sự kiện ghi lại chỉ có tên miền cấp hai, ở đây là <code>facebook.com</code>, tối đa một lần mỗi phút và không có URL. Nó nằm trong SQLite trên máy rồi được gửi theo lô về máy chủ qua HTTPS đã ghim chứng chỉ.</p>
 
-<<<<<<< Updated upstream
 <h3>M1.2 Thứ tự tra danh sách</h3>
 <p>Thứ tự này quan trọng vì gặp luật nào trước thì dừng ở luật đó:</p>
 <ol>
@@ -211,31 +125,10 @@
 <img class="shot" src="img/wireshark_duoc_phep.png" alt="Wireshark: olm.vn được hỏi tiếp lên DNS thượng nguồn">
 <figcaption>Hình M1b. Trang được phép (đã cắt bớt phần dưới). Gói 4 và 5 là lúc OGK hỏi tiếp DNS thượng nguồn qua card mạng.</figcaption>
 </figure>
-=======
-<h3>Ảnh bắt gói (Wireshark)</h3>
-<p>Gói tin được bắt ngày 23/12/2026 trên máy ảo cài OGK ở chế độ dịch vụ bằng lệnh <code>nslookup -type=A &lt;tên miền&gt; 127.0.0.1</code>. Dữ liệu thu đồng thời trên giao diện loopback và card mạng bằng raw socket của Windows, gộp theo dấu thời gian, lọc giữ truy vấn DNS loại A và mở bằng Wireshark. Tệp gốc lưu tại <code>tests/results/m1_dns_may_ao.pcap</code> (12 gói); máy ảo mang địa chỉ <code>172.26.19.12</code> và DNS thượng nguồn là <code>172.26.16.1</code>.</p>
-<figure>
-<img class="shot" style="width:62%;display:block;margin:0 auto" src="img/wireshark_bi_chan.png" alt="Wireshark: www.facebook.com được trả lời 127.0.0.1">
-<figcaption>Hình M1a. Tên miền bị chặn: gói 2 trả <code>A 127.0.0.1</code> với TTL 30 giây sau 0,6 ms.</figcaption>
-</figure>
-<figure>
-<img class="shot" src="img/wireshark_duoc_phep.png" alt="Wireshark: olm.vn được hỏi tiếp lên DNS thượng nguồn">
-<figcaption>Hình M1b. Tên miền được phép (cắt gọn phần dưới): gói 4 và 5 là truy vấn chuyển tiếp ra DNS thượng nguồn qua card mạng.</figcaption>
-</figure>
-<table class="lien">
-  <tr><th>Tên miền</th><th>Gói</th><th>Đi ra khỏi máy?</th><th>Trả lời</th></tr>
-  <tr><td><code>www.facebook.com</code></td><td>1–2</td><td>Không, chỉ trao đổi nội bộ trên <code>127.0.0.1</code></td><td><code>127.0.0.1</code></td></tr>
-  <tr><td><code>olm.vn</code></td><td>3–6</td><td>Có (gói 4 và 5)</td><td>IP thật <code>104.26.7.19</code> và hai địa chỉ khác sau 1,2 ms</td></tr>
-  <tr><td><code>use-application-dns.net</code></td><td>7–8</td><td>Không</td><td><i>No such name</i> (khiến Firefox tắt DoH)</td></tr>
-  <tr><td><code>www.google.com</code></td><td>9–12</td><td>Có, chuyển sang hỏi <code>forcesafesearch.google.com</code></td><td><code>216.239.38.120</code> (máy chủ SafeSearch)</td></tr>
-</table>
-<p>Kết quả bắt gói khớp với sơ đồ M1: truy vấn tới tên miền bị chặn được trả lời cục bộ ngay trên máy mà không có gói tin nào hỏi <code>facebook</code> đi ra card mạng.</p>
->>>>>>> Stashed changes
 
 <h2 class="pb">M2. So sánh bốn phương án lọc web</h2>
 <p>Có bốn cách lọc web có thể dùng trên Windows. Bảng dưới so sánh từng cách khi dùng riêng.</p>
 <table>
-<<<<<<< Updated upstream
   <tr><th style="width:14%">Tiêu chí</th><th>File hosts</th><th>DNS proxy trên máy</th><th>Proxy HTTP(S) trên máy</th><th>WFP (Windows Filtering Platform)</th></tr>
   <tr><td>Độ chính xác</td><td>Phải ghi đúng từng tên máy, không có ký tự đại diện, không phân loại được</td><td>Chặn được tên miền và mọi tên miền con, chia 6 nhóm, ép được SafeSearch. Không lọc theo đường dẫn</td><td>HTTP lọc được theo đường dẫn. HTTPS chỉ thấy tên máy, trừ khi giải mã</td><td>Theo IP, cổng, tiến trình. Muốn lọc theo tên phải tự ghép IP với tên, dễ sai vì nhiều trang chung CDN</td></tr>
   <tr><td>Chặn HTTPS</td><td>Được theo tên, nhưng không giải thích cho trẻ được</td><td>Được theo tên. Trình duyệt chỉ báo lỗi kết nối nên phải thêm thông báo ở Tray</td><td>Được theo tên. Muốn sâu hơn phải cài CA giả lên máy trẻ, trái NT2 và kém an toàn</td><td>Được theo IP và cổng, không thấy tên hay đường dẫn</td></tr>
@@ -430,148 +323,13 @@
   <li><code>test_accuracy_one_hour_within_30s</code>: đếm một giờ sai không quá 30 giây.</li>
 </ul>
 <p>Nhóm cũng thử thật trong máy ảo ngày 23/12/2026. Tài khoản của trẻ không đổi được giờ, Windows báo <i>A required privilege is not held by the client</i>. Nhóm phải dùng quyền Admin để lùi 3 giờ trong lúc máy có mạng:</p>
-=======
-  <tr><th>Tiêu chí</th><th>Tệp hosts</th><th>DNS proxy cục bộ (OGK chọn)</th><th>Proxy HTTP(S) cục bộ</th><th>Bộ lọc WFP (Windows Filtering Platform)</th></tr>
-  <tr><td><b>Độ chính xác</b></td><td>Chỉ khớp tên máy chính xác, không hỗ trợ ký tự đại diện nên phải liệt kê từng tên miền con và không phân loại theo nhóm</td><td>Chặn theo tên miền và toàn bộ tên miền con bằng khớp hậu tố nhãn, hỗ trợ phân loại 6 nhóm và SafeSearch; không lọc theo đường dẫn</td><td>Với HTTP lọc được đường dẫn; với HTTPS chỉ thấy tên máy trong <code>CONNECT</code>/SNI nếu không giải mã, muốn lọc đường dẫn phải dùng MITM</td><td>Lọc theo IP, cổng và tiến trình; muốn lọc theo tên miền phải tự ánh xạ IP và dễ sai khi nhiều dịch vụ dùng chung IP trên CDN</td></tr>
-  <tr><td><b>Chặn HTTPS</b></td><td>Trả IP sai theo tên nhưng không giải thích được lý do</td><td>Chặn ở mức tên miền; trình duyệt báo lỗi kết nối và OGK bổ sung cửa sổ giải thích trên Tray</td><td>Chỉ chặn theo tên máy nếu không giải mã; giải mã bắt buộc cài CA giả lên máy trẻ (trái NT2 và giảm bảo mật)</td><td>Chặn trực tiếp theo IP hoặc cổng nhưng không thấy tên miền hay đường dẫn</td></tr>
-  <tr><td><b>Chi phí hiện thực</b></td><td>Thấp (chỉ ghi tệp), nhưng khó cập nhật tức thời, khó hỗ trợ ngân sách nhóm và phân loại</td><td>Trung bình: khoảng 450 dòng Python (dnslib và socketserver), không cần driver</td><td>Cao: phải xử lý HTTP/1.1, HTTP/2, WebSocket và cấu hình proxy riêng cho từng trình duyệt</td><td>Rất cao: viết callout C/C++ mức nhân hoặc người dùng, yêu cầu ký driver, lỗi có thể gây treo mạng</td></tr>
-  <tr><td><b>Khả năng bị vượt</b></td><td>Dễ bị vượt qua DoH, đổi DNS thủ công hoặc sửa tệp nếu có quyền Admin</td><td>Trung bình: đối phó một phần với DoH/DoT (F2.6, F2.7), còn giới hạn trước VPN và truy cập IP trực tiếp</td><td>Dễ bị bỏ qua bởi ứng dụng không tuân thủ proxy hệ thống hoặc khi tắt proxy trên trình duyệt</td><td>Khó vượt nhất ở mức hệ điều hành, nhưng VPN và IP động vẫn gây khó khăn</td></tr>
-  <tr><td><b>Ảnh hưởng hiệu năng</b></td><td>Không đáng kể</td><td>Nhỏ: thêm một bước loopback, có bộ nhớ đệm theo TTL và trả ngay tên bị chặn (xem M4)</td><td>Đáng kể hơn vì toàn bộ dữ liệu đi qua proxy</td><td>Nhỏ nếu cài đặt tốt; lỗi driver ảnh hưởng toàn hệ thống</td></tr>
-</table>
-<p><b>Lý do chọn DNS proxy làm phương án chính:</b> (1) đạt độ chính xác cao theo tên miền và tên miền con trên bộ 50 tên miền kiểm thử (chặn đúng 30/30 miền cần chặn, 0 dương tính giả trên 20 miền giáo dục theo <code>tests/results/domain_filter_results.csv</code>); (2) không giải mã TLS, giữ đúng nguyên tắc tối thiểu dữ liệu và không làm yếu bảo mật máy trẻ; (3) cài đặt bằng Python thuần không cần driver ký số; (4) độ trễ thêm vào rất nhỏ nhờ cơ chế cache. Proxy HTTP tùy chọn (F2.8) chỉ cung cấp như mô-đun bổ sung, mặc định tắt và không giải mã TLS.</p>
-
-<h2 class="pb">M3. Chín kỹ thuật vượt rào</h2>
-<p>Giả định đối thủ là chính trẻ (có thể được bạn bè hướng dẫn), sử dụng tài khoản Windows chuẩn không thuộc nhóm Administrators (điều kiện triển khai nêu tại README). Cột "Kết quả thử nghiệm thực tế" ghi nhận các phép thử thực hiện ngày 23/12/2026 trên máy ảo Hyper-V Windows 11 cài OGK làm dịch vụ, bằng tài khoản chuẩn <code>be-thu</code> (các phép thử dùng quyền quản trị được ghi chú riêng). Dữ liệu gốc của từng lệnh lưu tại <code>tests/results/m3_vuot_rao.md</code>.</p>
-<table class="day">
-  <tr><th style="width:11%">Kỹ thuật</th><th style="width:15%">Mô tả</th><th style="width:34%">Đối phó trong OGK và rủi ro chấp nhận</th><th style="width:40%">Kết quả thử nghiệm thực tế</th></tr>
-  <tr><td>1. Đổi DNS thủ công</td><td>Đổi DNS card mạng sang 8.8.8.8 để đi vòng proxy</td><td>Tài khoản chuẩn không đổi được cấu hình mạng (Windows yêu cầu mật khẩu Admin). Tường lửa chặn UDP/TCP 53 tới các DNS công cộng phổ biến (<code>tools/dns_config.ps1</code>) nhưng loại trừ DNS thượng nguồn của OGK vì luật chặn Windows áp cho cả dịch vụ. Giới hạn: DNS ít phổ biến, DNS router hoặc chính DNS thượng nguồn vẫn truy vấn trực tiếp được.</td><td><p class="kq"><b>Chặn được.</b> Lệnh <code>netsh</code> yêu cầu quyền quản trị; <code>Set-DnsClientServerAddress</code> và ghi tệp <code>hosts</code> đều bị từ chối.</p><p class="kq">Hỏi thẳng 8.8.8.8, 1.1.1.1, 9.9.9.9 và 208.67.222.222 không nhận được phản hồi do tường lửa chặn.</p><p class="kq"><b>Vượt được</b> bằng công cụ tự chỉ định máy chủ DNS: hỏi thẳng 4.2.2.2 hoặc DNS thượng nguồn trả về địa chỉ thật.</p><p class="kq">Khi dùng quyền Admin: đổi sang 8.8.8.8 bị hết thời gian chờ, nhưng đổi sang 4.2.2.2 phân giải được. Do đó tài khoản trẻ bắt buộc là tài khoản chuẩn.</p></td></tr>
-  <tr><td>2. DNS-over-HTTPS (DoH)</td><td>Bật DNS bảo mật trong trình duyệt để mã hóa truy vấn qua HTTPS tới dns.google</td><td>Kết hợp ba lớp: (a) trả NXDOMAIN cho 16 điểm cuối DoH phổ biến; (b) trả NXDOMAIN cho miền canary <code>use-application-dns.net</code> để Firefox tự tắt DoH; (c) đặt chính sách registry tắt DoH cho Chrome, Edge và Firefox (<code>tools/browser_policy.bat</code>). Giới hạn: DoH gọi bằng IP cứng hoặc máy chủ ít phổ biến.</td><td><p class="kq"><b>Chặn được trong trình duyệt.</b> <code>dns.google</code> và <code>use-application-dns.net</code> đều trả về NXDOMAIN; khóa registry tắt DoH ghi nhận đầy đủ cho Edge, Chrome và Firefox.</p><p class="kq">Khi ép bật DoH trong cấu hình Edge theo tên (<code>dns.google</code>) và theo IP (<code>1.1.1.1</code>), <code>facebook.com</code> vẫn bị chặn và <code>olm.vn</code> vẫn mở bình thường. Chưa thử trên Chrome và Firefox thật.</p><p class="kq"><b>Vượt được</b> nếu chương trình tự gọi DoH bằng IP cứng (thử dưới tài khoản quản trị <code>bo-me</code>): <code>curl https://1.1.1.1/dns-query</code> trả về IP thật của Facebook, còn gọi theo tên <code>dns.google</code> thất bại.</p></td></tr>
-  <tr><td>3. DNS-over-TLS (DoT)</td><td>Ứng dụng hoặc hệ điều hành dùng DNS mã hóa qua cổng 853</td><td>Tường lửa chặn mọi kết nối TCP 853 đi ra. Cấu hình DoH/DoT ở mức hệ thống trên Windows 11 cũng đòi hỏi quyền Admin.</td><td><p class="kq"><b>Chặn được.</b> Kết nối TCP 853 tới 1.1.1.1, 8.8.8.8 và 9.9.9.9 bị Windows từ chối ngay (<code>WinError 10013</code>).</p></td></tr>
-  <tr><td>4. VPN và proxy công cộng</td><td>Cài ứng dụng VPN miễn phí hoặc dùng trang proxy web</td><td>Cài VPN có driver TAP/WireGuard cần quyền Admin nên bị tài khoản chuẩn chặn. Trang proxy web phổ biến có thể đưa vào danh sách chặn. Chấp nhận rủi ro với tiện ích trình duyệt hoặc VPN không cần quyền cài đặt vì DNS proxy không can thiệp được lưu lượng đã bọc HTTPS.</td><td><p class="kq"><b>Chặn được phần cài đặt:</b> tạo dịch vụ hoặc cài trình điều khiển bị từ chối (mã lỗi 5, <i>Access is denied</i>).</p><p class="kq"><b>Vượt được</b> qua proxy ngoài: đi qua proxy thử nghiệm dựng trên máy khác, <code>https://www.facebook.com</code> trả mã 302. Chưa thử phần mềm VPN thương mại.</p></td></tr>
-  <tr><td>5. Truy cập thẳng bằng IP</td><td>Nhập trực tiếp <code>https://157.240.x.x</code> thay cho tên miền</td><td>DNS proxy không chặn được truy cập trực tiếp bằng IP. Thực tế nhiều dịch vụ lớn từ chối truy cập kiểu này do lệch chứng chỉ hoặc thiếu SNI. Chấp nhận rủi ro; hướng phát triển là bổ sung bộ lọc WFP theo dải IP.</td><td><p class="kq"><b>Trình duyệt không mở trực tiếp được:</b> mở <code>https://</code> kèm IP của Facebook khiến Edge báo <code>ERR_CERT_COMMON_NAME_INVALID</code> (chưa thử bấm bỏ qua cảnh báo).</p><p class="kq"><b>Vượt được</b> bằng dòng lệnh: <code>curl --resolve</code> ghép đúng tên miền với IP trả về mã 302.</p></td></tr>
-  <tr><td>6. Safe Mode</td><td>Khởi động Windows ở Safe Mode để dịch vụ OGK không chạy</td><td>Kích hoạt Safe Mode qua lệnh cần quyền Admin; trong Safe Mode dịch vụ thứ ba không tự nạp. Hướng dẫn phụ huynh đặt mật khẩu BIOS/UEFI và bật BitLocker; ngoài ra thiết bị ngoại tuyến kéo dài sẽ thể hiện trên dashboard.</td><td><p class="kq"><b>Không bật được bằng lệnh:</b> <code>bcdedit /set safeboot</code> bị từ chối.</p><p class="kq">Dịch vụ OGKAgent không nằm trong nhánh registry <code>SafeBoot</code> nên nếu vào được Safe Mode thì OGK sẽ không chạy. Chưa thử khởi động vào Safe Mode qua menu khôi phục.</p></td></tr>
-  <tr><td>7. Khởi động từ USB</td><td>Chạy hệ điều hành khác từ ổ USB</td><td>Nằm ngoài phạm vi kiểm soát của phần mềm chạy trong Windows. Phụ huynh cần khóa BIOS/UEFI, tắt khởi động từ USB, bật Secure Boot và BitLocker.</td><td><p class="kq"><b>Chưa thử.</b> Khi khởi động hệ điều hành khác, dịch vụ OGK không chạy; biện pháp phòng ngừa duy nhất là cấu hình bảo vệ ở tầng BIOS/UEFI.</p></td></tr>
-  <tr><td>8. Tài khoản Windows khác</td><td>Đăng nhập bằng tài khoản khác trên cùng máy</td><td>Dịch vụ chạy mức hệ thống (LocalSystem) nên bộ lọc DNS và hạn mức áp dụng chung cho mọi tài khoản, đồng thời Tray tự mở trong phiên hiện hành. Giới hạn: hạn mức tính theo máy và tài khoản Admin khác vẫn gỡ được OGK.</td><td><p class="kq"><b>Chặn được.</b> Khi đăng nhập tài khoản <code>bo-me</code> trên cùng máy ảo, <code>facebook.com</code> vẫn trả <code>127.0.0.1</code> và <code>olm.vn</code> vẫn phân giải ra IP thật.</p><p class="kq">Vì <code>bo-me</code> có quyền quản trị nên tài khoản này vẫn đổi được DNS và dừng được dịch vụ.</p></td></tr>
-  <tr><td>9. Kết thúc tiến trình</td><td>Dùng Task Manager dừng agent hoặc Tray</td><td>Tài khoản chuẩn không thể kết thúc dịch vụ chạy dưới LocalSystem. Nếu Tray bị đóng, agent mở lại trong vòng 15 giây; nếu mất biểu tượng đủ 60 giây, agent ngừng thu thập và tự dừng rồi SCM khởi động lại sau 1 phút (F5.9 nhằm tránh chạy ẩn). Nếu dừng dịch vụ bằng quyền Admin, SCM khởi động lại và chỉ mất tối đa 10 giây bộ đếm.</td><td><p class="kq"><b>Chặn được.</b> Lệnh <code>sc stop</code> và <code>taskkill</code> vào dịch vụ đều báo <i>Access is denied</i>; đọc <code>token.bin</code>, <code>agent.db</code> và ghi vào thư mục cài đặt cũng bị từ chối.</p><p class="kq">Đóng Tray một lần: mở lại sau 11,2 / 14,2 / 14,2 giây. Đóng liên tục: OGK tự dừng sau 63 giây, Windows chạy lại và chặn web sau 61 giây.</p><p class="kq">Dừng dịch vụ bằng quyền Admin 3 lần: Windows khởi động lại và khôi phục lọc web sau 60,7 / 60,7 / 60,7 giây.</p></td></tr>
-</table>
-<p>Ngoài chín kỹ thuật trên, hệ thống còn xử lý và có kiểm thử cho hai tình huống đặc thù là chỉnh đồng hồ hệ thống (trình bày ở M6) và đổi tên tệp trò chơi thành tên ứng dụng được phép bằng cách nhận diện qua SHA-256 (<code>test_renamed_notepad_detected_by_sha256</code>, <code>test_allow_rule_requires_hash_and_protected_processes</code>).</p>
-
-<h2 class="pb">M4. Đo tài nguyên và độ trễ</h2>
-<p><b>Công cụ:</b> <code>tools/measure_resources.py</code>, <code>tools/measure_dns.py</code> và <code>tools/measure_policy_latency.py</code> (mỗi phép đo thu thập tối thiểu 30 mẫu, xuất CSV và bảng tóm tắt vào <code>tests/results/m4/</code>). Hệ thống được khởi chạy bằng tiến trình thật thông qua <code>tools/demo_stack.py</code> (máy chủ và agent chế độ dev đã ghép đôi, nhịp Tray được giả lập).</p>
-<p><b>Điều kiện đo:</b> <!--M4_ENV--></p>
-
-<h3>M4.1 CPU và RAM của agent</h3>
-<p>Lấy mẫu mỗi giây bằng psutil; CPU quy đổi theo phần trăm toàn hệ thống và RAM là dung lượng RSS của tiến trình agent. Pha rảnh gồm các tác vụ nền bình thường (nhịp 1 giây, quét tiến trình 2 giây, heartbeat 60 giây). Pha cao điểm chạy 4 luồng gửi truy vấn DNS liên tục để mô phỏng trình duyệt tải nhiều trang cùng lúc.</p>
-<!--M4_RESOURCES-->
-
-<h3>M4.2 Độ trễ DNS có và không có agent</h3>
-<p>Trên cùng một danh sách tên miền, script đo thời gian một lượt hỏi/đáp UDP bằng <code>perf_counter</code>. Chế độ không có agent hỏi trực tiếp 1.1.1.1; chế độ có agent đi qua DnsProxy của OGK tới cùng thượng nguồn, tách riêng ba trường hợp: lần đầu (cache trống), đã có trong cache và tên miền bị chặn.</p>
-<!--M4_DNS-->
-
-<h3>M4.3 Độ trễ áp chính sách và lệnh khẩn</h3>
-<p>Đo từ ngay trước khi phụ huynh gửi yêu cầu cho đến khi API cục bộ của agent phản ánh phiên bản chính sách hoặc trạng thái khóa mới (thăm dò mỗi 20 ms). Phép đo này chạy máy chủ và agent trên cùng máy; số liệu giữa hai máy nằm ở mục M4.5.</p>
-<!--M4_POLICY-->
-
-<h3>M4.4 Khi mất WebSocket và sau khi mất mạng</h3>
-<p>Chạy 30 agent thật song song với một máy chủ trên cùng máy (<code>tools/measure_fallback.py</code>). Tình huống mất mạng được tạo bằng cách ngắt bộ chuyển tiếp TCP riêng của từng agent trong 5 đến 60 giây thay vì rút cáp vật lý.</p>
-<!--M4_FALLBACK-->
-
-<h3>M4.5 Đo với dịch vụ Windows, máy chủ ở máy khác</h3>
-<p>Ba phép đo đầu tiên được lặp lại trong điều kiện OGK cài làm dịch vụ Windows trên máy ảo (DNS proxy lắng nghe cổng 53) và máy chủ đặt trên máy thật.</p>
-<p><b>Điều kiện đo:</b> <!--M4_SVC_ENV--></p>
-<p><b>CPU và RAM của dịch vụ.</b></p>
-<!--M4_SVC_RESOURCES-->
-<p><b>Độ trễ DNS.</b> Mỗi tên miền được truy vấn trước một lần để sẵn có trong bộ nhớ đệm của DNS thượng nguồn, nên chênh lệch đo được phản ánh chi phí xử lý do OGK thêm vào.</p>
-<!--M4_SVC_DNS-->
-<p><b>Độ trễ áp chính sách và lệnh khẩn giữa hai máy.</b> Yêu cầu của phụ huynh được gửi từ phía máy ảo để cả hai mốc thời gian dùng chung một đồng hồ hệ thống, vì vậy con số đo bao gồm cả hai chiều truyền mạng.</p>
-<!--M4_SVC_POLICY-->
-<p><b>Nhận xét.</b> Dịch vụ tiêu thụ khoảng 63 MiB RAM và trung bình dưới 1% CPU ngay cả ở pha cao điểm. Chi phí độ trễ DNS tăng thêm ở mức trung vị khoảng 2 ms, rất nhỏ so với một lượt truy vấn ra Internet ở bảng M4.2 (p50 khoảng 33 ms). Lệnh khóa chậm nhất đạt 0,18 giây so với ngưỡng yêu cầu 5 giây. Giới hạn của phép đo là kết nối giữa hai máy đi qua mạng ảo Hyper-V, chưa đo qua Wi-Fi hoặc Internet.</p>
-
-<h2 class="pb">M5. Ba kịch bản lỗi</h2>
-<table class="day">
-<colgroup><col style="width:9%"><col style="width:23%"><col style="width:28%"><col style="width:20%"><col style="width:20%"></colgroup>
-  <tr><th>Kịch bản</th><th>Hành vi mong đợi</th><th>Hành vi thực tế đã kiểm chứng</th><th>Thời gian phục hồi</th><th>Bài kiểm thử</th></tr>
-  <tr><td><b>Mất mạng</b> trên máy trẻ</td><td>Agent giữ chính sách lưu đệm (hạn mức, lịch, bộ lọc), tiếp tục đếm giờ và đệm sự kiện vào SQLite; khi có mạng trở lại gửi theo lô kèm idempotency key để không đếm trùng. Sau 7 ngày áp dụng chế độ fail-closed có giới hạn (P5).</td><td>Khi dừng máy chủ trong bài thử, <code>sync_once()</code> trả False không phát sinh ngoại lệ, 5 sự kiện nằm an toàn trong hàng đợi và bộ đếm vẫn chạy. Lúc máy chủ bật lại, lượt đồng bộ đầu tiên thành công, hàng đợi rỗng và máy chủ có đúng 5 sự kiện; gửi lại cùng lô trả 5 bản trùng, không tăng số đếm.</td><td>Thiết kế: heartbeat lỗi thử lại mỗi 15 giây (nếu mất rồi có mạng giữa hai nhịp sẽ đợi nhịp 60 giây kế tiếp); WebSocket nối lại với backoff 1 đến 30 giây. Đo thực tế trên 30 agent (mất mạng 5–60 giây): WebSocket nối lại p50 5,2 s, lớn nhất 27,3 s; heartbeat đầu tiên p50 18,9 s, lớn nhất 46,2 s.</td><td><code>test_4_<wbr>offline_<wbr>buffer_<wbr>then_<wbr>sync_<wbr>without_<wbr>duplicates</code></td></tr>
-  <tr><td><b>Máy chủ ngừng</b></td><td>Hành vi phía agent tương tự mất mạng; dashboard tạm không truy cập được; lệnh khẩn chờ trong bảng <code>commands</code> và chuyển tới agent khi kết nối khôi phục qua WebSocket hoặc heartbeat.</td><td>Bài thử dừng hẳn tiến trình Uvicorn rồi khởi động lại với cùng CSDL cho kết quả tương tự; lệnh khẩn vẫn đến qua heartbeat khi mất WebSocket (<code>test_3b</code>) với độ trễ p50 27,1 s, p95 52,8 s, lớn nhất 60,1 s. Thử 3 lần tắt máy chủ với dịch vụ trong máy ảo: OGK tiếp tục chặn <code>tiktok.com</code> và mở <code>olm.vn</code>; máy con báo mất kết nối sau 59,9 / 69,8 / 69,7 s.</td><td>Sau khi máy chủ chạy lại, máy ảo kết nối lại sau 11,5 / 4,6 / 0,6 s (qua 3 lần thử).</td><td><code>test_4_...</code>,<br><code>test_3b_<wbr>command_<wbr>still_<wbr>arrives_<wbr>via_<wbr>heartbeat_<wbr>without_ws</code></td></tr>
-  <tr><td><b>Agent bị kết thúc</b></td><td>Chế độ service: SCM khởi động lại sau 60 giây; bộ đếm lưu mỗi 10 giây nên mất tối đa 10 giây; giờ tin cậy khôi phục từ mốc lưu cuối. Nếu Tray bị đóng, agent mở lại trong 15 giây; mất biểu tượng 60 giây thì agent tự dừng theo F5.9.</td><td>Kiểm thử đồng hồ giả lập xác nhận mất tối đa 10 giây khi tắt đột ngột và phát hiện lùi đồng hồ qua khởi động lại. Trên máy ảo: dừng dịch vụ bằng quyền Admin 3 lần, Windows đều khởi động lại thành công; bộ đếm sau khi chạy lại là 1203 s so với mức 1208 s ngay trước đó. Đóng Tray thì mở lại, còn đóng liên tục khiến OGK tự dừng sau 63 s.</td><td>Thiết kế SCM là 60 s. Đo thực tế tới khi khôi phục chặn web: 60,7 / 60,7 / 60,7 s. Thời gian mở lại Tray: 11,2 / 14,2 / 14,2 s.</td><td><code>test_<wbr>persist_<wbr>every_<wbr>10s_<wbr>loses_<wbr>at_most_10s</code>,<br><code>test_tray_<wbr>watchdog_<wbr>relaunch_<wbr>then_<wbr>self_stop</code>,<br><code>test_clock_<wbr>rollback_<wbr>across_<wbr>restart_<wbr>detected</code></td></tr>
-</table>
-<p>Kết quả gốc trên máy ảo lưu tại <code>tests/results/m5_m6_may_ao.md</code>. Lượt đo đầu tiên phát hiện lỗi dịch vụ tìm sai đường dẫn <code>pythonw.exe</code> khiến không mở lại được Tray; lỗi đã được khắc phục trong <code>platform/windows_impl.py</code> kèm bài thử <code>test_tray_launch.py</code>, và các số liệu Tray ở bảng trên đều lấy sau khi sửa.</p>
-
-<h2 class="pb">M6. Đồng bộ thời gian và chống chỉnh đồng hồ</h2>
-<p><b>Vấn đề:</b> hạn mức tính theo ngày và lịch tính theo khung giờ; nếu phụ thuộc vào đồng hồ Windows, trẻ chỉ cần lùi giờ hệ thống để đặt lại hạn mức hoặc quay về khung giờ cho phép. Mục tiêu F1.5 yêu cầu khi lùi đồng hồ 3 giờ thì hạn mức không tăng và hệ thống ghi nhận sự cố.</p>
-
-<figure>
-<svg viewBox="0 0 760 300" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Be Vietnam Pro, Segoe UI, sans-serif" font-size="12">
-  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f2a2e"/></marker></defs>
-  <rect x="5" y="5" width="750" height="290" rx="14" fill="#fbf6ec" stroke="#d9cfbd"/>
-  <rect x="20" y="30" width="170" height="60" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="105" y="55" text-anchor="middle" font-weight="700">Giờ máy chủ</text>
-  <text x="105" y="73" text-anchor="middle">mỗi heartbeat (60 s)</text>
-  <rect x="20" y="120" width="170" height="60" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="105" y="145" text-anchor="middle" font-weight="700">Mốc tin cậy cuối</text>
-  <text x="105" y="163" text-anchor="middle">SQLite, lưu mỗi 10 s</text>
-  <rect x="20" y="210" width="170" height="60" rx="10" fill="#fff" stroke="#55646a" stroke-dasharray="4 3"/>
-  <text x="105" y="235" text-anchor="middle" font-weight="700">Đồng hồ Windows</text>
-  <text x="105" y="253" text-anchor="middle">(trẻ có thể sửa)</text>
-  <rect x="270" y="100" width="210" height="100" rx="12" fill="#e3f1ef" stroke="#0f5e63"/>
-  <text x="375" y="125" text-anchor="middle" font-weight="700">ClockGuard</text>
-  <text x="375" y="147" text-anchor="middle">giờ_tin_cậy = mốc +</text>
-  <text x="375" y="165" text-anchor="middle" font-size="10.5">(monotonic − monotonic_lúc_đặt_mốc)</text>
-  <text x="375" y="185" text-anchor="middle" fill="#55646a">core/clock_guard.py</text>
-  <line x1="190" y1="60" x2="268" y2="120" stroke="#1f2a2e" stroke-width="1.5" marker-end="url(#b)"/>
-  <text x="206" y="62">đặt mốc (P2)</text>
-  <line x1="190" y1="150" x2="268" y2="150" stroke="#1f2a2e" stroke-width="1.5" marker-end="url(#b)"/>
-  <text x="196" y="143">khởi động</text>
-  <line x1="190" y1="240" x2="268" y2="185" stroke="#55646a" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#b)"/>
-  <text x="206" y="250" fill="#55646a">chỉ để so sánh</text>
-  <rect x="550" y="40" width="190" height="60" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="645" y="65" text-anchor="middle" font-weight="700">Timekeeper</text>
-  <text x="645" y="83" text-anchor="middle">ngày mới chỉ khi ngày tiến</text>
-  <rect x="550" y="120" width="190" height="60" rx="10" fill="#fff" stroke="#0f5e63"/>
-  <text x="645" y="145" text-anchor="middle" font-weight="700">Policy (lịch 7×48)</text>
-  <text x="645" y="163" text-anchor="middle">xét giờ theo giờ tin cậy</text>
-  <rect x="550" y="200" width="190" height="60" rx="10" fill="#fbe7e2" stroke="#a9483a"/>
-  <text x="645" y="225" text-anchor="middle" font-weight="700">Sự cố clock_tamper</text>
-  <text x="645" y="243" text-anchor="middle">ghi nhật ký kiểm toán</text>
-  <line x1="480" y1="130" x2="548" y2="75" stroke="#1f2a2e" stroke-width="1.5" marker-end="url(#b)"/>
-  <line x1="480" y1="150" x2="548" y2="150" stroke="#1f2a2e" stroke-width="1.5" marker-end="url(#b)"/>
-  <line x1="480" y1="175" x2="548" y2="225" stroke="#a9483a" stroke-width="1.5" marker-end="url(#b)"/>
-  <text x="462" y="236" fill="#a9483a">|lệch| &gt; 120 s</text>
-</svg>
-<figcaption>Hình M6. Cơ chế dựng giờ tin cậy từ đồng hồ đơn điệu kết hợp mốc giờ máy chủ và mốc đã lưu.</figcaption>
-</figure>
-
-<h3>Cơ chế (<code>agent/ogk_agent/core/clock_guard.py</code>)</h3>
-<ol>
-  <li><b>Đồng hồ đơn điệu.</b> Hàm <code>time.monotonic()</code> luôn tăng đều và không chịu ảnh hưởng khi đổi giờ Windows. Bộ đếm thời gian sử dụng (<code>Timekeeper.tick</code>) cũng cộng dồn theo độ chênh đồng hồ đơn điệu với trần 5 giây mỗi nhịp để không tính khoảng thời gian máy ngủ.</li>
-  <li><b>Tính giờ tin cậy.</b> Giờ tin cậy bằng mốc thời gian cộng hiệu <code>monotonic</code> kể từ lúc đặt mốc. Khi khởi động, mốc lấy theo giờ Windows nhưng không nhỏ hơn mốc tin cậy cuối đã lưu (chặn lùi giờ lúc tắt agent); sau đó mỗi heartbeat cập nhật mốc bằng giờ máy chủ cộng một nửa thời gian khứ hồi (P2).</li>
-  <li><b>Phát hiện sai lệch mỗi giây.</b> Nếu trị tuyệt đối hiệu giữa giờ Windows và giờ tin cậy vượt 120 giây, agent ghi sự cố <code>clock_tamper</code> (một lần cho mỗi đợt lệch) và tiếp tục dùng giờ tin cậy cho lịch và hạn mức. Mỗi nhịp heartbeat cũng đối chiếu lại đồng hồ Windows với giờ máy chủ.</li>
-  <li><b>Chặn đặt lại hạn mức khi lùi ngày.</b> Hàm <code>Timekeeper.roll_day()</code> chỉ chuyển sang ngày mới khi ngày tin cậy tiến về phía trước.</li>
-  <li><b>Xử lý bước nhảy tới khi ngoại tuyến.</b> Nếu máy đang ngoại tuyến mà đồng hồ Windows nhảy tới quá ngưỡng (thường do máy ngủ qua đêm khi bộ đếm đơn điệu tạm dừng), agent chấp nhận bước tiến để tránh khóa nhầm nhưng vẫn ghi nhận sự cố. Bước nhảy lùi không bao giờ được chấp nhận, và khi có mạng trở lại thì giờ máy chủ điều chỉnh mọi sai lệch.</li>
-</ol>
-
-<h3>Tham số ngưỡng và lý do lựa chọn</h3>
-<table class="lien">
-  <tr><th>Tham số</th><th>Giá trị</th><th>Lý do lựa chọn</th></tr>
-  <tr><td>Ngưỡng lệch cảnh báo</td><td>120 giây</td><td>Lớn hơn nhiều độ trôi tự nhiên của đồng hồ PC, độ trễ mạng và chu kỳ heartbeat 60 giây nên không báo nhầm, nhưng vẫn đủ nhỏ để bắt các hành vi chỉnh giờ đáng kể.</td></tr>
-  <tr><td>Chu kỳ đối chiếu máy chủ</td><td>60 giây (heartbeat)</td><td>Cân bằng giữa tải máy chủ và độ chính xác của mốc thời gian.</td></tr>
-  <tr><td>Chu kỳ lưu mốc tin cậy</td><td>10 giây</td><td>Trùng với chu kỳ lưu bộ đếm giờ; tắt đột ngột chỉ sai lệch tối đa 10 giây.</td></tr>
-  <tr><td>Bước cộng tối đa mỗi nhịp</td><td>5 giây</td><td>Tránh cộng dồn thời gian ngủ máy hoặc lúc tiến trình bị tạm treo vào hạn mức dùng máy.</td></tr>
-</table>
-<p><b>Kiểm thử tự động:</b> các bài thử <code>test_clock_rollback_3h_does_not_increase_quota</code> (lùi 3 giờ ngay sau nửa đêm vẫn giữ đúng ngày tin cậy và hạn mức, có ghi sự cố), <code>test_clock_rollback_same_day_quota_unchanged</code>, <code>test_clock_rollback_across_restart_detected</code>, <code>test_server_time_corrects_wall_drift</code> và <code>test_accuracy_one_hour_within_30s</code> (sai số trong khoảng ±30 giây/giờ) đều đạt.</p>
-<p><b>Thử nghiệm trên máy ảo (23/12/2026):</b> tài khoản của trẻ bị từ chối khi đổi giờ (<i>A required privilege is not held by the client</i>). Khi dùng quyền Admin lùi đồng hồ Windows 3 giờ trong lúc máy đang có mạng, số liệu ghi nhận như sau:</p>
->>>>>>> Stashed changes
 <table class="lien">
   <tr><th>Thời điểm</th><th>Đã dùng (giây)</th><th>Còn lại (giây)</th><th>Trạng thái</th></tr>
   <tr><td>Trước khi lùi</td><td>1142</td><td>34857</td><td>Đang dùng</td></tr>
   <tr><td>5 giây sau khi lùi</td><td>1147</td><td>34852</td><td>Đang dùng</td></tr>
   <tr><td>70 giây sau khi lùi</td><td>1208</td><td>34791</td><td>Đang dùng</td></tr>
 </table>
-<<<<<<< Updated upstream
 <p>Thời gian còn lại vẫn giảm đều. Nhật ký trên máy chủ có dòng <code>incident.clock_tamper</code> với độ lệch −10800 giây, đúng bằng 3 giờ. Kết quả gốc ở <code>tests/results/m5_m6_may_ao.md</code>.</p>
-=======
-<p>Thời gian còn lại tiếp tục giảm đều, không tăng thêm; nhật ký kiểm toán trên máy chủ ghi nhận <code>incident.clock_tamper</code> với độ lệch −10800 giây. Dữ liệu gốc lưu tại <code>tests/results/m5_m6_may_ao.md</code>.</p>
->>>>>>> Stashed changes
 
 </body>
 </html>
